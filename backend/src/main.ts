@@ -1,0 +1,34 @@
+import 'reflect-metadata';
+import {Body,Controller,Get,Post,Param,Query,Headers,Module,HttpException,UseFilters,Catch,ArgumentsHost,ExceptionFilter} from '@nestjs/common';
+import {NestFactory} from '@nestjs/core';
+import {NestExpressApplication} from '@nestjs/platform-express';
+import helmet from 'helmet';
+import {resolve} from 'node:path';
+import {transaction,pool,parse,uuid,allow} from './db';
+import {list,create} from './resources';
+import * as cmd from './commands';
+@Catch()
+class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
+@Controller('v1')
+@UseFilters(Errors)
+class Api{
+ @Get('health') async health(){await pool.query('SELECT 1');return {status:'ok'};}
+ @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY};}
+ @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>({id:c.actor,role:c.role,tenant:c.tenant}));}
+ @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
+ @Post('records/:resource') create(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>create(c,r,b));}
+ @Post('leads/:id/qualify') qualify(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.qualify(c,parse(uuid,id),b));}
+ @Post('leads/:id/convert') convert(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.convert(c,parse(uuid,id),b));}
+ @Post('deals/:id/transition') stage(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.transitionDeal(c,parse(uuid,id),b));}
+ @Post('documents') draft(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>cmd.createDraft(c,b));}
+ @Get('documents/:id') detail(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>cmd.readDocument(c,parse(uuid,id)));}
+ @Post('documents/:id/submit') submit(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.submit(c,parse(uuid,id),b));}
+ @Post('documents/:id/advance') advance(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.advance(c,parse(uuid,id),b));}
+ @Post('approvals/:id/decide') approve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.decide(c,parse(uuid,id),b));}
+ @Post('quotations/:id/invoice') invoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.issueInvoice(c,parse(uuid,id),b));}
+ @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}
+ @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'dashboard:read');return (await c.db.query(`SELECT (SELECT count(*) FROM mindcrm.leads WHERE tenant_id=$1 AND status NOT IN ('converted','junk')) leads,(SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL) pipeline,(SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=$1) outstanding,(SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=$1 AND state='pending') approvals`,[c.tenant])).rows[0];});}
+}
+@Module({controllers:[Api]})class AppModule{}
+async function bootstrap(){if(!process.env.DATABASE_URL||!process.env.SUPABASE_URL||!process.env.SUPABASE_ANON_KEY)throw new Error('Required deployment configuration missing');const app=await NestFactory.create<NestExpressApplication>(AppModule,{logger:['error','warn','log']});app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'"],connectSrc:["'self'",new URL(process.env.SUPABASE_URL).origin],imgSrc:["'self'","data:"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"]}}}));app.useStaticAssets(resolve(process.cwd(),'trial'),{index:'index.html'});app.enableShutdownHooks();await app.listen(Number(process.env.PORT||3000),'0.0.0.0');}
+void bootstrap();
