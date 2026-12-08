@@ -11,3 +11,14 @@ Open index.html directly for local demonstration. All records are synthetic. For
 These are draft source artifacts, not a running database or deployed API. Test on a disposable PostgreSQL 15+ instance before granting runtime access. No credentials or actual customer data belong in this public repository.
 
 The static demonstration remains at https://adittyamindnetik-star.github.io/mindcrm/?demo=1.
+
+## Authenticated trial application (V3)
+
+- [Trial setup and limitations](backend/TRIAL_SETUP.md)
+- [NestJS API](backend/src/main.ts)
+- [Transactional sales commands](backend/src/commands.ts)
+- [Procurement and delivery](backend/src/fulfillment.ts)
+- [Trial web UI](backend/trial/index.html)
+- [Render deployment blueprint](render.yaml)
+
+The trial is a separate server-hosted frontend and API, backed by the relational PostgreSQL schema, with Supabase Auth verification. It is not deployed just by committing this source. Run builds, migrations and tests before provisioning a free-tier trial. The original GitHub Pages demo is unchanged. No secrets or real customer records should be committed.

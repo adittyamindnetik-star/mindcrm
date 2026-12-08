@@ -5,6 +5,7 @@ BEGIN;
 CREATE ROLE mindcrm_smoke_runtime NOLOGIN NOBYPASSRLS;
 GRANT USAGE ON SCHEMA mindcrm TO mindcrm_smoke_runtime;
 GRANT SELECT ON mindcrm.parties TO mindcrm_smoke_runtime;
+GRANT EXECUTE ON FUNCTION mindcrm.current_tenant() TO mindcrm_smoke_runtime;
 DO $$
 DECLARE t uuid; other_t uuid; ident uuid; role_id uuid; actor uuid; customer uuid;
  other_customer uuid; pl uuid; stage uuid; lead uuid; deal uuid; inv uuid; pay uuid; allocation uuid;
