@@ -1,0 +1,48 @@
+import {z} from 'zod';
+import {BadRequestException,NotFoundException} from '@nestjs/common';
+import {Context,allow,audit,parse,uuid} from './db';
+const text=z.string().trim().min(1).max(250), note=z.string().max(4000), optId=uuid.nullable().optional();
+export const decimal=z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
+const money=decimal.refine(x=>/^\d+(\.\d{1,2})?$/.test(x),'Maximum 2 decimal places');
+const active=z.boolean().optional();
+type Spec={table:string;where?:string;create?:z.ZodObject<any>;fixed?:Record<string,unknown>;write?:string};
+const catalog={sku:text,name:text,description:note.optional(),unit:text.optional(),sale_price:money.optional(),purchase_price:money.optional(),track_stock:z.boolean().optional(),active};
+const party={legal_name:text,email:z.string().email().max(254).optional(),phone:text.optional(),website:z.string().url().max(500).optional(),tax_id:text.optional(),active};
+const contact={party_id:uuid,full_name:text,designation:text.optional(),active};
+const docs=(kind:string):Spec=>({table:'documents',where:"kind='"+kind+"'"});
+export const resources:Record<string,Spec>={
+ employees:{table:'members'},products:{table:'catalog_items',where:"kind='product' AND sellable",create:z.object(catalog).strict(),fixed:{kind:'product',sellable:true}},
+ services:{table:'catalog_items',where:"kind='service' AND sellable",create:z.object({...catalog,track_stock:z.literal(false).optional()}).strict(),fixed:{kind:'service',sellable:true,track_stock:false}},
+ sbu:{table:'business_units',create:z.object({name:text,description:note.optional()}).strict()},
+ organizations:{table:'parties',where:'is_customer',create:z.object(party).strict(),fixed:{is_customer:true}},
+ contacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_customer)",create:z.object(contact).strict()},
+ sources:{table:'lead_sources',create:z.object({name:text,description:note.optional()}).strict()},
+ leads:{table:'leads',create:z.object({title:text,party_id:optId,contact_id:optId,source_id:optId,owner_id:optId,estimate:money.optional()}).strict()},
+ deals:{table:'deals',where:"closed_at IS NULL"},
+ won:{table:'deals',where:"EXISTS (SELECT 1 FROM mindcrm.pipeline_stages s WHERE s.tenant_id=deals.tenant_id AND s.id=deals.stage_id AND s.outcome='won')"},
+ lost:{table:'deals',where:"EXISTS (SELECT 1 FROM mindcrm.pipeline_stages s WHERE s.tenant_id=deals.tenant_id AND s.id=deals.stage_id AND s.outcome='lost')"},
+ quotations:docs('quotation'),invoices:docs('invoice'),receipts:{table:'payments'},challans:docs('challan'),
+ purchaseProducts:{table:'catalog_items',where:'purchasable',create:z.object(catalog).strict(),fixed:{kind:'product',sellable:false,purchasable:true}},
+ suppliers:{table:'parties',where:'is_supplier',create:z.object(party).strict(),fixed:{is_supplier:true}},
+ supplierContacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_supplier)",create:z.object(contact).strict()},
+ purchaseOrders:docs('purchase_order'),internalRequisitions:docs('internal_requisition'),externalRequisitions:docs('external_requisition'),
+ pipelines:{table:'pipelines'},stages:{table:'pipeline_stages'},warehouses:{table:'warehouses'},balances:{table:'invoice_balances'},stock:{table:'stock_on_hand'},approvals:{table:'approval_requests'},tasks:{table:'tasks',create:z.object({title:text,lead_id:optId,deal_id:optId,party_id:optId,assignee_id:uuid,due_at:z.string().datetime({offset:true})}).strict()}
+};
+function spec(key:string){const s=Object.hasOwn(resources,key)?resources[key]:undefined;if(!s)throw new NotFoundException('Unknown resource');return s;}
+export async function list(c:Context,key:string,limit:unknown,offset:unknown){
+ const s=spec(key);await allow(c,key+':read');
+ const l=parse(z.coerce.number().int().min(1).max(100),limit??50),o=parse(z.coerce.number().int().min(0).max(100000),offset??0);
+ const order=s.table==='stock_on_hand'?'warehouse_id,catalog_item_id':s.table==='invoice_balances'?'id':'created_at DESC,id';
+ const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' ORDER BY '+order+' LIMIT $2 OFFSET $3',[c.tenant,l,o]);
+ return r.rows;
+}
+export async function create(c:Context,key:string,body:unknown){
+ const s=spec(key);await allow(c,key+':write');if(!s.create)throw new BadRequestException('Use a business command for this resource');
+ const data:Record<string,unknown>={...parse(s.create,body),...s.fixed};
+ if(key==='organizations'||key==='suppliers')data.owner_id=c.actor;
+ if(key==='leads'){data.status=data.owner_id?'assigned':'new';}
+ if(key==='contacts'||key==='supplierContacts'){const flag=key==='contacts'?'is_customer':'is_supplier';const r=await c.db.query('SELECT 1 FROM mindcrm.parties WHERE tenant_id=$1 AND id=$2 AND '+flag+' AND active',[c.tenant,data.party_id]);if(!r.rowCount)throw new BadRequestException('Choose an active matching party');}
+ const entries=Object.entries(data).filter(([,v])=>v!==undefined);const cols=['tenant_id',...entries.map(([k])=>k)];
+ const r=await c.db.query('INSERT INTO mindcrm.'+s.table+'('+cols.join(',')+') VALUES('+cols.map((_,i)=>'$'+(i+1)).join(',')+') RETURNING *',[c.tenant,...entries.map(([,v])=>v)]);
+ await audit(c,key+'.create',s.table,r.rows[0].id,r.rows[0]);return r.rows[0];
+}
