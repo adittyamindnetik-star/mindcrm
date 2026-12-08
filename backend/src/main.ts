@@ -1,13 +1,14 @@
 import 'reflect-metadata';
-import {Body,Controller,Get,Post,Param,Query,Headers,Module,HttpException,UseFilters,Catch,ArgumentsHost,ExceptionFilter} from '@nestjs/common';
+import {Body,Controller,Get,Post,Patch,Param,Query,Headers,Module,HttpException,UseFilters,Catch,ArgumentsHost,ExceptionFilter} from '@nestjs/common';
 import {NestFactory} from '@nestjs/core';
 import {NestExpressApplication} from '@nestjs/platform-express';
 import helmet from 'helmet';
 import {resolve} from 'node:path';
 import {transaction,pool,parse,uuid,allow} from './db';
-import {list,create} from './resources';
+import {list,create,update} from './resources';
 import * as cmd from './commands';
 import * as fulfillment from './fulfillment';
+import * as iq from './intelligence';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
 @Controller('v1')
@@ -18,6 +19,11 @@ class Api{
  @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>({id:c.actor,role:c.role,tenant:c.tenant}));}
  @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
  @Post('records/:resource') create(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>create(c,r,b));}
+ @Patch('records/:resource/:id') update(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>update(c,r,parse(uuid,id),b));}
+ @Get('analytics') analytics(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>iq.analytics(c));}
+ @Get('duplicates') duplicates(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>iq.duplicates(c,q));}
+ @Post('leads/:id/score') score(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>iq.scoreLead(c,parse(uuid,id),b));}
+ @Post('tasks/:id/complete') complete(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>iq.completeTask(c,parse(uuid,id),b));}
  @Post('leads/:id/qualify') qualify(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.qualify(c,parse(uuid,id),b));}
  @Post('leads/:id/convert') convert(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.convert(c,parse(uuid,id),b));}
  @Post('deals/:id/transition') stage(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.transitionDeal(c,parse(uuid,id),b));}

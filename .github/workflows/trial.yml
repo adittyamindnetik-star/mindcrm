@@ -51,4 +51,5 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/db/001_schema.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/002_commands.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/003_trial_runtime.sql
+          psql -v ON_ERROR_STOP=1 -f backend/db/004_product_hardening.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
