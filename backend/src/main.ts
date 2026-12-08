@@ -36,6 +36,7 @@ class Api{
  @Post('approvals/:id/decide') approve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.decide(c,parse(uuid,id),b));}
  @Post('quotations/:id/invoice') invoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.issueInvoice(c,parse(uuid,id),b));}
  @Post('quotations/:id/revise') revise(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reviseQuote(c,parse(uuid,id),b));}
+ @Post('invoices/:id/credit-note') credit(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.creditNote(c,parse(uuid,id),b));}
  @Post('payments/:id/reverse') reverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reversePayment(c,parse(uuid,id),b));}
  @Post('stock/transfer') transfer(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.transfer(c,b));}
  @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}

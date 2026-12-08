@@ -21,7 +21,7 @@ export const resources:Record<string,Spec>={
  deals:{table:'deals',where:"closed_at IS NULL"},
  won:{table:'deals',where:"EXISTS (SELECT 1 FROM mindcrm.pipeline_stages s WHERE s.tenant_id=deals.tenant_id AND s.id=deals.stage_id AND s.outcome='won')"},
  lost:{table:'deals',where:"EXISTS (SELECT 1 FROM mindcrm.pipeline_stages s WHERE s.tenant_id=deals.tenant_id AND s.id=deals.stage_id AND s.outcome='lost')"},
- quotations:docs('quotation'),invoices:docs('invoice'),receipts:{table:'payments'},challans:docs('challan'),
+ quotations:docs('quotation'),invoices:docs('invoice'),creditNotes:docs('credit_note'),receipts:{table:'payments'},challans:docs('challan'),
  purchaseProducts:{table:'catalog_items',where:'purchasable',create:z.object(catalog).strict(),fixed:{kind:'product',sellable:true,purchasable:true}},
  suppliers:{table:'parties',where:'is_supplier',create:z.object(party).strict(),fixed:{is_supplier:true}},
  supplierContacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_supplier)",create:z.object(contact).strict()},
