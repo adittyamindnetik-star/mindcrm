@@ -4,7 +4,7 @@ import {z} from 'zod';
 export const uuid=z.string().uuid();
 export const pool=new Pool({connectionString:process.env.DATABASE_URL,max:5,connectionTimeoutMillis:8000,idleTimeoutMillis:10000,statement_timeout:12000,ssl:process.env.PG_CA_CERT?{ca:process.env.PG_CA_CERT,rejectUnauthorized:true}:undefined});
 export type Context={db:PoolClient;tenant:string;actor:string;role:string;roleId:string};
-export function parse<T>(schema:z.ZodType<T>,value:unknown):T{const r=schema.safeParse(value);if(!r.success)throw new BadRequestException(r.error.issues.map(i=>i.path.join('.')+': '+i.message));return r.data;}
+export function parse<S extends z.ZodTypeAny>(schema:S,value:unknown):z.output<S>{const r=schema.safeParse(value);if(!r.success)throw new BadRequestException(r.error.issues.map(i=>i.path.join('.')+': '+i.message));return r.data;}
 export async function auth(token:string|undefined){
  if(!token?.startsWith('Bearer ')||token.length>12000)throw new UnauthorizedException();
  const url=process.env.SUPABASE_URL?.replace(/\/$/,'');if(!url||!process.env.SUPABASE_ANON_KEY)throw new Error('Auth configuration missing');
