@@ -1,0 +1,54 @@
+name: MindCRM trial validation
+on:
+  push:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/trial.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/trial.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-local-only
+          POSTGRES_DB: mindcrm_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install, compile and validate scripts
+        working-directory: backend
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          npm test
+      - name: Apply migrations and run smoke checks
+        env:
+          PGPASSWORD: ci-local-only
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: mindcrm_test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE mindcrm_runtime NOLOGIN NOBYPASSRLS"
+          psql -v ON_ERROR_STOP=1 -f backend/db/001_schema.sql
+          psql -v ON_ERROR_STOP=1 -f backend/db/002_commands.sql
+          psql -v ON_ERROR_STOP=1 -f backend/db/003_trial_runtime.sql
+          psql -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
