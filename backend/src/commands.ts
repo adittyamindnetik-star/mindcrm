@@ -39,6 +39,7 @@ export async function issueInvoice(c:Context,id:string,body:unknown){
  await allow(c,'invoices:write');await allow(c,'quotations:read');
  const v=parse(z.object({version,due_date:z.string().date().optional(),line_ids:z.array(uuid).min(1).max(100).optional()}).strict(),body);
  const d=await doc(c,id);if(d.kind!=='quotation'||d.status!=='accepted'||d.version!==v.version)throw new ConflictException('Accepted current quotation required');
+ if((await c.db.query('SELECT 1 FROM mindcrm.recurring_contracts WHERE tenant_id=$1 AND quotation_id=$2',[c.tenant,id])).rowCount)throw new ConflictException('Use the recurring contract to generate invoices');
  // One complete quotation line can be invoiced once. Multiple milestone invoices
  // are allowed. Splitting a quantity within a line requires a rounding policy.
  const available=(await c.db.query(`SELECT l.id FROM mindcrm.document_lines l WHERE l.tenant_id=$1 AND l.document_id=$2 AND NOT EXISTS(SELECT 1 FROM mindcrm.document_lines used JOIN mindcrm.documents bill ON(bill.tenant_id,bill.id)=(used.tenant_id,used.document_id) WHERE used.tenant_id=l.tenant_id AND used.source_line_id=l.id AND bill.kind='invoice' AND bill.status='issued') ORDER BY l.position`,[c.tenant,id])).rows.map(x=>x.id as string);

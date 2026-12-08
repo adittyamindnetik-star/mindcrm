@@ -10,6 +10,7 @@ import * as cmd from './commands';
 import * as fulfillment from './fulfillment';
 import * as iq from './intelligence';
 import * as admin from './admin';
+import * as recurring from './recurring';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
@@ -38,6 +39,11 @@ class Api{
  @Post('quotations/:id/revise') revise(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reviseQuote(c,parse(uuid,id),b));}
  @Post('invoices/:id/credit-note') credit(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.creditNote(c,parse(uuid,id),b));}
  @Post('payments/:id/reverse') reverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reversePayment(c,parse(uuid,id),b));}
+ @Post('quotations/:id/recurring') contract(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.start(c,parse(uuid,id),b));}
+ @Post('recurring/:id/generate') recur(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.generate(c,parse(uuid,id),b));}
+ @Post('recurring/:id/cancel') cancelRecurring(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.cancel(c,parse(uuid,id),b));}
+ @Post('invoices/:id/reserve') reserve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.reserve(c,parse(uuid,id),b));}
+ @Post('reservations/:id/release') release(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.release(c,parse(uuid,id),b));}
  @Post('stock/transfer') transfer(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.transfer(c,b));}
  @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}
  @Post('requisitions/:id/purchase-order') requisition(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.requisitionPO(c,parse(uuid,id),b));}
