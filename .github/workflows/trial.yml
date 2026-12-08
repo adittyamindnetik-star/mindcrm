@@ -56,3 +56,14 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/db/006_credit_notes.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/007_recurring_reservations.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
+
+      - name: API integration tests with isolated PostgreSQL and mock identity provider
+        working-directory: backend
+        env:
+          MINDCRM_API_TEST: '1'
+          TEST_ADMIN_DATABASE_URL: postgresql://postgres:ci-local-only@localhost:5432/mindcrm_test
+          TEST_RUNTIME_DATABASE_URL: postgresql://mindcrm_runtime:ci-runtime-only@localhost:5432/mindcrm_test
+          PGPASSWORD: ci-local-only
+        run: |
+          psql -h localhost -U postgres -d mindcrm_test -v ON_ERROR_STOP=1 -c "ALTER ROLE mindcrm_runtime LOGIN PASSWORD 'ci-runtime-only'"
+          node --test tests/api.integration.test.cjs
