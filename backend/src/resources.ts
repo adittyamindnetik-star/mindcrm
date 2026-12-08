@@ -11,7 +11,7 @@ const party={legal_name:text,email:z.string().email().max(254).optional(),phone:
 const contact={party_id:uuid,full_name:text,designation:text.optional(),active};
 const docs=(kind:string):Spec=>({table:'documents',where:"kind='"+kind+"'"});
 export const resources:Record<string,Spec>={
- employees:{table:'members'},products:{table:'catalog_items',where:"kind='product' AND sellable",create:z.object(catalog).strict(),fixed:{kind:'product',sellable:true}},
+ employees:{table:'members'},products:{table:'catalog_items',where:"kind='product' AND sellable",create:z.object(catalog).strict(),fixed:{kind:'product',sellable:true,purchasable:true}},
  services:{table:'catalog_items',where:"kind='service' AND sellable",create:z.object({...catalog,track_stock:z.literal(false).optional()}).strict(),fixed:{kind:'service',sellable:true,track_stock:false}},
  sbu:{table:'business_units',create:z.object({name:text,description:note.optional()}).strict()},
  organizations:{table:'parties',where:'is_customer',create:z.object(party).strict(),fixed:{is_customer:true}},
@@ -22,7 +22,7 @@ export const resources:Record<string,Spec>={
  won:{table:'deals',where:"EXISTS (SELECT 1 FROM mindcrm.pipeline_stages s WHERE s.tenant_id=deals.tenant_id AND s.id=deals.stage_id AND s.outcome='won')"},
  lost:{table:'deals',where:"EXISTS (SELECT 1 FROM mindcrm.pipeline_stages s WHERE s.tenant_id=deals.tenant_id AND s.id=deals.stage_id AND s.outcome='lost')"},
  quotations:docs('quotation'),invoices:docs('invoice'),receipts:{table:'payments'},challans:docs('challan'),
- purchaseProducts:{table:'catalog_items',where:'purchasable',create:z.object(catalog).strict(),fixed:{kind:'product',sellable:false,purchasable:true}},
+ purchaseProducts:{table:'catalog_items',where:'purchasable',create:z.object(catalog).strict(),fixed:{kind:'product',sellable:true,purchasable:true}},
  suppliers:{table:'parties',where:'is_supplier',create:z.object(party).strict(),fixed:{is_supplier:true}},
  supplierContacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_supplier)",create:z.object(contact).strict()},
  purchaseOrders:docs('purchase_order'),internalRequisitions:docs('internal_requisition'),externalRequisitions:docs('external_requisition'),

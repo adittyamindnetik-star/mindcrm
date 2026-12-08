@@ -7,6 +7,7 @@ import {resolve} from 'node:path';
 import {transaction,pool,parse,uuid,allow} from './db';
 import {list,create} from './resources';
 import * as cmd from './commands';
+import * as fulfillment from './fulfillment';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
 @Controller('v1')
@@ -27,6 +28,10 @@ class Api{
  @Post('approvals/:id/decide') approve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.decide(c,parse(uuid,id),b));}
  @Post('quotations/:id/invoice') invoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.issueInvoice(c,parse(uuid,id),b));}
  @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}
+ @Post('requisitions/:id/purchase-order') requisition(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.requisitionPO(c,parse(uuid,id),b));}
+ @Post('purchase-orders/:id/accept') acceptPO(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.acceptPO(c,parse(uuid,id),b));}
+ @Post('purchase-orders/:id/receive') receivePO(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.receivePO(c,parse(uuid,id),b));}
+ @Post('invoices/:id/deliver') deliver(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.deliverInvoice(c,parse(uuid,id),b));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'dashboard:read');return (await c.db.query(`SELECT (SELECT count(*) FROM mindcrm.leads WHERE tenant_id=$1 AND status NOT IN ('converted','junk')) leads,(SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL) pipeline,(SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=$1) outstanding,(SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=$1 AND state='pending') approvals`,[c.tenant])).rows[0];});}
 }
 @Module({controllers:[Api]})class AppModule{}
