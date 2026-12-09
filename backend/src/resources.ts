@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {BadRequestException,NotFoundException,ConflictException} from '@nestjs/common';
+import {BadRequestException,NotFoundException,ConflictException,ForbiddenException} from '@nestjs/common';
 import {Context,allow,audit,parse,uuid} from './db';
 const text=z.string().trim().min(1).max(250), note=z.string().max(4000), optId=uuid.nullable().optional();
 export const decimal=z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
@@ -65,4 +65,36 @@ export async function update(c:Context,key:string,id:string,body:unknown){
  if(!entries.length)return old;
  const updated=(await c.db.query('UPDATE mindcrm.'+s.table+' SET '+entries.map(([k],i)=>k+'=$'+(i+3)).join(',')+',version=version+1 WHERE tenant_id=$1 AND id=$2 RETURNING *',[c.tenant,id,...entries.map(([,v])=>v)])).rows[0];
  await audit(c,key+'.update',s.table,id,{before:old,after:updated});return updated;
+}
+
+const searchFields:Record<string,string>={organizations:'legal_name',suppliers:'legal_name',contacts:'full_name',supplierContacts:'full_name',products:'name',purchaseProducts:'name',services:'name',leads:'title',deals:'title',won:'title',lost:'title',quotations:'title',invoices:'title',creditNotes:'title',purchaseOrders:'title',challans:'title',internalRequisitions:'title',externalRequisitions:'title'};
+export async function globalSearch(c:Context,input:unknown){
+ const q=parse(z.string().trim().min(2).max(100),input);const hits:unknown[]=[];
+ for(const [key,field] of Object.entries(searchFields)){
+  try{await allow(c,key+':read')}catch(e){if(e instanceof ForbiddenException)continue;throw e;}
+  const s=spec(key);const extra=s.table==='documents'?' OR position(lower($2) in lower(number))>0':'';
+  const r=await c.db.query('SELECT id,'+field+' AS label'+(s.table==='documents'?',number':'')+' FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' AND (position(lower($2) in lower('+field+'))>0'+extra+') ORDER BY created_at DESC LIMIT 5',[c.tenant,q]);
+  hits.push(...r.rows.map(x=>({...x,resource:key})));
+ }
+ return hits.slice(0,50);
+}
+export async function one(c:Context,key:string,id:string){const s=spec(key);await allow(c,key+':read');if(['stock_on_hand','invoice_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':''),[c.tenant,id]);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
+const importable=new Set(['organizations','suppliers','products','purchaseProducts','services','sources','sbu']);
+export async function importRecords(c:Context,key:string,body:unknown){
+ const s=spec(key);await allow(c,key+':write');if(!importable.has(key)||!s.create)throw new BadRequestException('Import is not supported for this module');
+ const v=parse(z.object({dry_run:z.boolean(),rows:z.array(z.record(z.unknown())).min(1).max(100)}).strict(),body);
+ await c.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[c.tenant+':import:'+s.table]);
+ const field=['organizations','suppliers'].includes(key)?'legal_name':s.table==='catalog_items'?'sku':'name';
+ const normalized=(x:string)=>x.trim().toLowerCase();
+ const existing=(await c.db.query('SELECT '+field+' AS label FROM mindcrm.'+s.table+' WHERE tenant_id=$1',[c.tenant])).rows;
+ const seen=new Set(existing.map(x=>normalized(x.label)));
+ const errors:{row:number;message:string}[]=[];const valid:Record<string,unknown>[]=[];
+ for(const [i,raw] of v.rows.entries()){
+  const check=s.create.safeParse(raw);if(!check.success){errors.push({row:i+2,message:check.error.issues.map(x=>x.path.join('.')+': '+x.message).join('; ')});continue;}
+  const label=normalized(String(check.data[field]));if(seen.has(label)){errors.push({row:i+2,message:'Duplicate '+field});continue;}
+  seen.add(label);valid.push(check.data);
+ }
+ if(v.dry_run||errors.length)return {dry_run:v.dry_run,valid:valid.length,errors,imported:0};
+ for(const row of valid)await create(c,key,row);
+ return {dry_run:false,valid:valid.length,errors:[],imported:valid.length};
 }

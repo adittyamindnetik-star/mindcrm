@@ -5,7 +5,7 @@ import {NestExpressApplication} from '@nestjs/platform-express';
 import helmet from 'helmet';
 import {resolve} from 'node:path';
 import {transaction,pool,parse,uuid,allow} from './db';
-import {list,create,update} from './resources';
+import {list,create,update,one,globalSearch,importRecords} from './resources';
 import * as cmd from './commands';
 import * as fulfillment from './fulfillment';
 import * as iq from './intelligence';
@@ -21,6 +21,9 @@ class Api{
  @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY};}
  @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>({id:c.actor,role:c.role,tenant:c.tenant}));}
  @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
+ @Get('search') search(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>globalSearch(c,q));}
+ @Get('records/:resource/:id') one(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string){return transaction(a,t,c=>one(c,r,parse(uuid,id)));}
+ @Post('records/:resource/import') importRecords(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>importRecords(c,r,b));}
  @Post('records/:resource') create(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>create(c,r,b));}
  @Patch('records/:resource/:id') update(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>update(c,r,parse(uuid,id),b));}
  @Get('analytics') analytics(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>iq.analytics(c));}
