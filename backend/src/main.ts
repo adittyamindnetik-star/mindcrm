@@ -20,6 +20,7 @@ import * as automation from './automation';
 import * as lots from './lots';
 import * as commercial from './commercial';
 import * as returns from './returns';
+import * as studio from './studio';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
@@ -102,6 +103,15 @@ class Api{
  @Get('quotations/:id/proposal') proposal(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>commercial.proposal(c,parse(uuid,id)));}
  @Post('challans/:id/return') returnStock(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>returns.receiveReturn(c,parse(uuid,id),b));}
  @Get('stock-returns/:id') stockReturn(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>returns.readReturn(c,parse(uuid,id)));}
+ @Get('studio/fields') fieldDefinitions(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>studio.definitions(c));}
+ @Post('studio/fields') createField(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>studio.createField(c,b));}
+ @Post('studio/fields/:id/archive') archiveField(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>studio.archiveField(c,parse(uuid,id),b));}
+ @Get('studio/values/:resource/:id') customValues(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string){return transaction(a,t,c=>studio.readFields(c,r,parse(uuid,id)));}
+ @Post('studio/values/:resource/:id/:field') customValue(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Param('field') f:string,@Body() b:unknown){return transaction(a,t,c=>studio.setField(c,r,parse(uuid,id),parse(uuid,f),b));}
+ @Post('studio/pipelines') newPipeline(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>studio.createPipeline(c,b));}
+ @Get('board') board(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>studio.board(c));}
+ @Get('preferences') preferences(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>studio.preferences(c));}
+ @Post('preferences') savePreferences(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>studio.savePreferences(c,b));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,

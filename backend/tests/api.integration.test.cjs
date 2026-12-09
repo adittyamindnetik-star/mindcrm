@@ -141,13 +141,22 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const rawPay=async()=>fetch(base+'payments',{method:'POST',headers:{Authorization:'Bearer a','X-Workspace':tenant,'Content-Type':'application/json','Idempotency-Key':randomUUID()},body:JSON.stringify({invoice_id:inv2.id,amount:'150',method:'bank'})});
   const concurrent=await Promise.all([rawPay(),rawPay()]);assert.equal(concurrent.filter(x=>x.ok).length,1);assert.equal(concurrent.filter(x=>x.status===409).length,1);
   const b2=(await request('records/balances')).find(x=>x.id===inv2.id);assert.equal(Number(b2.outstanding),50);
+  const field=await post('studio/fields',{resource:'organizations',field_key:'industry',label:'Industry',field_type:'choice',options:['Retail','Services']});
+  await post('studio/values/organizations/'+customer.id+'/'+field.id,{version:0,value:'Invalid'},{expect:400});
+  const custom=await post('studio/values/organizations/'+customer.id+'/'+field.id,{version:0,value:'Retail'});assert.equal(custom.value,'Retail');
+  await post('studio/values/organizations/'+customer.id+'/'+field.id,{version:0,value:'Services'},{expect:409});
+  assert.equal((await request('studio/values/organizations/'+customer.id))[0].value,'Retail');
+  await post('studio/fields',{resource:'leads',field_key:'forbidden',label:'Forbidden',field_type:'text'},{actor:'viewer',expect:403});
+  const prefs=await request('preferences');await post('preferences',{version:prefs.version,dashboard_cards:['leads','pipeline']});assert.deepEqual((await request('preferences')).dashboard_cards,['leads','pipeline']);assert.equal((await request('preferences',{actor:'b'})).dashboard_cards.length,4);
+  const pipeline=await post('studio/pipelines',{name:'Renewals',stages:[{name:'Active',probability:40,outcome:'open'},{name:'Won',probability:100,outcome:'won'},{name:'Lost',probability:0,outcome:'lost'}]});
+  const board=await request('board');assert.ok(board.pipelines.some(x=>x.id===pipeline.id));await request('board',{actor:'viewer',expect:403});
   const salesRole=await post('admin/roles',{name:'Own sales',permissions:['organizations:read','organizations:write','leads:read','leads:write','deals:read','deals:write'],scopes:{'organizations:read':'own','organizations:write':'own','leads:read':'own','leads:write':'own','deals:read':'own','deals:write':'own'}});
   const viewerMember=(await request('records/employees')).find(x=>x.id===members.viewer);
   await post('admin/members/'+members.viewer,{version:viewerMember.version,role_id:salesRole.id});
   assert.equal((await request('records/organizations',{actor:'viewer'})).length,0);
   const own=await post('records/organizations',{legal_name:'Own customer'},{actor:'viewer'});
   assert.equal((await request('records/organizations',{actor:'viewer'})).length,1);
-  await request('records/organizations/'+customer.id,{actor:'viewer',expect:404});
+  await request('records/organizations/'+customer.id,{actor:'viewer',expect:404});await request('studio/values/organizations/'+customer.id,{actor:'viewer',expect:404});await post('studio/values/organizations/'+customer.id+'/'+field.id,{version:custom.version,value:'Services'},{actor:'viewer',expect:404});
   await post('records/leads',{title:'Forbidden link',party_id:customer.id},{actor:'viewer',expect:403});
   const ownLead=await post('records/leads',{title:'Own lead',party_id:own.id,estimate:'100'},{actor:'viewer'});
   assert.equal(ownLead.owner_id,members.viewer);
@@ -163,7 +172,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
    const {chromium}=require('playwright');const browser=await chromium.launch({headless:true});try{
    const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:3017/');await page.locator('[name=email]').fill('test@example.com');await page.locator('[name=password]').fill('test-only');await page.locator('[name=workspace]').fill(tenant);await page.locator('#signin button').click();
-   await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});
+   await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});await page.getByRole('button',{name:'Customize dashboard'}).click();await page.locator('#close').click();await page.locator('[data-page=board]').click();await page.getByRole('heading',{name:'Sales board',exact:true}).waitFor();
    await page.locator('[data-page=organizations]').click();await page.getByRole('heading',{name:'Organizations',exact:true}).waitFor();
    await page.getByRole('button',{name:'Columns',exact:true}).click();await page.locator('#savecolumns').click();await page.locator('[data-sort=legal_name]').click();await page.locator('#create').click();await page.locator('[name=legal_name]').fill('Browser test customer');await page.locator('#form .primary').click();await page.getByText('Browser test customer',{exact:true}).first().waitFor();
    await page.keyboard.press('Control+k');await page.locator('#command').fill('Browser test customer');await page.getByRole('button',{name:'Organizations · Browser test customer'}).click();await page.locator('#dialog-title').waitFor();await page.locator('#close').click();
