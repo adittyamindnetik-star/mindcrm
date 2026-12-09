@@ -84,3 +84,19 @@ export async function creditNote(c:Context,id:string,body:unknown){
  await c.db.query('UPDATE mindcrm.documents SET version=version+1 WHERE tenant_id=$1 AND id=$2',[c.tenant,id]);
  await audit(c,'credit_note.issue','credit_note',credit,{invoice:id,reason:v.reason});return getDoc(c,credit);
 }
+
+export async function multiPayment(c:Context,body:unknown,key:string|undefined){
+ await allow(c,'receipts:write');await allow(c,'invoices:read');
+ const v=parse(z.object({allocations:z.array(z.object({invoice_id:uuid,amount:money}).strict()).min(1).max(25),method:text,external_reference:text.optional()}).strict(),body);
+ const k=parse(z.string().min(1).max(130),key);const allocations=v.allocations.sort((a,b)=>a.invoice_id.localeCompare(b.invoice_id));
+ if(new Set(allocations.map(x=>x.invoice_id)).size!==allocations.length||allocations.some(x=>Number(x.amount)<=0))throw new BadRequestException('Unique invoices and positive amounts required');
+ const request=JSON.stringify({...v,allocations,actor:c.actor});
+ await c.db.query("INSERT INTO mindcrm.idempotency_keys(tenant_id,operation,key,request_hash) VALUES($1,'payment.multi',$2,$3) ON CONFLICT DO NOTHING",[c.tenant,k,request]);
+ const idem=(await c.db.query("SELECT * FROM mindcrm.idempotency_keys WHERE tenant_id=$1 AND operation='payment.multi' AND key=$2 FOR UPDATE",[c.tenant,k])).rows[0];if(idem.request_hash!==request)throw new ConflictException('Idempotency key reused');if(idem.response)return idem.response;
+ const docs=[];for(const a of allocations){const d=await doc(c,a.invoice_id);if(d.kind!=='invoice'||d.status!=='issued')throw new ConflictException('Issued invoice required');docs.push(d);}
+ const d=docs[0];if(docs.some(x=>x.party_id!==d.party_id||x.currency!==d.currency))throw new BadRequestException('All invoices must have the same customer and currency');
+ const sum=(await c.db.query('SELECT sum(x::numeric)::text total FROM unnest($1::text[]) x',[allocations.map(a=>a.amount)])).rows[0].total;
+ const n=await next(c,'payment');const p=(await c.db.query('INSERT INTO mindcrm.payments(tenant_id,number,party_id,recorded_by,currency,amount,method,external_reference) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',[c.tenant,n,d.party_id,c.actor,d.currency,sum,v.method,v.external_reference??null])).rows[0];
+ for(const [i,a] of allocations.entries())await c.db.query('SELECT mindcrm.allocate_payment($1,$2,$3,$4,$5)',[p.id,a.invoice_id,a.amount,'multi:'+k+':'+i,c.actor]);
+ const result={id:p.id,number:n,amount:sum,allocations};await c.db.query("UPDATE mindcrm.idempotency_keys SET response=$3 WHERE tenant_id=$1 AND operation='payment.multi' AND key=$2",[c.tenant,k,JSON.stringify(result)]);await audit(c,'payment.multi','payment',p.id,{allocations});return result;
+}

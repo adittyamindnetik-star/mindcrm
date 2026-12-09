@@ -7,3 +7,5 @@
 :root{--workspace-accent:#087c60}.primary{background:var(--workspace-accent);border-color:var(--workspace-accent)}.eyebrow{color:var(--workspace-accent)}.assistant-output{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;padding:12px}.integration-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #dfe8e3}.integration-row>div{flex:1;min-width:150px}.dark .primary{background:var(--workspace-accent)}@media(max-width:700px){.integration-row>div{flex-basis:100%}}
 
 .permission-row{display:grid;grid-template-columns:minmax(0,1fr) 75px;align-items:center;gap:5px}.permission-row select{padding:5px;font-size:12px}.permission-row .check{overflow-wrap:anywhere}
+
+.allocation-list{display:grid;gap:10px;max-height:350px;overflow:auto}.login #forgot{margin-top:8px;width:100%}

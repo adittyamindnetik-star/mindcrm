@@ -82,6 +82,10 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const sq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Recurring',party_id:customer.id,lines:[{description:service.name,catalog_item_id:service.id,quantity:'1',unit_price:'50'}]}));
   const contract=await post('quotations/'+sq.id+'/recurring',{version:sq.version,start_date:new Date().toISOString().slice(0,10),interval_months:1,payment_days:30});
   await post('recurring/'+contract.id+'/generate',{version:contract.version});await post('recurring/'+contract.id+'/generate',{version:contract.version},{expect:409});
+  const recInv=(await request('records/invoices')).find(x=>x.recurring_contract_id===contract.id);
+  const multiKey=randomUUID(),multiBody={method:'bank',allocations:[{invoice_id:recInv.id,amount:'10'},{invoice_id:si.id,amount:'10'}]};
+  const multi=await post('payments/multi',multiBody,{key:multiKey});assert.equal(Number(multi.amount),20);assert.equal((await post('payments/multi',multiBody,{key:multiKey})).id,multi.id);
+  await post('payments/'+multi.id+'/reverse',{reason:'Multi payment correction'});
   const analytics=await request('analytics');assert.ok(Array.isArray(analytics.pipeline));
   const search=await request('search?q=Test%20customer',{actor:'viewer'});assert.ok(search.some(x=>x.id===customer.id));assert.ok(search.every(x=>x.resource==='organizations'));
   const preview=await post('records/organizations/import',{dry_run:true,rows:[{legal_name:'Imported customer'},{legal_name:'Test customer'}]});assert.equal(preview.valid,1);assert.equal(preview.errors.length,1);

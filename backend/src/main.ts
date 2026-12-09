@@ -45,6 +45,7 @@ class Api{
  @Post('quotations/:id/invoice') invoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.issueInvoice(c,parse(uuid,id),b));}
  @Post('quotations/:id/revise') revise(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reviseQuote(c,parse(uuid,id),b));}
  @Post('invoices/:id/credit-note') credit(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.creditNote(c,parse(uuid,id),b));}
+ @Post('payments/multi') multiPayment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') key:string,@Body() b:unknown){return transaction(a,t,c=>cmd.multiPayment(c,b,key));}
  @Post('payments/:id/reverse') reverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reversePayment(c,parse(uuid,id),b));}
  @Post('quotations/:id/recurring') contract(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.start(c,parse(uuid,id),b));}
  @Post('recurring/:id/generate') recur(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.generate(c,parse(uuid,id),b));}
