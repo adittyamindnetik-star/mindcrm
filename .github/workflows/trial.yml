@@ -48,19 +48,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y postgresql-client
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE mindcrm_runtime NOLOGIN NOBYPASSRLS"
-          psql -v ON_ERROR_STOP=1 -f backend/db/001_schema.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/002_commands.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/003_trial_runtime.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/004_product_hardening.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/005_admin_integrations.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/006_credit_notes.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/007_recurring_reservations.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/008_optional_services.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/009_supplier_payables.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/010_attachments_operations.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/011_reporting_admin.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/012_release_hardening.sql
-          psql -v ON_ERROR_STOP=1 -f backend/db/013_automation.sql
+          bash backend/scripts/migrate-fresh.sh
           psql -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
 
       - name: API integration tests with isolated PostgreSQL and mock identity provider

@@ -1,0 +1,8 @@
+# V6 optional automation runner
+Default: disabled. Nothing is automatically scheduled, billed externally, emailed or dispatched by the application at web startup.
+
+## Manual runs
+An administrator can enable recurring invoice generation and/or workload-based assignment under Automation. The administrator must affirm that enabled rules can issue financial records. Users with automation:run and corresponding all-record write permissions may run up to 20 due contracts and 20 unassigned leads per run. Each contract is protected by its version and unique billing-period index; failures roll back the individual savepoint. A workspace lock serializes runs. Audit records and run counts record the outcome. Recurring invoice issuance does not collect payment or send the invoice.
+
+## Scheduled runs (not deployed)
+Build from backend with npm run build. Provision a dedicated active non-admin member through the trusted operator; grant automation:run, recurring:write and invoices:write only if recurring is enabled; leads:write only for assignment. Never use an admin account or privileged DB owner for the worker. Configure a separate process secret store with DATABASE_URL for mindcrm_runtime, appropriate verified TLS settings, MINDCRM_AUTOMATION_WORKER=enabled, MINDCRM_WORKER_TENANT and MINDCRM_WORKER_MEMBER as the verified IDs. Do not expose these environment variables to browsers. Run npm run jobs:once from an authorized external scheduler after the controlled trial verifies manual execution. A nonzero exit signals failure; review audit/run history rather than retrying blindly. Stop the scheduler and disable the workspace rules to suspend execution. External provider messaging, scheduled reminder delivery and real payment collection are not implemented.

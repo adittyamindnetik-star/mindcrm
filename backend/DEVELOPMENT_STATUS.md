@@ -1,5 +1,5 @@
 # MindCRM — pre-hosting product development status
-Development batch: V5. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
+Development batch: V6. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
 
 | Phase | Source implementation | Remaining / limitations |
 |---|---|---|
@@ -19,4 +19,11 @@ Financial decisions: process complete source lines rather than splitting quantit
 ## Validation
 See repository Actions for results of the latest commit. A green test run means the covered build, migration, smoke and API integration checks passed, not a security audit. Tests use synthetic data and a simulated identity provider. Do not deploy real customer records before outstanding release checks.
 
-V5 handoff: [Afternoon trial checklist](AFTERNOON_TRIAL_CHECKLIST.md). Keep hosting and actual identity/email service configuration deferred until requested.
+V6 handoff: [Afternoon trial checklist](AFTERNOON_TRIAL_CHECKLIST.md). Keep hosting and actual identity/email service configuration deferred until requested.
+
+## V6 release-hardening additions
+- UI: sortable, filterable current-page records, local column preferences, detail drawer, permission-aware navigation, follow-up creation, collapsible sections and data-driven management charts. Retains existing vanilla JS; React migration and independent design/accessibility review are not done. Manrope is preferred if installed, with a system font fallback; no external font request.
+- API: least-privileged runtime role startup guard; bounded lock and idle transaction timeouts; faster lookup indexes (not a measured performance benchmark); currency-separated overview; audited stock correction and no-negative-available-stock rule.
+- Automation: administrator-approved rules, manual execution, one-shot scheduler entry point, and run history. Worker deployment/scheduling not performed. See AUTOMATION.md.
+- QA: PostgreSQL restore regression now uses the database container's matching client; successful restore test at run 48195847664. Automation tests passed at 48196036873. Subsequent commits must be checked separately; see Actions.
+- Remaining commercial gates: full within-line quantity splitting and accounting/returns, inventory valuation and lot/serial tracking, provider-backed auth and recovery tests, secure scalable object storage and scanning, direct external integrations, provider-validated AI, self-service onboarding and subscription collection, cross-browser load/security/accessibility audit. These are not completed or certified.
