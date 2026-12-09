@@ -75,6 +75,8 @@ class Api{
  @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}
  @Post('requisitions/:id/purchase-order') requisition(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.requisitionPO(c,parse(uuid,id),b));}
  @Post('purchase-orders/:id/accept') acceptPO(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.acceptPO(c,parse(uuid,id),b));}
+ @Post('purchase-orders/:id/receive-batch') receiveBatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.fulfillBatch(c,parse(uuid,id),b,'receive'));}
+ @Post('invoices/:id/deliver-batch') deliverBatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.fulfillBatch(c,parse(uuid,id),b,'deliver'));}
  @Post('purchase-orders/:id/receive') receivePO(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.receivePO(c,parse(uuid,id),b));}
  @Post('invoices/:id/deliver') deliver(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.deliverInvoice(c,parse(uuid,id),b));}
  @Get('settings') settings(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>admin.settings(c));}

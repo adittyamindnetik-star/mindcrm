@@ -91,3 +91,29 @@ export async function adjustStock(c:Context,body:unknown){
  const r=(await c.db.query("INSERT INTO mindcrm.stock_movements(tenant_id,warehouse_id,catalog_item_id,actor_id,kind,quantity_delta,operation_key,value_delta,cost_basis,lot_id) VALUES($1,$2,$3,$4,'adjustment',$5,$6,CASE WHEN $5::numeric>0 THEN round($5::numeric*$7::numeric,2) END,CASE WHEN $5::numeric>0 THEN 'adjustment_entered' END,$8) RETURNING id",[t,v.warehouse_id,v.item_id,c.actor,v.delta,'adjust:'+v.reference,v.unit_cost??null,v.lot_id??null])).rows[0];
  await audit(c,'stock.adjust','stock_movement',r.id,{...v});return r;
 }
+
+/** Atomic batch of existing partial fulfillment commands. Each allocation produces
+ * its own traceable GR/challan; all commit together or all roll back. */
+export async function fulfillBatch(c:Context,id:string,body:unknown,kind:'receive'|'deliver'){
+ const quantity=z.string().regex(/^\d{1,12}(\.\d{1,4})?$/).refine(x=>Number(x)>0);
+ const v=parse(z.object({version,warehouse_id:uuid,allocations:z.array(z.object({line_id:uuid,quantity,lot_id:uuid.optional()}).strict()).min(1).max(20)}).strict(),body);
+ if(kind==='receive')await allow(c,'purchaseOrders:write');else{await allow(c,'challans:write');await allow(c,'invoices:read');}
+ await allow(c,'stock:write');
+ const d=await lock(c,id);if(d.version!==v.version||kind==='receive'&&d.kind!=='purchase_order'||kind==='deliver'&&d.kind!=='invoice')throw new ConflictException('Current source document required');
+ const ids=[...new Set(v.allocations.map(x=>x.line_id))];
+ const lines=(await c.db.query('SELECT l.id,l.catalog_item_id,i.tracking_mode FROM mindcrm.document_lines l LEFT JOIN mindcrm.catalog_items i ON(i.tenant_id,i.id)=(l.tenant_id,l.catalog_item_id) WHERE l.tenant_id=$1 AND l.document_id=$2 AND l.id=ANY($3::uuid[])',[c.tenant,id,ids])).rows;
+ if(lines.length!==ids.length)throw new BadRequestException('Allocation lines must belong to source document');
+ const keys=[...new Set(lines.map(x=>x.catalog_item_id as string|null).filter((x):x is string=>!!x))].sort();
+ for(const item of keys)await c.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[c.tenant+':'+v.warehouse_id+':'+item]);
+ const docs=[];let current=v.version;
+ for(const a of v.allocations){
+  const line=lines.find(l=>l.id===a.line_id)!;
+  const tracked=line.tracking_mode==='serial'||line.tracking_mode==='lot';
+  if(tracked!==!!a.lot_id)throw new BadRequestException('Tracked allocations require a lot or serial; untracked allocations must omit it');
+  const payload={version:current,warehouse_id:v.warehouse_id,quantities:[{line_id:a.line_id,quantity:a.quantity}],...(a.lot_id?{lots:{[line.catalog_item_id]:a.lot_id}}:{})};
+  docs.push(await (kind==='receive'?receivePO:deliverInvoice)(c,id,payload));
+  current++;
+ }
+ await audit(c,'stock.fulfillment_batch',kind==='receive'?'purchase_order':'invoice',id,{documents:docs.map(d=>d.id),allocations:v.allocations.length});
+ return {documents:docs,version:current};
+}

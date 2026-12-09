@@ -124,6 +124,17 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('invoices/'+serialInvoice.id+'/deliver',{...serialSelection,lots:{[serialItem.id]:lot.id}});
   assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot.id&&x.warehouse_id===w2.id).on_hand),0);
   assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot2.id&&x.warehouse_id===w2.id).on_hand),1);
+  const lot3=await post('lots',{catalog_item_id:serialItem.id,code:'SERIAL-003'});
+  await post('stock/adjust',{warehouse_id:w2.id,item_id:serialItem.id,delta:'1',unit_cost:'25',lot_id:lot3.id,reason:'Third serialized stock',reference:randomUUID()});
+  const bq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Atomic serial batch',party_id:customer.id,lines:[{description:serialItem.name,catalog_item_id:serialItem.id,quantity:'2',unit_price:'50'}]}));
+  const bi=await post('quotations/'+bq.id+'/invoice',{version:bq.version});
+  const a1={line_id:bi.lines[0].id,quantity:'1',lot_id:lot2.id};
+  await post('invoices/'+bi.id+'/deliver-batch',{version:bi.version,warehouse_id:w2.id,allocations:[a1,a1]},{expect:409});
+  assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot2.id&&x.warehouse_id===w2.id).on_hand),1);
+  assert.equal((await request('documents/'+bi.id)).version,bi.version);
+  const batch=await post('invoices/'+bi.id+'/deliver-batch',{version:bi.version,warehouse_id:w2.id,allocations:[a1,{...a1,lot_id:lot3.id}]});
+  assert.equal(batch.documents.length,2);assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot3.id&&x.warehouse_id===w2.id).on_hand),0);
+
 
   const service=await post('records/services',{sku:'S-'+randomUUID(),name:'Subscription service',sale_price:'50'});
   const sq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Recurring',party_id:customer.id,lines:[{description:service.name,catalog_item_id:service.id,quantity:'1',unit_price:'50'}]}));
