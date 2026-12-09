@@ -11,7 +11,7 @@ export async function auth(token:string|undefined,policy:'enrolled'|'required'=m
  const url=process.env.SUPABASE_URL?.replace(/\/$/,'');if(!url||!process.env.SUPABASE_ANON_KEY)throw new Error('Auth configuration missing');
  let response:Response;try{response=await fetch(url+'/auth/v1/user',{headers:{apikey:process.env.SUPABASE_ANON_KEY,Authorization:token},redirect:'error',signal:AbortSignal.timeout(8000)});}catch{throw new ServiceUnavailableException('Identity service unavailable');}
  if(response.status===429||response.status>=500)throw new ServiceUnavailableException('Identity service temporarily unavailable');if(!response.ok)throw new UnauthorizedException('Invalid or expired session');
- const user=await response.json();const subject=parse(uuid,user.id),issuer=url+'/auth/v1';enforceMfa(token,user,issuer,policy);return {subject,issuer};
+ const user=await response.json();const subject=parse(uuid,user.id),issuer=url+'/auth/v1';enforceMfa(token,user,issuer,policy);const email=z.string().email().max(254).safeParse(user.email);return {subject,issuer,confirmedEmail:user.email_confirmed_at&&email.success?email.data.toLowerCase():null};
 }
 export async function transaction<T>(token:string|undefined,tenantInput:string|undefined,fn:(c:Context)=>Promise<T>):Promise<T>{
  const user=await auth(token);const tenant=parse(uuid,tenantInput);const db=await pool.connect();let discarded=false;

@@ -7,9 +7,9 @@ const {spawn}=require('node:child_process');
 const {setTimeout:sleep}=require('node:timers/promises');
 test('authenticated API: sales, finance, procurement, inventory and tenant isolation',{skip:!process.env.MINDCRM_API_TEST,timeout:120000},async()=>{
  const admin=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL});
- const identities={a:randomUUID(),b:randomUUID(),viewer:randomUUID()};
+ const identities={a:randomUUID(),b:randomUUID(),viewer:randomUUID()};const inviteSubject=randomUUID();
  // Deliberate test double for Supabase Auth. Never use this server in production.
- const mock=createServer((req,res)=>{res.setHeader('Access-Control-Allow-Origin','http://127.0.0.1:3017');res.setHeader('Access-Control-Allow-Headers','apikey,content-type,authorization');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');if(req.method==='OPTIONS'){res.writeHead(204).end();return;}if(req.url.startsWith('/auth/v1/token?')){let raw='';req.on('data',b=>raw+=b);req.on('end',()=>{const data=JSON.parse(raw);res.setHeader('Content-Type','application/json');if(data.email!=='test@example.com'||data.password!=='test-only'){res.writeHead(400).end(JSON.stringify({message:'Invalid credentials'}));return;}res.end(JSON.stringify({access_token:'a'}));});return;}const key=(req.headers.authorization||'').replace('Bearer ','');if(req.url==='/auth/v1/user'&&key==='mfa-unverified'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:identities.a,factors:[{status:'verified',factor_type:'totp'}]}));return;}if(req.url!=='/auth/v1/user'||!Object.hasOwn(identities,key)){res.writeHead(401).end();return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:identities[key]}));});
+ const mock=createServer((req,res)=>{res.setHeader('Access-Control-Allow-Origin','http://127.0.0.1:3017');res.setHeader('Access-Control-Allow-Headers','apikey,content-type,authorization');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');if(req.method==='OPTIONS'){res.writeHead(204).end();return;}if(req.url.startsWith('/auth/v1/token?')){let raw='';req.on('data',b=>raw+=b);req.on('end',()=>{const data=JSON.parse(raw);res.setHeader('Content-Type','application/json');if(data.email!=='test@example.com'||data.password!=='test-only'){res.writeHead(400).end(JSON.stringify({message:'Invalid credentials'}));return;}res.end(JSON.stringify({access_token:'a'}));});return;}const key=(req.headers.authorization||'').replace('Bearer ','');if(req.url==='/auth/v1/user'&&key==='mfa-unverified'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:identities.a,factors:[{status:'verified',factor_type:'totp'}]}));return;}if(req.url==='/auth/v1/user'&&key==='invitee'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:inviteSubject,email:'invitee@example.invalid',email_confirmed_at:'2026-01-01T00:00:00Z'}));return;}if(req.url!=='/auth/v1/user'||!Object.hasOwn(identities,key)){res.writeHead(401).end();return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:identities[key]}));});
  await new Promise(r=>mock.listen(0,'127.0.0.1',r));
  const authURL='http://127.0.0.1:'+mock.address().port;
  let child,logs='';
@@ -24,7 +24,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const pipe=(await q("INSERT INTO mindcrm.pipelines(tenant_id,name) VALUES($1,'Sales') RETURNING id",[tenant]))[0].id;
   const stage=(await q("INSERT INTO mindcrm.pipeline_stages(tenant_id,pipeline_id,name,position,probability) VALUES($1,$2,'Qualified',1,25) RETURNING id",[tenant,pipe]))[0].id;
   for(const k of ['quotation','purchase_order','internal_requisition','external_requisition']){const rule=(await q('INSERT INTO mindcrm.approval_rules(tenant_id,document_kind,name) VALUES($1,$2,$2) RETURNING id',[tenant,k]))[0].id;await q('INSERT INTO mindcrm.approval_rule_steps(tenant_id,rule_id,position,role_id) VALUES($1,$2,1,$3)',[tenant,rule,role]);}
-  const port=3017;child=spawn(process.execPath,['dist/main.js'],{env:{...process.env,DATABASE_URL:process.env.TEST_RUNTIME_DATABASE_URL,SUPABASE_URL:authURL,SUPABASE_ANON_KEY:'test-only',MINDCRM_ATTACHMENT_MODE:'trusted_test',MINDCRM_RATE_LIMIT_PER_MINUTE:'1000',PORT:String(port)},stdio:['ignore','pipe','pipe']});child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);
+  const port=3017;child=spawn(process.execPath,['dist/main.js'],{env:{...process.env,DATABASE_URL:process.env.TEST_RUNTIME_DATABASE_URL,SUPABASE_URL:authURL,SUPABASE_ANON_KEY:'test-only',MINDCRM_ATTACHMENT_MODE:'trusted_test',MINDCRM_INVITES_ENABLED:'true',MINDCRM_RATE_LIMIT_PER_MINUTE:'1000',PORT:String(port)},stdio:['ignore','pipe','pipe']});child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);
   const base='http://127.0.0.1:'+port+'/v1/';
   let ready=false;for(let i=0;i<60;i++){if(child.exitCode!==null)break;try{if((await fetch(base+'health')).ok){ready=true;break;}}catch{}await sleep(300);}assert.ok(ready,logs);
   async function request(path,{body,method,actor='a',workspace=tenant,expect=200,key}={}){
@@ -32,7 +32,15 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
    const data=await r.json();if(expect===200)assert.ok(r.ok,path+' '+r.status+' '+JSON.stringify(data));else assert.equal(r.status,expect,path+' '+JSON.stringify(data));return data;
   }
   const post=(path,body,extra={})=>request(path,{body,...extra});
-  await request('me',{actor:'invalid',expect:401});await request('me',{actor:'mfa-unverified',expect:403});await request('me',{workspace:other,expect:403});await request('records/deals',{actor:'viewer',expect:403});
+  await request('me',{actor:'invalid',expect:401});await request('me',{actor:'invitee',expect:403});
+  await post('invitations',{email:'invitee@example.invalid',display_name:'Invited user',role_id:role},{expect:400});
+  const invite=await post('invitations',{email:'invitee@example.invalid',display_name:'Invited user',role_id:viewerRole});
+  assert.equal((await request('invitations')).some(x=>x.token||x.token_hash),false);
+  await post('invitations/claim',{token:invite.token},{actor:'viewer',expect:403});
+  await post('invitations/claim',{token:invite.token},{actor:'invitee',workspace:other,expect:403});
+  const joined=await post('invitations/claim',{token:invite.token},{actor:'invitee'});assert.equal((await request('me',{actor:'invitee'})).id,joined.id);
+  await post('invitations/claim',{token:invite.token},{actor:'invitee',expect:403});
+  await request('invitations',{actor:'invitee',expect:403});await request('me',{actor:'mfa-unverified',expect:403});await request('me',{workspace:other,expect:403});await request('records/deals',{actor:'viewer',expect:403});
   const customer=await post('records/organizations',{legal_name:'Test customer'});
   const validContact={party_id:customer.id,full_name:'Import preview contact'},invalidContact={party_id:randomUUID(),full_name:'Missing linked company'};
   const importPreview=await post('records/contacts/import',{dry_run:true,rows:[validContact,invalidContact]});assert.equal(importPreview.valid,1);assert.equal(importPreview.errors.length,1);assert.equal((await request('records/contacts')).length,0);

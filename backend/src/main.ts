@@ -29,6 +29,7 @@ import * as bank from './bank-matching';
 import * as templates from './templates';
 import {recommendations} from './recommendations';
 import {reconcile} from './reconciliation';
+import * as invitations from './invitations';
 import {mfaPolicy} from './mfa';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -38,7 +39,11 @@ class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.s
 @UseFilters(Errors)
 class Api{
  @Get('health') async health(){await pool.query('SELECT 1');return {status:'ok'};}
- @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY,attachmentMode:attachmentMode(),defaultWorkspace:process.env.MINDCRM_DEFAULT_WORKSPACE||null,mfaPolicy:mfaPolicy(),objectStorageEnabled:process.env.MINDCRM_OBJECT_STORAGE==='enabled'};}
+ @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY,attachmentMode:attachmentMode(),defaultWorkspace:process.env.MINDCRM_DEFAULT_WORKSPACE||null,mfaPolicy:mfaPolicy(),objectStorageEnabled:process.env.MINDCRM_OBJECT_STORAGE==='enabled',invitationsEnabled:process.env.MINDCRM_INVITES_ENABLED==='true'};}
+ @Get('invitations') invitations(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>invitations.list(c));}
+ @Post('invitations') invite(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>invitations.create(c,b));}
+ @Post('invitations/:id/revoke') revokeInvitation(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>invitations.revoke(c,parse(uuid,id)));}
+ @Post('invitations/claim') claimInvitation(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return invitations.claim(a,t,b);}
  @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{const t=(await c.db.query('SELECT legal_name,base_currency,timezone FROM mindcrm.tenants WHERE id=$1',[c.tenant])).rows[0];const permissions=c.role==='Admin'?null:(await c.db.query('SELECT permission,scope FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2',[c.tenant,c.roleId])).rows;return {id:c.actor,role:c.role,tenant:c.tenant,workspace_name:t.legal_name,currency:t.base_currency,timezone:t.timezone,permissions};});}
  @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
  @Get('search') search(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>globalSearch(c,q));}
