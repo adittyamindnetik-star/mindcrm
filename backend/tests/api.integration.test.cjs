@@ -9,7 +9,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
  const admin=new Pool({connectionString:process.env.TEST_ADMIN_DATABASE_URL});
  const identities={a:randomUUID(),b:randomUUID(),viewer:randomUUID()};
  // Deliberate test double for Supabase Auth. Never use this server in production.
- const mock=createServer((req,res)=>{const key=(req.headers.authorization||'').replace('Bearer ','');if(req.url!=='/auth/v1/user'||!Object.hasOwn(identities,key)){res.writeHead(401).end();return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:identities[key]}));});
+ const mock=createServer((req,res)=>{res.setHeader('Access-Control-Allow-Origin','http://127.0.0.1:3017');res.setHeader('Access-Control-Allow-Headers','apikey,content-type,authorization');res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');if(req.method==='OPTIONS'){res.writeHead(204).end();return;}if(req.url.startsWith('/auth/v1/token?')){res.setHeader('Content-Type','application/json');res.end(JSON.stringify({access_token:'a'}));return;}const key=(req.headers.authorization||'').replace('Bearer ','');if(req.url!=='/auth/v1/user'||!Object.hasOwn(identities,key)){res.writeHead(401).end();return;}res.setHeader('Content-Type','application/json');res.end(JSON.stringify({id:identities[key]}));});
  await new Promise(r=>mock.listen(0,'127.0.0.1',r));
  const authURL='http://127.0.0.1:'+mock.address().port;
  let child,logs='';
@@ -37,6 +37,10 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('records/organizations',{legal_name:'Not allowed'},{actor:'viewer',expect:403});
   const edited=await request('records/organizations/'+customer.id,{method:'PATCH',body:{version:customer.version,changes:{phone:'000000'}}});assert.equal(edited.version,2);
   await request('records/organizations/'+customer.id,{method:'PATCH',body:{version:customer.version,changes:{phone:'1'}},expect:409});
+  const assignMember=(await request('records/employees')).find(x=>x.id===members.b);
+  await post('admin/members/'+members.b,{version:assignMember.version,assignment_enabled:true});
+  const unowned=await post('records/leads',{title:'Unowned lead',party_id:customer.id});
+  const assignment=await post('leads/auto-assign',{limit:10});assert.ok(assignment.assigned.some(x=>x.lead_id===unowned.id&&x.owner_id===members.b));
   const lead=await post('records/leads',{title:'Test lead',party_id:customer.id,owner_id:members.a,estimate:'1000'});
   const qualified=await post('leads/'+lead.id+'/qualify',{owner_id:members.a,version:lead.version});
   const deal=await post('leads/'+lead.id+'/convert',{pipeline_id:pipe,stage_id:stage});assert.equal((await post('leads/'+lead.id+'/convert',{pipeline_id:pipe,stage_id:stage})).id,deal.id);
@@ -50,6 +54,11 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const paymentKey=randomUUID(),payment=await post('payments',{invoice_id:inv.id,amount:'50',method:'bank'},{key:paymentKey});assert.equal((await post('payments',{invoice_id:inv.id,amount:'50',method:'bank'},{key:paymentKey})).id,payment.id);
   await post('payments',{invoice_id:inv.id,amount:'61',method:'bank'},{key:randomUUID(),expect:409});await post('payments/'+payment.id+'/reverse',{reason:'Test correction'});
   const ci=await request('documents/'+inv.id);await post('invoices/'+inv.id+'/credit-note',{version:ci.version,reason:'Credit test line',line_ids:[ci.lines[0].id]});
+  const file=Buffer.from('%PDF-1.4\nSynthetic test fixture').toString('base64');
+  const attach=await post('documents/'+inv.id+'/attachments',{filename:'fixture.pdf',mime_type:'application/pdf',base64:file});
+  assert.equal((await request('documents/'+inv.id+'/attachments/'+attach.id)).base64,file);
+  await request('documents/'+inv.id+'/attachments',{actor:'viewer',expect:403});
+  await post('documents/'+inv.id+'/attachments',{filename:'wrong.png',mime_type:'image/png',base64:file},{expect:400});
   const balance=(await request('records/balances')).find(x=>x.id===inv.id);assert.equal(Number(balance.outstanding),0);assert.equal(Number(balance.credited),110);
   await post('payments',{invoice_id:inv.id,amount:'1',method:'bank'},{key:randomUUID(),expect:409});
   const supplier=await post('records/suppliers',{legal_name:'Test supplier'});
@@ -100,6 +109,18 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('leads/'+ownLead.id+'/qualify',{version:ownLead.version,owner_id:members.viewer},{actor:'viewer'});
   await post('leads/'+ownLead.id+'/convert',{pipeline_id:pipe,stage_id:stage},{actor:'viewer'});
   assert.equal((await request('records/deals',{actor:'viewer'})).length,1);
+  if(process.env.MINDCRM_BROWSER_TEST){
+   const {chromium}=require('playwright');const browser=await chromium.launch({headless:true});try{
+   const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto('http://127.0.0.1:3017/');await page.locator('[name=email]').fill('test@example.com');await page.locator('[name=password]').fill('test-only');await page.locator('[name=workspace]').fill(tenant);await page.locator('#signin button').click();
+   await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});
+   await page.locator('[data-page=organizations]').click();await page.getByRole('heading',{name:'Organizations',exact:true}).waitFor();
+   await page.locator('#create').click();await page.locator('[name=legal_name]').fill('Browser test customer');await page.locator('#form .primary').click();await page.getByText('Browser test customer',{exact:true}).first().waitFor();
+   await page.keyboard.press('Control+k');await page.locator('#command').fill('Browser test customer');await page.getByRole('button',{name:'Organizations · Browser test customer'}).click();await page.locator('#dialog-title').waitFor();await page.locator('#close').click();
+   await page.setViewportSize({width:390,height:844});await page.locator('#nav').click();await page.locator('[data-page=analytics]').click();await page.getByRole('heading',{name:'Business intelligence',exact:true}).waitFor();assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=window.innerWidth+2),true);
+   assert.deepEqual(errors,[]);await page.locator('#signout').click();await page.locator('#signin').waitFor();
+   }finally{await browser.close();}
+  }
 
 
  }finally{if(child){child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(1500)]);}await admin.end();await new Promise(r=>mock.close(r));}
