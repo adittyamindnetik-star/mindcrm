@@ -51,6 +51,11 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const inv=await post('quotations/'+quote.id+'/invoice',{version:quote.version,line_ids:[quote.lines[0].id]});assert.equal(Number(inv.total),110);
   await post('quotations/'+quote.id+'/invoice',{version:quote.version,line_ids:[quote.lines[0].id]},{expect:409});
   const refreshed=await request('documents/'+quote.id);const inv2=await post('quotations/'+quote.id+'/invoice',{version:refreshed.version});assert.equal(Number(inv2.total),200);
+  const splitQ=await acceptedQuote(await post('documents',{kind:'quotation',title:'Quantity split',party_id:customer.id,lines:[{description:'Ten units',quantity:'10',unit_price:'12.50',tax_rate:'10'}]}));
+  const part=await post('quotations/'+splitQ.id+'/invoice',{version:splitQ.version,quantities:[{line_id:splitQ.lines[0].id,quantity:'3'}]});assert.equal(Number(part.lines[0].quantity),3);
+  const splitCurrent=await request('documents/'+splitQ.id);
+  await post('quotations/'+splitQ.id+'/invoice',{version:splitCurrent.version,quantities:[{line_id:splitQ.lines[0].id,quantity:'8'}]},{expect:409});
+  const rest=await post('quotations/'+splitQ.id+'/invoice',{version:splitCurrent.version});assert.equal(Number(rest.lines[0].quantity),7);assert.equal(Number(part.total)+Number(rest.total),Number(splitQ.total));
   const paymentKey=randomUUID(),payment=await post('payments',{invoice_id:inv.id,amount:'50',method:'bank'},{key:paymentKey});assert.equal((await post('payments',{invoice_id:inv.id,amount:'50',method:'bank'},{key:paymentKey})).id,payment.id);
   await post('payments',{invoice_id:inv.id,amount:'61',method:'bank'},{key:randomUUID(),expect:409});await post('payments/'+payment.id+'/reverse',{reason:'Test correction'});
   const ci=await request('documents/'+inv.id);await post('invoices/'+inv.id+'/credit-note',{version:ci.version,reason:'Credit test line',line_ids:[ci.lines[0].id]});
@@ -83,6 +88,12 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'-3',reason:'Invalid inventory correction',reference:randomUUID()},{expect:409});
   await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'1',reason:'Test stock count correction',reference:randomUUID()});
   assert.equal(Number((await request('records/stock')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id).on_hand),3);
+  const pq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Partial dispatch',party_id:customer.id,lines:[{description:item.name,catalog_item_id:item.id,quantity:'3',unit_price:'10'}]}));
+  const pi=await post('quotations/'+pq.id+'/invoice',{version:pq.version});
+  await post('invoices/'+pi.id+'/deliver',{version:pi.version,warehouse_id:w1.id,quantities:[{line_id:pi.lines[0].id,quantity:'1'}]});
+  const pir=await request('documents/'+pi.id);
+  await post('invoices/'+pi.id+'/deliver',{version:pir.version,warehouse_id:w1.id});
+  assert.equal(Number((await request('records/stock')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id).on_hand),0);
   const service=await post('records/services',{sku:'S-'+randomUUID(),name:'Subscription service',sale_price:'50'});
   const sq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Recurring',party_id:customer.id,lines:[{description:service.name,catalog_item_id:service.id,quantity:'1',unit_price:'50'}]}));
   const contract=await post('quotations/'+sq.id+'/recurring',{version:sq.version,start_date:new Date().toISOString().slice(0,10),interval_months:1,payment_days:30});
