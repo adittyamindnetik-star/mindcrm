@@ -22,3 +22,7 @@ The static demonstration remains at https://adittyamindnetik-star.github.io/mind
 - [Render deployment blueprint](render.yaml)
 
 The trial is a separate server-hosted frontend and API, backed by the relational PostgreSQL schema, with Supabase Auth verification. It is not deployed just by committing this source. Run builds, migrations and tests before provisioning a free-tier trial. The original GitHub Pages demo is unchanged. No secrets or real customer records should be committed.
+
+## V4 pre-hosting development
+
+See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–008) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.

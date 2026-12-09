@@ -35,6 +35,11 @@ export const scopedReadKeys=Object.keys(scopeFields);
 export const scopedWriteKeys=['organizations','suppliers','leads','tasks','deals'];
 async function scopeFor(c:Context,key:string,action:'read'|'write'){const scope=await permissionScope(c,key+':'+action);if(scope!=='all'&&!(action==='read'?scopedReadKeys:scopedWriteKeys).includes(key))throw new ForbiddenException('Scope not supported for this resource');return scope;}
 function predicate(c:Context,key:string,scope:Scope,params:unknown[]){if(scope==='all')return 'TRUE';params.push(c.actor);return ownerPredicate(scope,scopeFields[key],params.length);}
+async function scopedLinks(c:Context,key:string,scope:Scope,data:Record<string,unknown>){
+ if(scope==='all')return;
+ const links:{key:string;table:string;owner:string}[]=key==='leads'?[{key:'party_id',table:'parties',owner:'owner_id'}]:key==='tasks'?[{key:'party_id',table:'parties',owner:'owner_id'},{key:'lead_id',table:'leads',owner:'owner_id'},{key:'deal_id',table:'deals',owner:'owner_id'}]:[];
+ for(const link of links){if(!data[link.key])continue;const row=(await c.db.query('SELECT '+link.owner+' owner FROM mindcrm.'+link.table+' WHERE tenant_id=$1 AND id=$2',[c.tenant,data[link.key]])).rows[0];if(!row)throw new ForbiddenException('Linked record unavailable');await assertOwner(c,scope,row.owner);}
+}
 export async function list(c:Context,key:string,limit:unknown,offset:unknown){
  const s=spec(key);const scope=await scopeFor(c,key,'read');
  const l=parse(z.coerce.number().int().min(1).max(100),limit??50),o=parse(z.coerce.number().int().min(0).max(100000),offset??0);
@@ -49,6 +54,7 @@ export async function create(c:Context,key:string,body:unknown){
  if(key==='organizations'||key==='suppliers')data.owner_id=c.actor;
  if(key==='leads'){if(scope!=='all'&&!data.owner_id)data.owner_id=c.actor;data.status=data.owner_id?'assigned':'new';}
  if(scope!=='all')await assertOwner(c,scope,data[scopeFields[key]] as string|undefined);
+ await scopedLinks(c,key,scope,data);
  if(key==='contacts'||key==='supplierContacts'){const flag=key==='contacts'?'is_customer':'is_supplier';const r=await c.db.query('SELECT 1 FROM mindcrm.parties WHERE tenant_id=$1 AND id=$2 AND '+flag+' AND active',[c.tenant,data.party_id]);if(!r.rowCount)throw new BadRequestException('Choose an active matching party');}
  const entries=Object.entries(data).filter(([,v])=>v!==undefined);const cols=['tenant_id',...entries.map(([k])=>k)];
  const r=await c.db.query('INSERT INTO mindcrm.'+s.table+'('+cols.join(',')+') VALUES('+cols.map((_,i)=>'$'+(i+1)).join(',')+') RETURNING *',[c.tenant,...entries.map(([,v])=>v)]);
@@ -64,6 +70,7 @@ export async function update(c:Context,key:string,id:string,body:unknown){
  const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' FOR UPDATE',[c.tenant,id]);
  const old=r.rows[0];if(!old)throw new NotFoundException();if(scope!=='all'){const field=scopeFields[key];await assertOwner(c,scope,old[field]);if(field in changes)await assertOwner(c,scope,changes[field] as string|null);}
  if(old.version!==envelope.version)throw new ConflictException('Record has changed; reload');
+ await scopedLinks(c,key,scope,{...old,...changes});
  if(key==='leads'&&old.status==='converted')throw new ConflictException('Converted lead is locked');
  if('track_stock' in changes&&changes.track_stock!==old.track_stock)throw new ConflictException('Stock tracking cannot change through generic edit');
  if('sku' in changes&&changes.sku!==old.sku)throw new ConflictException('SKU is immutable');

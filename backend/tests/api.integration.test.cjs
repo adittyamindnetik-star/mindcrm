@@ -87,6 +87,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const own=await post('records/organizations',{legal_name:'Own customer'},{actor:'viewer'});
   assert.equal((await request('records/organizations',{actor:'viewer'})).length,1);
   await request('records/organizations/'+customer.id,{actor:'viewer',expect:404});
+  await post('records/leads',{title:'Forbidden link',party_id:customer.id},{actor:'viewer',expect:403});
   const ownLead=await post('records/leads',{title:'Own lead',party_id:own.id,estimate:'100'},{actor:'viewer'});
   assert.equal(ownLead.owner_id,members.viewer);
   await post('leads/'+ownLead.id+'/qualify',{version:ownLead.version,owner_id:members.a},{actor:'viewer',expect:403});
