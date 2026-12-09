@@ -53,7 +53,7 @@ async function consumeReservations(c:Context,invoice:string,lines:Chosen[],wareh
 }
 export async function reserve(c:Context,id:string,body:unknown){
  await allow(c,'stock:write');await allow(c,'invoices:read');const v=parse(z.object({version,warehouse_id:uuid,line_ids:z.array(uuid).min(1).max(100)}).strict(),body);const d=await lock(c,id);if(d.kind!=='invoice'||d.status!=='issued'||d.version!==v.version)throw new ConflictException('Current invoice required');
- const s=await remaining(c,id,'challan',v.line_ids);
+ const s=await remaining(c,id,'challan',{line_ids:v.line_ids});
  if(!(await c.db.query('SELECT 1 FROM mindcrm.warehouses WHERE tenant_id=$1 AND id=$2',[c.tenant,v.warehouse_id])).rowCount)throw new BadRequestException('Warehouse not found');
  const lines=(await c.db.query('SELECT l.id,l.catalog_item_id,l.quantity FROM mindcrm.document_lines l JOIN mindcrm.catalog_items i ON(i.tenant_id,i.id)=(l.tenant_id,l.catalog_item_id) WHERE l.tenant_id=$1 AND l.id=ANY($2::uuid[]) AND i.track_stock ORDER BY l.catalog_item_id,l.id',[c.tenant,s.chosen.map(x=>x.line_id)])).rows;
  if(lines.length!==s.chosen.length)throw new BadRequestException('Select stock-tracked lines only');
