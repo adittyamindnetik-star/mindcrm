@@ -1,5 +1,5 @@
 # MindCRM — pre-hosting product development status
-Development batch: V8. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
+Development batch: V9. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
 
 | Phase | Source implementation | Remaining / limitations |
 |---|---|---|
@@ -37,3 +37,5 @@ V6 handoff: [Afternoon trial checklist](AFTERNOON_TRIAL_CHECKLIST.md). Keep host
 - Direct provider OAuth/payment adapters, hosted scanner and scalable object storage, real identity provider, scheduling, production load and independent security review are not verified. Existing JavaScript UI retained; no claim of React migration. See V7_RELEASE_NOTES.md and current CI for exact results.
 
 V8 additions and limitations are documented in [V8_RELEASE_NOTES.md](V8_RELEASE_NOTES.md). Lot-bound reservations must match dispatch; legacy unbound reservations should be reviewed. No new hosting or external provider credentials have been configured.
+
+V9: see [V9 release notes](V9_RELEASE_NOTES.md). Apply migrations 001–026. Redesigned authenticated login and official Mindnetik logo URL reference; verify real provider login, recovery, and logo rendering during integration. No new hosting or external credentials configured.
