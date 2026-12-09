@@ -6,7 +6,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "test": "node --test tests/*.test.cjs",
-    "jobs:once": "node dist/jobs.js"
+    "jobs:once": "node dist/jobs.js",
+    "platform:local": "node dist/platform-main.js"
   },
   "engines": {
     "node": ">=22"
