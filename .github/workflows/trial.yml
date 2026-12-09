@@ -46,7 +46,9 @@ jobs:
           PGDATABASE: mindcrm_test
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y postgresql-client
+          sudo apt-get install -y postgresql-client-16
+          echo /usr/lib/postgresql/16/bin >> "$GITHUB_PATH"
+          export PATH=/usr/lib/postgresql/16/bin:$PATH
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE mindcrm_runtime NOLOGIN NOBYPASSRLS"
           psql -v ON_ERROR_STOP=1 -f backend/db/001_schema.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/002_commands.sql
@@ -59,6 +61,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/db/009_supplier_payables.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/010_attachments_operations.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/011_reporting_admin.sql
+          psql -v ON_ERROR_STOP=1 -f backend/db/012_release_hardening.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
 
       - name: API integration tests with isolated PostgreSQL and mock identity provider
