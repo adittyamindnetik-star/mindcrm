@@ -98,22 +98,33 @@ export async function globalSearch(c:Context,input:unknown){
  return hits.slice(0,50);
 }
 export async function one(c:Context,key:string,id:string){const s=spec(key);const scope=await scopeFor(c,key,'read');if(['stock_on_hand','inventory_valuation','lot_balances','invoice_balances','supplier_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const params:unknown[]=[c.tenant,id];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+')',params);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
-const importable=new Set(['organizations','suppliers','products','purchaseProducts','services','sources','sbu']);
+const importable=new Set(['organizations','suppliers','products','purchaseProducts','services','sources','sbu','contacts','supplierContacts','leads','warehouses','departments','branches']);
 export async function importRecords(c:Context,key:string,body:unknown){
  const s=spec(key);await allow(c,key+':write');if(!importable.has(key)||!s.create)throw new BadRequestException('Import is not supported for this module');
  const v=parse(z.object({dry_run:z.boolean(),rows:z.array(z.record(z.unknown())).min(1).max(100)}).strict(),body);
  await c.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[c.tenant+':import:'+s.table]);
- const field=['organizations','suppliers'].includes(key)?'legal_name':s.table==='catalog_items'?'sku':'name';
+ const field=['organizations','suppliers'].includes(key)?'legal_name':s.table==='catalog_items'?'sku':s.table==='contacts'?'full_name':key==='leads'?'title':key==='warehouses'?'code':'name';
  const normalized=(x:string)=>x.trim().toLowerCase();
- const existing=(await c.db.query('SELECT '+field+' AS label FROM mindcrm.'+s.table+' WHERE tenant_id=$1',[c.tenant])).rows;
- const seen=new Set(existing.map(x=>normalized(x.label)));
- const errors:{row:number;message:string}[]=[];const valid:Record<string,unknown>[]=[];
+ const errors:{row:number;message:string}[]=[];let valid=0;
+ // Validate actual inserts and all foreign keys/constraints in a rollback-only
+ // savepoint. The entire batch is committed only if all rows succeed.
+ await c.db.query('SAVEPOINT import_batch');
  for(const [i,raw] of v.rows.entries()){
   const check=s.create.safeParse(raw);if(!check.success){errors.push({row:i+2,message:check.error.issues.map(x=>x.path.join('.')+': '+x.message).join('; ')});continue;}
-  const label=normalized(String(check.data[field]));if(seen.has(label)){errors.push({row:i+2,message:'Duplicate '+field});continue;}
-  seen.add(label);valid.push(check.data);
+  const data=check.data;
+  await c.db.query('SAVEPOINT import_row');
+  try{
+   const label=normalized(String(data[field]));const params:unknown[]=[c.tenant,label];
+   let extra='';
+   if(s.table==='contacts'||key==='leads'){params.push(data.party_id??null);extra=' AND party_id IS NOT DISTINCT FROM $3::uuid';}
+   if((await c.db.query('SELECT 1 FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND lower(btrim('+field+'))=$2'+extra+' LIMIT 1',params)).rowCount)throw new ConflictException('Duplicate '+field);
+   await create(c,key,data);valid++;await c.db.query('RELEASE SAVEPOINT import_row');
+  }catch(e:any){await c.db.query('ROLLBACK TO SAVEPOINT import_row');await c.db.query('RELEASE SAVEPOINT import_row');
+   if(e instanceof BadRequestException||e instanceof ConflictException||e instanceof ForbiddenException)errors.push({row:i+2,message:e.message});
+   else if(['23503','23505','23514','23502','22P02','22003'].includes(e?.code))errors.push({row:i+2,message:'Invalid reference, duplicate or database constraint violation'});
+   else throw e;
+  }
  }
- if(v.dry_run||errors.length)return {dry_run:v.dry_run,valid:valid.length,errors,imported:0};
- for(const row of valid)await create(c,key,row);
- return {dry_run:false,valid:valid.length,errors:[],imported:valid.length};
+ if(v.dry_run||errors.length){await c.db.query('ROLLBACK TO SAVEPOINT import_batch');await c.db.query('RELEASE SAVEPOINT import_batch');return {dry_run:v.dry_run,valid,errors,imported:0};}
+ await c.db.query('RELEASE SAVEPOINT import_batch');return {dry_run:false,valid,errors:[],imported:valid};
 }

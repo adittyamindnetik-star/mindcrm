@@ -33,7 +33,13 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   }
   const post=(path,body,extra={})=>request(path,{body,...extra});
   await request('me',{actor:'invalid',expect:401});await request('me',{actor:'mfa-unverified',expect:403});await request('me',{workspace:other,expect:403});await request('records/deals',{actor:'viewer',expect:403});
-  const customer=await post('records/organizations',{legal_name:'Test customer'});assert.equal((await request('records/organizations',{actor:'viewer'})).length,1);
+  const customer=await post('records/organizations',{legal_name:'Test customer'});
+  const validContact={party_id:customer.id,full_name:'Import preview contact'},invalidContact={party_id:randomUUID(),full_name:'Missing linked company'};
+  const importPreview=await post('records/contacts/import',{dry_run:true,rows:[validContact,invalidContact]});assert.equal(importPreview.valid,1);assert.equal(importPreview.errors.length,1);assert.equal((await request('records/contacts')).length,0);
+  const invalidBatch=await post('records/contacts/import',{dry_run:false,rows:[validContact,invalidContact]});assert.equal(invalidBatch.imported,0);assert.equal((await request('records/contacts')).length,0);
+  assert.equal((await post('records/contacts/import',{dry_run:false,rows:[validContact]})).imported,1);
+  assert.equal((await post('records/contacts/import',{dry_run:false,rows:[validContact]})).errors.length,1);
+assert.equal((await request('records/organizations',{actor:'viewer'})).length,1);
   await post('records/organizations',{legal_name:'Not allowed'},{actor:'viewer',expect:403});
   const edited=await request('records/organizations/'+customer.id,{method:'PATCH',body:{version:customer.version,changes:{phone:'000000'}}});assert.equal(edited.version,2);
   await request('records/organizations/'+customer.id,{method:'PATCH',body:{version:customer.version,changes:{phone:'1'}},expect:409});
