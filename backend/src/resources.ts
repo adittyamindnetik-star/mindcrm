@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {BadRequestException,NotFoundException,ConflictException,ForbiddenException} from '@nestjs/common';
-import {Context,allow,audit,parse,uuid} from './db';
+import {Context,allow,audit,parse,uuid,permissionScope,ownerPredicate,assertOwner,Scope} from './db';
 const text=z.string().trim().min(1).max(250), note=z.string().max(4000), optId=uuid.nullable().optional();
 export const decimal=z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
 const money=decimal.refine(x=>/^\d+(\.\d{1,2})?$/.test(x),'Maximum 2 decimal places');
@@ -29,18 +29,26 @@ export const resources:Record<string,Spec>={
  pipelines:{table:'pipelines'},stages:{table:'pipeline_stages'},recurring:{table:'recurring_contracts'},reservations:{table:'stock_reservations'},warehouses:{table:'warehouses',create:z.object({code:text,name:text,branch_id:optId}).strict()},departments:{table:'departments',create:z.object({name:text}).strict()},branches:{table:'branches',create:z.object({name:text,address:note.optional()}).strict()},channels:{table:'contact_channels',create:z.object({contact_id:uuid,kind:z.enum(['email','phone','mobile']),label:text.optional(),value:text,is_primary:z.boolean().optional()}).strict()},balances:{table:'invoice_balances'},stock:{table:'stock_on_hand'},approvals:{table:'approval_requests'},tasks:{table:'tasks',create:z.object({title:text,lead_id:optId,deal_id:optId,party_id:optId,assignee_id:uuid,due_at:z.string().datetime({offset:true})}).strict()}
 };
 function spec(key:string){const s=Object.hasOwn(resources,key)?resources[key]:undefined;if(!s)throw new NotFoundException('Unknown resource');return s;}
+
+const scopeFields:Record<string,string>={organizations:'owner_id',suppliers:'owner_id',leads:'owner_id',deals:'owner_id',won:'owner_id',lost:'owner_id',tasks:'assignee_id',quotations:'owner_id',invoices:'owner_id',creditNotes:'owner_id',purchaseOrders:'owner_id',challans:'owner_id',internalRequisitions:'owner_id',externalRequisitions:'owner_id'};
+export const scopedReadKeys=Object.keys(scopeFields);
+export const scopedWriteKeys=['organizations','suppliers','leads','tasks','deals'];
+async function scopeFor(c:Context,key:string,action:'read'|'write'){const scope=await permissionScope(c,key+':'+action);if(scope!=='all'&&!(action==='read'?scopedReadKeys:scopedWriteKeys).includes(key))throw new ForbiddenException('Scope not supported for this resource');return scope;}
+function predicate(c:Context,key:string,scope:Scope,params:unknown[]){if(scope==='all')return 'TRUE';params.push(c.actor);return ownerPredicate(scope,scopeFields[key],params.length);}
 export async function list(c:Context,key:string,limit:unknown,offset:unknown){
- const s=spec(key);await allow(c,key+':read');
+ const s=spec(key);const scope=await scopeFor(c,key,'read');
  const l=parse(z.coerce.number().int().min(1).max(100),limit??50),o=parse(z.coerce.number().int().min(0).max(100000),offset??0);
  const order=s.table==='stock_on_hand'?'warehouse_id,catalog_item_id':s.table==='invoice_balances'?'id':'created_at DESC,id';
- const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' ORDER BY '+order+' LIMIT $2 OFFSET $3',[c.tenant,l,o]);
+ const params:unknown[]=[c.tenant,l,o];const where=predicate(c,key,scope,params);
+ const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+') ORDER BY '+order+' LIMIT $2 OFFSET $3',params);
  return r.rows;
 }
 export async function create(c:Context,key:string,body:unknown){
- const s=spec(key);await allow(c,key+':write');if(!s.create)throw new BadRequestException('Use a business command for this resource');
+ const s=spec(key);const scope=await scopeFor(c,key,'write');if(!s.create)throw new BadRequestException('Use a business command for this resource');
  const data:Record<string,unknown>={...parse(s.create,body),...s.fixed};
  if(key==='organizations'||key==='suppliers')data.owner_id=c.actor;
- if(key==='leads'){data.status=data.owner_id?'assigned':'new';}
+ if(key==='leads'){if(scope!=='all'&&!data.owner_id)data.owner_id=c.actor;data.status=data.owner_id?'assigned':'new';}
+ if(scope!=='all')await assertOwner(c,scope,data[scopeFields[key]] as string|undefined);
  if(key==='contacts'||key==='supplierContacts'){const flag=key==='contacts'?'is_customer':'is_supplier';const r=await c.db.query('SELECT 1 FROM mindcrm.parties WHERE tenant_id=$1 AND id=$2 AND '+flag+' AND active',[c.tenant,data.party_id]);if(!r.rowCount)throw new BadRequestException('Choose an active matching party');}
  const entries=Object.entries(data).filter(([,v])=>v!==undefined);const cols=['tenant_id',...entries.map(([k])=>k)];
  const r=await c.db.query('INSERT INTO mindcrm.'+s.table+'('+cols.join(',')+') VALUES('+cols.map((_,i)=>'$'+(i+1)).join(',')+') RETURNING *',[c.tenant,...entries.map(([,v])=>v)]);
@@ -49,12 +57,13 @@ export async function create(c:Context,key:string,body:unknown){
 
 const editable=new Set(['organizations','suppliers','contacts','supplierContacts','products','services','purchaseProducts','sbu','sources','leads','tasks','warehouses','departments','branches']);
 export async function update(c:Context,key:string,id:string,body:unknown){
- const s=spec(key);await allow(c,key+':write');
+ const s=spec(key);const scope=await scopeFor(c,key,'write');
  if(!editable.has(key)||!s.create)throw new BadRequestException('This resource requires a dedicated command');
  const envelope=parse(z.object({version:z.number().int().positive(),changes:z.record(z.unknown())}).strict(),body);
  const changes:Record<string,unknown>=parse(s.create.partial().strict(),envelope.changes);
  const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' FOR UPDATE',[c.tenant,id]);
- const old=r.rows[0];if(!old)throw new NotFoundException();if(old.version!==envelope.version)throw new ConflictException('Record has changed; reload');
+ const old=r.rows[0];if(!old)throw new NotFoundException();if(scope!=='all'){const field=scopeFields[key];await assertOwner(c,scope,old[field]);if(field in changes)await assertOwner(c,scope,changes[field] as string|null);}
+ if(old.version!==envelope.version)throw new ConflictException('Record has changed; reload');
  if(key==='leads'&&old.status==='converted')throw new ConflictException('Converted lead is locked');
  if('track_stock' in changes&&changes.track_stock!==old.track_stock)throw new ConflictException('Stock tracking cannot change through generic edit');
  if('sku' in changes&&changes.sku!==old.sku)throw new ConflictException('SKU is immutable');
@@ -71,14 +80,14 @@ const searchFields:Record<string,string>={organizations:'legal_name',suppliers:'
 export async function globalSearch(c:Context,input:unknown){
  const q=parse(z.string().trim().min(2).max(100),input);const hits:unknown[]=[];
  for(const [key,field] of Object.entries(searchFields)){
-  try{await allow(c,key+':read')}catch(e){if(e instanceof ForbiddenException)continue;throw e;}
+  let scope:Scope;try{scope=await scopeFor(c,key,'read')}catch(e){if(e instanceof ForbiddenException)continue;throw e;}
   const s=spec(key);const extra=s.table==='documents'?' OR position(lower($2) in lower(number))>0':'';
-  const r=await c.db.query('SELECT id,'+field+' AS label'+(s.table==='documents'?',number':'')+' FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' AND (position(lower($2) in lower('+field+'))>0'+extra+') ORDER BY created_at DESC LIMIT 5',[c.tenant,q]);
+  const params:unknown[]=[c.tenant,q];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT id,'+field+' AS label'+(s.table==='documents'?',number':'')+' FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+') AND (position(lower($2) in lower('+field+'))>0'+extra+') ORDER BY created_at DESC LIMIT 5',params);
   hits.push(...r.rows.map(x=>({...x,resource:key})));
  }
  return hits.slice(0,50);
 }
-export async function one(c:Context,key:string,id:string){const s=spec(key);await allow(c,key+':read');if(['stock_on_hand','invoice_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':''),[c.tenant,id]);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
+export async function one(c:Context,key:string,id:string){const s=spec(key);const scope=await scopeFor(c,key,'read');if(['stock_on_hand','invoice_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const params:unknown[]=[c.tenant,id];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+')',params);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
 const importable=new Set(['organizations','suppliers','products','purchaseProducts','services','sources','sbu']);
 export async function importRecords(c:Context,key:string,body:unknown){
  const s=spec(key);await allow(c,key+':write');if(!importable.has(key)||!s.create)throw new BadRequestException('Import is not supported for this module');

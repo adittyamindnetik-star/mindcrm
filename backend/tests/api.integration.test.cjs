@@ -80,6 +80,20 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const rawPay=async()=>fetch(base+'payments',{method:'POST',headers:{Authorization:'Bearer a','X-Workspace':tenant,'Content-Type':'application/json','Idempotency-Key':randomUUID()},body:JSON.stringify({invoice_id:inv2.id,amount:'150',method:'bank'})});
   const concurrent=await Promise.all([rawPay(),rawPay()]);assert.equal(concurrent.filter(x=>x.ok).length,1);assert.equal(concurrent.filter(x=>x.status===409).length,1);
   const b2=(await request('records/balances')).find(x=>x.id===inv2.id);assert.equal(Number(b2.outstanding),50);
+  const salesRole=await post('admin/roles',{name:'Own sales',permissions:['organizations:read','organizations:write','leads:read','leads:write','deals:read','deals:write'],scopes:{'organizations:read':'own','organizations:write':'own','leads:read':'own','leads:write':'own','deals:read':'own','deals:write':'own'}});
+  const viewerMember=(await request('records/employees')).find(x=>x.id===members.viewer);
+  await post('admin/members/'+members.viewer,{version:viewerMember.version,role_id:salesRole.id});
+  assert.equal((await request('records/organizations',{actor:'viewer'})).length,0);
+  const own=await post('records/organizations',{legal_name:'Own customer'},{actor:'viewer'});
+  assert.equal((await request('records/organizations',{actor:'viewer'})).length,1);
+  await request('records/organizations/'+customer.id,{actor:'viewer',expect:404});
+  const ownLead=await post('records/leads',{title:'Own lead',party_id:own.id,estimate:'100'},{actor:'viewer'});
+  assert.equal(ownLead.owner_id,members.viewer);
+  await post('leads/'+ownLead.id+'/qualify',{version:ownLead.version,owner_id:members.a},{actor:'viewer',expect:403});
+  await post('leads/'+ownLead.id+'/qualify',{version:ownLead.version,owner_id:members.viewer},{actor:'viewer'});
+  await post('leads/'+ownLead.id+'/convert',{pipeline_id:pipe,stage_id:stage},{actor:'viewer'});
+  assert.equal((await request('records/deals',{actor:'viewer'})).length,1);
+
 
  }finally{if(child){child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(1500)]);}await admin.end();await new Promise(r=>mock.close(r));}
 });

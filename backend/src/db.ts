@@ -20,10 +20,27 @@ export async function transaction<T>(token:string|undefined,tenantInput:string|u
  const member=rows[0];const result=await fn({db,tenant,actor:member.id,role:member.role,roleId:member.role_id});await db.query('COMMIT');return result;
  }catch(e){await db.query('ROLLBACK');throw e;}finally{db.release();}
 }
-export async function allow(c:Context,permission:string){
- if(c.role==='Admin')return;
- const r=await c.db.query("SELECT 1 FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2 AND permission=$3 AND scope='all'",[c.tenant,c.roleId,permission]);
- if(!r.rowCount)throw new ForbiddenException('Permission denied'); // own/team deliberately deny until implemented
+
+export type Scope='own'|'team'|'all';
+export async function permissionScope(c:Context,permission:string):Promise<Scope>{
+ if(c.role==='Admin')return 'all';
+ const r=await c.db.query('SELECT scope FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2 AND permission=$3',[c.tenant,c.roleId,permission]);
+ const scope=r.rows[0]?.scope;
+ if(!['own','team','all'].includes(scope))throw new ForbiddenException('Permission denied');
+ return scope as Scope;
+}
+export async function allow(c:Context,permission:string){if(await permissionScope(c,permission)!=='all')throw new ForbiddenException('This action requires all-record permission');}
+// ownerColumn is a server-defined SQL expression, never caller supplied.
+export function ownerPredicate(scope:Scope,ownerColumn:string,actorParam:number){
+ if(scope==='all')return 'TRUE';
+ const actor='$'+actorParam+'::uuid';
+ if(scope==='own')return ownerColumn+'='+actor;
+ return ownerColumn+' IN (WITH RECURSIVE reporting(id) AS (SELECT '+actor+' UNION SELECT m.id FROM mindcrm.members m JOIN reporting r ON m.manager_id=r.id WHERE m.tenant_id=$1 AND m.active) SELECT id FROM reporting)';
+}
+export async function assertOwner(c:Context,scope:Scope,owner:string|null|undefined){
+ if(scope==='all')return;if(!owner)throw new ForbiddenException('Record outside your scope');
+ const r=await c.db.query('SELECT EXISTS(SELECT 1 FROM mindcrm.members WHERE tenant_id=$1 AND id=$2 AND '+ownerPredicate(scope,'id',3)+') ok',[c.tenant,owner,c.actor]);
+ if(!r.rows[0].ok)throw new ForbiddenException('Record outside your scope');
 }
 export async function audit(c:Context,action:string,type:string,id:string,after:unknown){
  await c.db.query('INSERT INTO mindcrm.audit_events(tenant_id,actor_id,action,entity_type,entity_id,after_data) VALUES($1,$2,$3,$4,$5,$6)',[c.tenant,c.actor,action,type,id,JSON.stringify(after)]);

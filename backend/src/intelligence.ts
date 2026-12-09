@@ -1,13 +1,13 @@
 import {BadRequestException,ConflictException} from '@nestjs/common';
 import {z} from 'zod';
-import {Context,allow,audit,parse,uuid} from './db';
+import {Context,allow,audit,parse,uuid,permissionScope,assertOwner} from './db';
 export async function scoreLead(c:Context,id:string,body:unknown){
- await allow(c,'leads:write');
+ const scope=await permissionScope(c,'leads:write');const old=(await c.db.query('SELECT owner_id FROM mindcrm.leads WHERE tenant_id=$1 AND id=$2 FOR UPDATE',[c.tenant,id])).rows[0];if(!old)throw new ConflictException('Lead unavailable');await assertOwner(c,scope,old.owner_id);
  const n=z.number().int().min(0).max(100);
  const v=parse(z.object({version:z.number().int().positive(),fit:n,engagement:n,urgency:n,completeness:n}).strict(),body);
  const r=await c.db.query("UPDATE mindcrm.leads SET fit_score=$3,engagement_score=$4,urgency_score=$5,completeness_score=$6,version=version+1 WHERE tenant_id=$1 AND id=$2 AND version=$7 AND status NOT IN ('converted','junk') RETURNING *",[c.tenant,id,v.fit,v.engagement,v.urgency,v.completeness,v.version]);if(!r.rowCount)throw new ConflictException('Lead changed or closed');await audit(c,'lead.score','lead',id,{score:r.rows[0].score});return r.rows[0];
 }
-export async function completeTask(c:Context,id:string,body:unknown){await allow(c,'tasks:write');const v=parse(z.object({version:z.number().int().positive()}).strict(),body);const r=await c.db.query('UPDATE mindcrm.tasks SET completed_at=now(),version=version+1 WHERE tenant_id=$1 AND id=$2 AND version=$3 AND completed_at IS NULL RETURNING *',[c.tenant,id,v.version]);if(!r.rowCount)throw new ConflictException('Task changed or already completed');await audit(c,'task.complete','task',id,{});return r.rows[0];}
+export async function completeTask(c:Context,id:string,body:unknown){const scope=await permissionScope(c,'tasks:write');const old=(await c.db.query('SELECT assignee_id FROM mindcrm.tasks WHERE tenant_id=$1 AND id=$2 FOR UPDATE',[c.tenant,id])).rows[0];if(!old)throw new ConflictException('Task unavailable');await assertOwner(c,scope,old.assignee_id);const v=parse(z.object({version:z.number().int().positive()}).strict(),body);const r=await c.db.query('UPDATE mindcrm.tasks SET completed_at=now(),version=version+1 WHERE tenant_id=$1 AND id=$2 AND version=$3 AND completed_at IS NULL RETURNING *',[c.tenant,id,v.version]);if(!r.rowCount)throw new ConflictException('Task changed or already completed');await audit(c,'task.complete','task',id,{});return r.rows[0];}
 export async function duplicates(c:Context,q:unknown){await allow(c,'organizations:read');await allow(c,'suppliers:read');const s=parse(z.string().trim().min(2).max(200),q);return (await c.db.query("SELECT id,legal_name,email,phone,is_customer,is_supplier FROM mindcrm.parties WHERE tenant_id=$1 AND active AND (position(lower($2) in normalized_name)>0 OR lower(email)=lower($2) OR phone=$2) ORDER BY normalized_name LIMIT 20",[c.tenant,s])).rows;}
 export async function analytics(c:Context){
  await allow(c,'dashboard:read');for(const p of ['deals','invoices','receipts','leads','stock','tasks','employees'])await allow(c,p+':read');
