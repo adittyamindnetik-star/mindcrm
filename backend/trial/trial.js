@@ -19,6 +19,21 @@ function stopSession(){sessionEpoch++;token='';workspace='';me=null;serial++;row
 function expireSession(message){const previous=token,cfg=config;stopSession();login(message);if(previous&&cfg)fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+previous},signal:AbortSignal.timeout(5000)}).catch(()=>{});}
 function startSessionClock(){clearInterval(sessionTimer);lastActivity=Date.now();sessionTimer=setInterval(()=>{if(me&&Date.now()-lastActivity>=idleMs)expireSession('Your session ended after 30 minutes of inactivity. Please sign in again.');},15000);}
 for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{if(me)lastActivity=Date.now();},{passive:true});
+async function secondFactor(cfg,access,attempt){
+ const authCall=async(path,body)=>{if(attempt!==sessionEpoch)throw Error('Sign-in cancelled');const res=await fetch(cfg.supabaseUrl+'/auth/v1/'+path,{method:body===undefined?'GET':'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+access,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});const data=await res.json().catch(()=>({}));if(!res.ok)throw Error('Authenticator request failed. Retry or contact your administrator.');return data;};
+ const user=await authCall('user');const verified=(user.factors||[]).filter(f=>f.status==='verified');
+ if(!verified.length&&cfg.mfaPolicy!=='required')return access;
+ let factor=verified.find(f=>f.factor_type==='totp'),secret='';
+ if(!factor&&verified.length)throw Error('This account requires an unsupported second factor. Contact your administrator.');
+ if(!factor){const enrolled=await authCall('factors',{factor_type:'totp',friendly_name:'MindCRM authenticator'});if(!enrolled.id||!enrolled.totp?.secret)throw Error('Authenticator setup unavailable');factor=enrolled;secret=enrolled.totp.secret;}
+ return new Promise((resolve,reject)=>{
+  let finished=false;
+  const cancel=()=>{if(!finished){finished=true;reject(Error('Second-factor verification cancelled'));}};
+  open(secret?'Set up your authenticator':'Verify your authenticator',(secret?'<p>Add a new time-based account in your authenticator app using this setup key. Keep it private.</p><p class="mfa-secret"></p>':'<p>Enter the six-digit code from your authenticator app.</p>')+'<form id="mfaform"><label>Authenticator code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><p id="mfaerr" role="alert"></p><button class="primary">Verify</button></form>');
+  if(secret)dlg.querySelector('.mfa-secret').textContent=secret;dlg.addEventListener('close',cancel,{once:true});
+  const f=document.getElementById('mfaform'),b=f.querySelector('button');f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{const challenge=await authCall('factors/'+encodeURIComponent(factor.id)+'/challenge',{});const result=await authCall('factors/'+encodeURIComponent(factor.id)+'/verify',{challenge_id:challenge.id,code:f.elements.code.value});if(!result.access_token)throw Error('Verification did not return a session');if(finished)return;finished=true;dlg.removeEventListener('close',cancel);dlg.close();dlg.replaceChildren();resolve(result.access_token);}catch(err){if(!finished)document.getElementById('mfaerr').textContent=err.message;}finally{b.disabled=false;}};
+ });
+}
 function login(message=''){
  if(dlg.open)dlg.close();
  const attempt=sessionEpoch;
@@ -37,7 +52,7 @@ function login(message=''){
   const v=await response.json().catch(()=>({}));if(attempt!==sessionEpoch)return;
   if(response.status===429)throw Error('Too many attempts. Try again later.');
   if(!response.ok||!v.access_token)throw Error('Sign-in failed. Check your email and password.');
-  token=v.access_token;const profile=await api('me');if(attempt!==sessionEpoch)return;me=profile;f.reset();startSessionClock();page=visibleModule('dashboard')?'dashboard':Object.keys(labels).find(visibleModule)||'settings';offset=0;shell();await load();
+  token=await secondFactor(config,v.access_token,attempt);if(attempt!==sessionEpoch)return;const profile=await api('me');if(attempt!==sessionEpoch)return;me=profile;f.reset();startSessionClock();page=visibleModule('dashboard')?'dashboard':Object.keys(labels).find(visibleModule)||'settings';offset=0;shell();await load();
  }catch(error){if(attempt!==sessionEpoch)return;const previous=token,cfg=config;token='';me=null;if(previous&&cfg)fetch(cfg.supabaseUrl+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:cfg.anonKey,Authorization:'Bearer '+previous},signal:AbortSignal.timeout(5000)}).catch(()=>{});if(err.isConnected)err.textContent=error.name==='TimeoutError'?'Sign-in service timed out. Please retry.':error.message==='Failed to fetch'?'Cannot connect to the sign-in service. Try again later.':error.message;
  }finally{b.disabled=false;b.innerHTML='Sign in <span aria-hidden="true">→</span>';f.removeAttribute('aria-busy');}
  };

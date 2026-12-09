@@ -1,6 +1,7 @@
 import {Pool,PoolClient} from 'pg';
 import {BadRequestException,ForbiddenException,UnauthorizedException,ServiceUnavailableException} from '@nestjs/common';
 import {z} from 'zod';
+import {enforceMfa,mfaPolicy} from './mfa';
 export const uuid=z.string().uuid();
 export const pool=new Pool({connectionString:process.env.DATABASE_URL,max:5,connectionTimeoutMillis:8000,idleTimeoutMillis:10000,statement_timeout:12000,ssl:process.env.PG_CA_CERT?{ca:process.env.PG_CA_CERT,rejectUnauthorized:true}:undefined});
 export type Context={db:PoolClient;tenant:string;actor:string;role:string;roleId:string};
@@ -10,7 +11,7 @@ export async function auth(token:string|undefined){
  const url=process.env.SUPABASE_URL?.replace(/\/$/,'');if(!url||!process.env.SUPABASE_ANON_KEY)throw new Error('Auth configuration missing');
  let response:Response;try{response=await fetch(url+'/auth/v1/user',{headers:{apikey:process.env.SUPABASE_ANON_KEY,Authorization:token},redirect:'error',signal:AbortSignal.timeout(8000)});}catch{throw new ServiceUnavailableException('Identity service unavailable');}
  if(response.status===429||response.status>=500)throw new ServiceUnavailableException('Identity service temporarily unavailable');if(!response.ok)throw new UnauthorizedException('Invalid or expired session');
- const user=await response.json();return {subject:parse(uuid,user.id),issuer:url+'/auth/v1'};
+ const user=await response.json();const subject=parse(uuid,user.id),issuer=url+'/auth/v1';enforceMfa(token,user,issuer,mfaPolicy());return {subject,issuer};
 }
 export async function transaction<T>(token:string|undefined,tenantInput:string|undefined,fn:(c:Context)=>Promise<T>):Promise<T>{
  const user=await auth(token);const tenant=parse(uuid,tenantInput);const db=await pool.connect();let discarded=false;
