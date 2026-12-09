@@ -1,18 +1,38 @@
+# One free web service only. No managed Render database or paid worker.
 services:
   - type: web
     name: mindcrm-trial
     runtime: node
     plan: free
     rootDir: backend
-    buildCommand: npm install --no-audit --no-fund && npm run build
+    buildCommand: npm install --no-audit --no-fund && npm run build && npm prune --omit=dev
     startCommand: npm start
     healthCheckPath: /v1/health
+    autoDeployTrigger: off
     envVars:
       - key: NODE_VERSION
         value: 22
+      - key: NODE_ENV
+        value: production
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_ANON_KEY
         sync: false
+      - key: PG_CA_CERT
+        sync: false
+      - key: MINDCRM_DEFAULT_WORKSPACE
+        sync: false
+      - key: MINDCRM_ATTACHMENT_MODE
+        value: disabled
+      - key: MINDCRM_OBJECT_STORAGE
+        value: disabled
+      - key: MINDCRM_INVITES_ENABLED
+        value: "false"
+      - key: MINDCRM_MFA_POLICY
+        value: enrolled
+      - key: MINDCRM_PLATFORM_ENABLED
+        value: "false"
+      - key: MINDCRM_RATE_LIMIT_PER_MINUTE
+        value: "300"
