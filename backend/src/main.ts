@@ -133,6 +133,8 @@ class Api{
  @Post('report-builder/saved') saveReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>builder.save(c,b));}
  @Post('report-builder/saved/:id/remove') removeReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>builder.remove(c,parse(uuid,id)));}
  @Get('reconciliation') reconciliation(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>reconcile(c));}
+ @Post('ledger/source/:id') ledgerSource(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>ledger.sourceDraft(c,parse(uuid,id),b));}
+ @Get('ledger/statements') ledgerStatements(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('from') from:string,@Query('to') to:string){return transaction(a,t,c=>ledger.statements(c,from,to));}
  @Get('ledger') ledger(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>ledger.read(c));}
  @Post('ledger/accounts') ledgerAccount(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>ledger.account(c,b));}
  @Post('ledger/journals') ledgerDraft(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>ledger.draft(c,b));}

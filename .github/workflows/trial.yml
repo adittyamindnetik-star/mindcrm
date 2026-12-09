@@ -66,6 +66,18 @@ jobs:
           npx playwright install --with-deps chromium firefox
           node --test tests/api.integration.test.cjs
 
+      - name: Verify separate platform role and contract controls
+        working-directory: backend
+        env:
+          PGPASSWORD: ci-local-only
+          TEST_ADMIN_DATABASE_URL: postgresql://postgres:ci-local-only@localhost:5432/mindcrm_test
+          TEST_RUNTIME_DATABASE_URL: postgresql://mindcrm_runtime:ci-runtime-only@localhost:5432/mindcrm_test
+          TEST_PLATFORM_DATABASE_URL: postgresql://mindcrm_platform:ci-platform-only@localhost:5432/mindcrm_test
+        run: |
+          psql -h localhost -U postgres -d mindcrm_test -v ON_ERROR_STOP=1 -f db/platform_access.sql
+          psql -h localhost -U postgres -d mindcrm_test -v ON_ERROR_STOP=1 -c "ALTER ROLE mindcrm_platform LOGIN PASSWORD 'ci-platform-only'"
+          node --test tests/platform.integration.test.cjs
+
       - name: Verify database backup and restore with matching PostgreSQL 16 client
         env:
           CI_PG_CONTAINER: ${{ job.services.postgres.id }}

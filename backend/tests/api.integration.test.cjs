@@ -192,6 +192,11 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const ledgerBalance=await request('ledger/balance?to='+day);assert.equal(Number(ledgerBalance.rows.find(x=>x.code==='1000').debit),100);
   const rev=await post('ledger/journals/'+journal.id+'/reverse',{entry_date:day,reference:'TEST-J2',description:'Reverse test entry'});
   await post('ledger/journals/'+rev.id+'/post',{},{actor:'b'});const afterReverse=await request('ledger/balance?to='+day);assert.equal(Number(afterReverse.rows.find(x=>x.code==='1000').credit),100);
+  const sales=await post('ledger/accounts',{code:'4000',name:'Sales revenue',account_type:'income'}),taxAccount=await post('ledger/accounts',{code:'2000',name:'Tax payable',account_type:'liability'});
+  const linked=await post('ledger/source/'+inv.id,{receivable_account:cash.id,revenue_account:sales.id,tax_account:taxAccount.id,confirm:true});
+  await post('ledger/source/'+inv.id,{receivable_account:cash.id,revenue_account:sales.id,tax_account:taxAccount.id,confirm:true},{expect:409});
+  await post('ledger/journals/'+linked.id+'/post',{},{actor:'b'});
+  assert.ok((await request('ledger/statements?from='+day+'&to='+day)).rows.some(x=>x.code==='4000'));
   await request('ledger',{actor:'viewer',expect:403});
   const bankRow={transaction_date:day,external_reference:'TEST-BANK-1',description:'Opening deposit',amount:'100'};
   const bankImport=await post('bank/statement',{account_id:cash.id,rows:[bankRow]});const bankId=bankImport.ids[0];

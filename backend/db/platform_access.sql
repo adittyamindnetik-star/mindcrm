@@ -12,6 +12,7 @@ DO $$ BEGIN
  IF EXISTS(SELECT 1 FROM pg_auth_members WHERE roleid=(SELECT oid FROM pg_roles WHERE rolname='mindcrm_platform') OR member=(SELECT oid FROM pg_roles WHERE rolname='mindcrm_platform')) THEN RAISE EXCEPTION 'Platform role must not have role memberships'; END IF;
 END $$;
 GRANT USAGE ON SCHEMA mindcrm TO mindcrm_platform;
+GRANT EXECUTE ON FUNCTION mindcrm.current_tenant() TO mindcrm_platform;
 GRANT SELECT(id,slug,legal_name,active,base_currency,created_at) ON mindcrm.tenants TO mindcrm_platform;
 GRANT SELECT(tenant_id,active) ON mindcrm.members TO mindcrm_platform;
 GRANT SELECT(tenant_id) ON mindcrm.documents TO mindcrm_platform;
