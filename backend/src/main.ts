@@ -38,7 +38,7 @@ class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.s
 @UseFilters(Errors)
 class Api{
  @Get('health') async health(){await pool.query('SELECT 1');return {status:'ok'};}
- @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY,attachmentMode:attachmentMode(),defaultWorkspace:process.env.MINDCRM_DEFAULT_WORKSPACE||null,mfaPolicy:mfaPolicy()};}
+ @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY,attachmentMode:attachmentMode(),defaultWorkspace:process.env.MINDCRM_DEFAULT_WORKSPACE||null,mfaPolicy:mfaPolicy(),objectStorageEnabled:process.env.MINDCRM_OBJECT_STORAGE==='enabled'};}
  @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{const t=(await c.db.query('SELECT legal_name,base_currency,timezone FROM mindcrm.tenants WHERE id=$1',[c.tenant])).rows[0];const permissions=c.role==='Admin'?null:(await c.db.query('SELECT permission,scope FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2',[c.tenant,c.roleId])).rows;return {id:c.actor,role:c.role,tenant:c.tenant,workspace_name:t.legal_name,currency:t.base_currency,timezone:t.timezone,permissions};});}
  @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
  @Get('search') search(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>globalSearch(c,q));}
@@ -102,6 +102,7 @@ class Api{
  @Post('supplier-payments/:id/reverse') supplierReverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>payables.reverse(c,parse(uuid,id),b));}
  @Get('documents/:id/attachments') attachments(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>attachments.list(c,parse(uuid,id)));}
  @Post('documents/:id/attachments') uploadAttachment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>attachments.upload(c,parse(uuid,id),b));}
+ @Post('documents/:id/attachments/:attachment/archive') archiveAttachment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Param('attachment') file:string){return transaction(a,t,c=>attachments.archive(c,parse(uuid,id),parse(uuid,file)));}
  @Get('documents/:id/attachments/:attachment') downloadAttachment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Param('attachment') file:string){return transaction(a,t,c=>attachments.download(c,parse(uuid,id),parse(uuid,file)));}
  @Post('leads/auto-assign') autoAssign(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>operations.autoAssign(c,b));}
  @Get('reminders') reminders(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>operations.reminders(c));}

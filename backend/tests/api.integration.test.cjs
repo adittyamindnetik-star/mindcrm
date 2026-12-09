@@ -73,7 +73,7 @@ assert.equal((await request('records/organizations',{actor:'viewer'})).length,1)
   const ci=await request('documents/'+inv.id);await post('invoices/'+inv.id+'/credit-note',{version:ci.version,reason:'Credit test line',line_ids:[ci.lines[0].id]});
   const file=Buffer.from('%PDF-1.4\nSynthetic test fixture').toString('base64');
   const attach=await post('documents/'+inv.id+'/attachments',{filename:'fixture.pdf',mime_type:'application/pdf',base64:file});
-  assert.equal(attach.scan_state,'trusted_test');assert.equal((await request('documents/'+inv.id+'/attachments/'+attach.id)).base64,file);
+  assert.equal(attach.scan_state,'trusted_test');await post('documents/'+inv.id+'/attachments/'+attach.id+'/archive',{},{expect:503});assert.equal((await request('documents/'+inv.id+'/attachments/'+attach.id)).base64,file);
   await request('documents/'+inv.id+'/attachments',{actor:'viewer',expect:403});
   await post('documents/'+inv.id+'/attachments',{filename:'wrong.png',mime_type:'image/png',base64:file},{expect:400});
   const balance=(await request('records/balances')).find(x=>x.id===inv.id);assert.equal(Number(balance.outstanding),0);assert.equal(Number(balance.credited),110);
