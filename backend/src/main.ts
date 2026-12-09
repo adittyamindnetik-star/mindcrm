@@ -18,6 +18,7 @@ import * as operations from './operations';
 import * as reports from './reports';
 import * as automation from './automation';
 import * as lots from './lots';
+import * as commercial from './commercial';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003','55P03'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
@@ -93,6 +94,9 @@ class Api{
  @Post('automation/settings') automationSettings(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>automation.configure(c,b));}
  @Post('automation/run') automationRun(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>automation.run(c,'manual'));}
  @Get('audit') auditLog(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'audit:read');return (await c.db.query('SELECT id,actor_id,action,entity_type,entity_id,created_at FROM mindcrm.audit_events WHERE tenant_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100',[c.tenant])).rows;});}
+ @Get('subscription') subscription(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>commercial.subscription(c));}
+ @Get('contribution') contribution(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>commercial.contribution(c));}
+ @Get('quotations/:id/proposal') proposal(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>commercial.proposal(c,parse(uuid,id)));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,

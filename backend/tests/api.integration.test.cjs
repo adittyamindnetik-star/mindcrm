@@ -47,7 +47,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   async function approveDocument(d){const a=await post('documents/'+d.id+'/submit',{version:d.version});await post('approvals/'+a.id+'/decide',{decision:'approve'},{expect:403});await post('approvals/'+a.id+'/decide',{decision:'approve'},{actor:'b'});return request('documents/'+d.id);}
   async function acceptedQuote(d){d=await approveDocument(d);d=await post('documents/'+d.id+'/advance',{version:d.version,action:'send'});return post('documents/'+d.id+'/advance',{version:d.version,action:'accept'});}
   const quote=await acceptedQuote(await post('documents',{kind:'quotation',title:'Test quote',party_id:customer.id,deal_id:deal.id,lines:[{description:'Milestone A',quantity:'1',unit_price:'100',tax_rate:'10'},{description:'Milestone B',quantity:'1',unit_price:'200'}]}));
-  assert.equal(Number(quote.total),310);
+  assert.equal(Number(quote.total),310);const proposal=await request('quotations/'+quote.id+'/proposal');assert.equal(Number(proposal.total),310);assert.equal(proposal.lines.length,2);await request('quotations/'+quote.id+'/proposal',{actor:'viewer',expect:403});
   const inv=await post('quotations/'+quote.id+'/invoice',{version:quote.version,line_ids:[quote.lines[0].id]});assert.equal(Number(inv.total),110);
   await post('quotations/'+quote.id+'/invoice',{version:quote.version,line_ids:[quote.lines[0].id]},{expect:409});
   const refreshed=await request('documents/'+quote.id);const inv2=await post('quotations/'+quote.id+'/invoice',{version:refreshed.version});assert.equal(Number(inv2.total),200);
@@ -118,6 +118,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('automation/settings',{version:auto.version,automatic_recurring:false,automatic_assignment:true,confirm_automatic_issuance:true});
   const pending=await post('records/leads',{title:'Automation lead',party_id:customer.id});const autoResult=await post('automation/run',{});assert.ok(autoResult.assigned>=1);
   const auditEvents=await request('audit');assert.ok(auditEvents.some(x=>x.action==='automation.run'));await request('audit',{actor:'viewer',expect:403});
+  const sub=await request('subscription');assert.equal(sub.state,'unconfigured');const contrib=await request('contribution');assert.ok(contrib.some(x=>x.customer==='Test customer'));await request('contribution',{actor:'viewer',expect:403});
   const analytics=await request('analytics');assert.ok(Array.isArray(analytics.pipeline));
   const search=await request('search?q=Test%20customer',{actor:'viewer'});assert.ok(search.some(x=>x.id===customer.id));assert.ok(search.every(x=>x.resource==='organizations'));
   const preview=await post('records/organizations/import',{dry_run:true,rows:[{legal_name:'Imported customer'},{legal_name:'Test customer'}]});assert.equal(preview.valid,1);assert.equal(preview.errors.length,1);
