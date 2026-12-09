@@ -24,7 +24,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const pipe=(await q("INSERT INTO mindcrm.pipelines(tenant_id,name) VALUES($1,'Sales') RETURNING id",[tenant]))[0].id;
   const stage=(await q("INSERT INTO mindcrm.pipeline_stages(tenant_id,pipeline_id,name,position,probability) VALUES($1,$2,'Qualified',1,25) RETURNING id",[tenant,pipe]))[0].id;
   for(const k of ['quotation','purchase_order','internal_requisition','external_requisition']){const rule=(await q('INSERT INTO mindcrm.approval_rules(tenant_id,document_kind,name) VALUES($1,$2,$2) RETURNING id',[tenant,k]))[0].id;await q('INSERT INTO mindcrm.approval_rule_steps(tenant_id,rule_id,position,role_id) VALUES($1,$2,1,$3)',[tenant,rule,role]);}
-  const port=3017;child=spawn(process.execPath,['dist/main.js'],{env:{...process.env,DATABASE_URL:process.env.TEST_RUNTIME_DATABASE_URL,SUPABASE_URL:authURL,SUPABASE_ANON_KEY:'test-only',PORT:String(port)},stdio:['ignore','pipe','pipe']});child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);
+  const port=3017;child=spawn(process.execPath,['dist/main.js'],{env:{...process.env,DATABASE_URL:process.env.TEST_RUNTIME_DATABASE_URL,SUPABASE_URL:authURL,SUPABASE_ANON_KEY:'test-only',MINDCRM_ATTACHMENT_MODE:'trusted_test',PORT:String(port)},stdio:['ignore','pipe','pipe']});child.stdout.on('data',d=>logs+=d);child.stderr.on('data',d=>logs+=d);
   const base='http://127.0.0.1:'+port+'/v1/';
   let ready=false;for(let i=0;i<60;i++){if(child.exitCode!==null)break;try{if((await fetch(base+'health')).ok){ready=true;break;}}catch{}await sleep(300);}assert.ok(ready,logs);
   async function request(path,{body,method,actor='a',workspace=tenant,expect=200,key}={}){
@@ -61,7 +61,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const ci=await request('documents/'+inv.id);await post('invoices/'+inv.id+'/credit-note',{version:ci.version,reason:'Credit test line',line_ids:[ci.lines[0].id]});
   const file=Buffer.from('%PDF-1.4\nSynthetic test fixture').toString('base64');
   const attach=await post('documents/'+inv.id+'/attachments',{filename:'fixture.pdf',mime_type:'application/pdf',base64:file});
-  assert.equal((await request('documents/'+inv.id+'/attachments/'+attach.id)).base64,file);
+  assert.equal(attach.scan_state,'trusted_test');assert.equal((await request('documents/'+inv.id+'/attachments/'+attach.id)).base64,file);
   await request('documents/'+inv.id+'/attachments',{actor:'viewer',expect:403});
   await post('documents/'+inv.id+'/attachments',{filename:'wrong.png',mime_type:'image/png',base64:file},{expect:400});
   const balance=(await request('records/balances')).find(x=>x.id===inv.id);assert.equal(Number(balance.outstanding),0);assert.equal(Number(balance.credited),110);

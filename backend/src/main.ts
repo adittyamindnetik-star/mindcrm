@@ -20,6 +20,7 @@ import * as automation from './automation';
 import * as lots from './lots';
 import * as commercial from './commercial';
 import * as returns from './returns';
+import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003','55P03'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
@@ -27,7 +28,7 @@ class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.s
 @UseFilters(Errors)
 class Api{
  @Get('health') async health(){await pool.query('SELECT 1');return {status:'ok'};}
- @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY};}
+ @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY,attachmentMode:attachmentMode()};}
  @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{const t=(await c.db.query('SELECT legal_name,base_currency,timezone FROM mindcrm.tenants WHERE id=$1',[c.tenant])).rows[0];const permissions=c.role==='Admin'?null:(await c.db.query('SELECT permission,scope FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2',[c.tenant,c.roleId])).rows;return {id:c.actor,role:c.role,tenant:c.tenant,workspace_name:t.legal_name,currency:t.base_currency,timezone:t.timezone,permissions};});}
  @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
  @Get('search') search(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>globalSearch(c,q));}

@@ -1,0 +1,9 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{createServer}=require('node:net'),{mkdtemp,rm}=require('node:fs/promises'),{tmpdir}=require('node:os'),{join}=require('node:path');
+const {scanBytes,verifyAttachment}=require('../dist/scanner');
+test('scanner uses bounded local INSTREAM and handles clean, infected, error',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'mindcrm-scan-'));const path=join(dir,'clam.sock');let reply='stream: OK\0';const payload=Buffer.from('synthetic test');
+ const server=createServer(socket=>{let bytes=Buffer.alloc(0);socket.on('data',d=>{bytes=Buffer.concat([bytes,d]);if(bytes.length<10+4+payload.length+4)return;try{assert.equal(bytes.subarray(0,10).toString(),'zINSTREAM\0');assert.equal(bytes.readUInt32BE(10),payload.length);assert.deepEqual(bytes.subarray(14,14+payload.length),payload);assert.equal(bytes.readUInt32BE(14+payload.length),0);socket.end(reply);}catch(e){socket.destroy(e);}});socket.on('error',()=>{});});
+ await new Promise((r,j)=>{server.once('error',j);server.listen(path,r);});
+ try{assert.equal(await scanBytes(payload,path),'clean');reply='stream: Test-Signature FOUND\0';assert.equal(await scanBytes(payload,path),'infected');reply='stream: ERROR\0';await assert.rejects(scanBytes(payload,path));await assert.rejects(scanBytes(payload,join(dir,'missing.sock')));const old=process.env.MINDCRM_ATTACHMENT_MODE;try{process.env.MINDCRM_ATTACHMENT_MODE='disabled';await assert.rejects(verifyAttachment(payload));process.env.MINDCRM_ATTACHMENT_MODE='scan';process.env.CLAMAV_SOCKET=path;await assert.rejects(verifyAttachment(payload));}finally{if(old===undefined)delete process.env.MINDCRM_ATTACHMENT_MODE;else process.env.MINDCRM_ATTACHMENT_MODE=old;delete process.env.CLAMAV_SOCKET;}}
+ finally{await new Promise(r=>server.close(r));await rm(dir,{recursive:true,force:true});}
+});
