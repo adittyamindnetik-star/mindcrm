@@ -21,6 +21,8 @@ import * as lots from './lots';
 import * as commercial from './commercial';
 import * as returns from './returns';
 import * as studio from './studio';
+import * as inbox from './inbox';
+import * as builder from './report-builder';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
@@ -112,6 +114,12 @@ class Api{
  @Get('board') board(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>studio.board(c));}
  @Get('preferences') preferences(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>studio.preferences(c));}
  @Post('preferences') savePreferences(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>studio.savePreferences(c,b));}
+ @Get('inbox') inbox(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>inbox.inbox(c));}
+ @Post('inbox/read') inboxRead(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>inbox.markRead(c,b));}
+ @Post('report-builder/run') customReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>builder.execute(c,b));}
+ @Get('report-builder/saved') savedReports(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>builder.saved(c));}
+ @Post('report-builder/saved') saveReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>builder.save(c,b));}
+ @Post('report-builder/saved/:id/remove') removeReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>builder.remove(c,parse(uuid,id)));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,

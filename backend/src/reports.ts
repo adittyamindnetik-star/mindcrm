@@ -2,7 +2,7 @@ import {BadRequestException} from '@nestjs/common';
 import {z} from 'zod';
 import {Context,allow,audit,parse,uuid} from './db';
 export async function report(c:Context,query:unknown){
- await allow(c,'dashboard:read');for(const p of ['deals','invoices','receipts','supplierBills','supplierPayments'])await allow(c,p+':read');
+ await allow(c,'dashboard:read');for(const p of ['deals','invoices','creditNotes','receipts','refunds','supplierBills','supplierPayments','targets','employees','sbu'])await allow(c,p+':read');
  const v=parse(z.object({from:z.string().date(),to:z.string().date()}).strict(),query);
  if(v.from>v.to||(Date.parse(v.to)-Date.parse(v.from))/86400000>366)throw new BadRequestException('Choose a period of at most 367 days');
  const params=[c.tenant,v.from,v.to];

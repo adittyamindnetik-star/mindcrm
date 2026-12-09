@@ -141,6 +141,16 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const rawPay=async()=>fetch(base+'payments',{method:'POST',headers:{Authorization:'Bearer a','X-Workspace':tenant,'Content-Type':'application/json','Idempotency-Key':randomUUID()},body:JSON.stringify({invoice_id:inv2.id,amount:'150',method:'bank'})});
   const concurrent=await Promise.all([rawPay(),rawPay()]);assert.equal(concurrent.filter(x=>x.ok).length,1);assert.equal(concurrent.filter(x=>x.status===409).length,1);
   const b2=(await request('records/balances')).find(x=>x.id===inv2.id);assert.equal(Number(b2.outstanding),50);
+  const task=await post('records/tasks',{title:'My follow-up test',party_id:customer.id,assignee_id:members.a,due_at:new Date(Date.now()-60000).toISOString()});
+  const inbox=await request('inbox');const notice=inbox.items.find(x=>x.id===task.id);assert.ok(notice&&!notice.read);
+  assert.ok(!(await request('inbox',{actor:'b'})).items.some(x=>x.id===task.id));
+  await post('inbox/read',{keys:[notice.key]},{actor:'b',expect:404});
+  await post('inbox/read',{keys:[notice.key]});assert.ok((await request('inbox')).items.find(x=>x.id===task.id).read);
+  const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
+  const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);
+  const saved=await post('report-builder/saved',{name:'My report',definition:reportDef});assert.ok((await request('report-builder/saved')).some(x=>x.id===saved.id));
+  assert.equal((await request('report-builder/saved',{actor:'b'})).length,0);await post('report-builder/run',reportDef,{actor:'viewer',expect:403});
+  await post('report-builder/saved/'+saved.id+'/remove',{},{actor:'b',expect:404});await post('report-builder/saved/'+saved.id+'/remove',{});
   const field=await post('studio/fields',{resource:'organizations',field_key:'industry',label:'Industry',field_type:'choice',options:['Retail','Services']});
   await post('studio/values/organizations/'+customer.id+'/'+field.id,{version:0,value:'Invalid'},{expect:400});
   const custom=await post('studio/values/organizations/'+customer.id+'/'+field.id,{version:0,value:'Retail'});assert.equal(custom.value,'Retail');
