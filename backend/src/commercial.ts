@@ -13,9 +13,10 @@ export async function contribution(c:Context){
  SELECT party_id,currency,sum(CASE WHEN kind='credit_note' THEN -(subtotal-discount_total) ELSE subtotal-discount_total END) net_sales
  FROM mindcrm.documents WHERE tenant_id=$1 AND kind IN ('invoice','credit_note') AND status='issued' GROUP BY party_id,currency
  ), shipped AS (
- SELECT d.party_id,d.currency,coalesce(sum(-m.value_delta),0) known_cost,count(m.id) FILTER(WHERE m.value_delta IS NULL) unknown_movements
- FROM mindcrm.documents d JOIN mindcrm.stock_movements m ON m.tenant_id=d.tenant_id AND split_part(m.operation_key,':',1)=d.id::text AND m.kind='shipment'
- WHERE d.tenant_id=$1 AND d.kind='challan' AND d.status='fulfilled' GROUP BY d.party_id,d.currency
+ SELECT party_id,currency,sum(cost) known_cost,sum(unknown) unknown_movements FROM (
+ SELECT d.party_id,d.currency,coalesce(sum(-m.value_delta),0) cost,count(m.id) FILTER(WHERE m.value_delta IS NULL) unknown FROM mindcrm.documents d JOIN mindcrm.stock_movements m ON m.tenant_id=d.tenant_id AND split_part(m.operation_key,':',1)=d.id::text AND m.kind='shipment' WHERE d.tenant_id=$1 AND d.kind='challan' AND d.status='fulfilled' GROUP BY d.party_id,d.currency
+ UNION ALL SELECT d.party_id,d.currency,coalesce(sum(-m.value_delta),0),count(m.id) FILTER(WHERE m.value_delta IS NULL) FROM mindcrm.stock_returns r JOIN mindcrm.documents d ON(d.tenant_id,d.id)=(r.tenant_id,r.challan_id) JOIN mindcrm.stock_movements m ON m.tenant_id=r.tenant_id AND split_part(m.operation_key,':',1)=r.id::text AND m.kind='reversal' WHERE r.tenant_id=$1 GROUP BY d.party_id,d.currency
+ ) x GROUP BY party_id,currency
  ) SELECT p.legal_name customer,b.currency,b.net_sales,coalesce(s.known_cost,0) known_dispatched_cost,
  coalesce(s.unknown_movements,0) uncosted_movements,
  CASE WHEN coalesce(s.unknown_movements,0)=0 THEN b.net_sales-coalesce(s.known_cost,0) END contribution

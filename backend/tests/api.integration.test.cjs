@@ -92,10 +92,13 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const value2=(await request('records/valuation')).find(x=>x.warehouse_id===w2.id&&x.catalog_item_id===item.id);assert.equal(Number(value2.inventory_value),45);
   const pq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Partial dispatch',party_id:customer.id,lines:[{description:item.name,catalog_item_id:item.id,quantity:'3',unit_price:'10'}]}));
   const pi=await post('quotations/'+pq.id+'/invoice',{version:pq.version});
-  await post('invoices/'+pi.id+'/deliver',{version:pi.version,warehouse_id:w1.id,quantities:[{line_id:pi.lines[0].id,quantity:'1'}]});
+  const dispatch1=await post('invoices/'+pi.id+'/deliver',{version:pi.version,warehouse_id:w1.id,quantities:[{line_id:pi.lines[0].id,quantity:'1'}]});
   const pir=await request('documents/'+pi.id);
-  await post('invoices/'+pi.id+'/deliver',{version:pir.version,warehouse_id:w1.id});
+  const dispatch2=await post('invoices/'+pi.id+'/deliver',{version:pir.version,warehouse_id:w1.id});
   assert.equal(Number((await request('records/stock')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id).on_hand),0);
+  const shipped=await request('documents/'+dispatch1.id);const returned=await post('challans/'+dispatch1.id+'/return',{reason:'Customer returned one unit',lines:[{line_id:shipped.lines[0].id,quantity:'1'}]});assert.ok(returned.id);
+  await post('challans/'+dispatch1.id+'/return',{reason:'Duplicate returned quantity',lines:[{line_id:shipped.lines[0].id,quantity:'1'}]},{expect:409});
+  const returnedValue=(await request('records/valuation')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id);assert.equal(Number(returnedValue.inventory_value),5);
   const serialItem=await post('records/products',{sku:'SER-'+randomUUID(),name:'Serialized product',track_stock:true,tracking_mode:'serial',purchase_price:'25'});
   const lot=await post('lots',{catalog_item_id:serialItem.id,code:'SERIAL-001'});
   await post('stock/adjust',{warehouse_id:w1.id,item_id:serialItem.id,delta:'1',unit_cost:'25',reason:'Missing serial test',reference:randomUUID()},{expect:409});
