@@ -57,7 +57,7 @@ export async function reviseQuote(c:Context,id:string,body:unknown){
 export async function reversePayment(c:Context,id:string,body:unknown){
  await allow(c,'receipts:reverse');const v=parse(z.object({reason:z.string().trim().min(3).max(1000)}).strict(),body);
  const p=(await c.db.query('SELECT * FROM mindcrm.payments WHERE tenant_id=$1 AND id=$2 FOR UPDATE',[c.tenant,id])).rows[0];
- if(!p)throw new NotFoundException();if(p.state!=='posted')throw new ConflictException('Payment already reversed');
+ if(!p)throw new NotFoundException();if(p.state!=='posted')throw new ConflictException('Payment already reversed');if((await c.db.query('SELECT 1 FROM mindcrm.customer_refunds WHERE tenant_id=$1 AND payment_id=$2',[c.tenant,id])).rowCount)throw new ConflictException('Payment has recorded refunds; cannot reverse the original payment');
  // Same lock order as allocation: existing payment first, then invoices sorted.
  await c.db.query('SELECT d.id FROM mindcrm.documents d JOIN mindcrm.payment_allocations a ON(a.tenant_id,a.invoice_id)=(d.tenant_id,d.id) WHERE a.tenant_id=$1 AND a.payment_id=$2 ORDER BY d.id FOR UPDATE OF d',[c.tenant,id]);
  await c.db.query("UPDATE mindcrm.payments SET state='reversed',reversed_at=now(),reversed_by=$3,reversal_reason=$4 WHERE tenant_id=$1 AND id=$2",[c.tenant,id,c.actor,v.reason]);
@@ -69,7 +69,9 @@ export async function postPayment(c:Context,body:unknown,key:string|undefined){a
 
 export async function creditNote(c:Context,id:string,body:unknown){
  await allow(c,'creditNotes:write');await allow(c,'invoices:read');
- const v=parse(z.object({version,reason:z.string().trim().min(3).max(1000),line_ids:z.array(uuid).min(1).max(100)}).strict(),body);
+ const v=parse(z.object({version,reason:z.string().trim().min(3).max(1000),line_ids:z.array(uuid).min(1).max(100),refunds:z.array(z.object({payment_id:uuid,amount:money,external_reference:text}).strict()).max(25).optional(),confirm_external_refunds:z.literal(true).optional()}).strict(),body);
+ const refunds=(v.refunds||[]).sort((a,b)=>a.payment_id.localeCompare(b.payment_id));
+ if(refunds.length){await allow(c,'receipts:refund');if(!v.confirm_external_refunds||new Set(refunds.map(x=>x.payment_id)).size!==refunds.length||refunds.some(x=>Number(x.amount)<=0))throw new BadRequestException('Confirm completed external refunds, with positive amounts and distinct payments');for(const r of refunds){const p=(await c.db.query("SELECT state FROM mindcrm.payments WHERE tenant_id=$1 AND id=$2 FOR UPDATE",[c.tenant,r.payment_id])).rows[0];if(!p||p.state!=='posted')throw new ConflictException('Posted payment required');}}
  const d=await doc(c,id);if(d.kind!=='invoice'||d.status!=='issued'||d.version!==v.version)throw new ConflictException('Current issued invoice required');
  if(new Set(v.line_ids).size!==v.line_ids.length)throw new BadRequestException('Duplicate line selections');
  const l=await c.db.query(`SELECT id FROM mindcrm.document_lines l WHERE tenant_id=$1 AND document_id=$2 AND id=ANY($3::uuid[]) AND NOT EXISTS(SELECT 1 FROM mindcrm.document_lines used JOIN mindcrm.documents cr ON(cr.tenant_id,cr.id)=(used.tenant_id,used.document_id) WHERE used.tenant_id=l.tenant_id AND used.source_line_id=l.id AND cr.kind='credit_note' AND cr.status='issued')`,[c.tenant,id,v.line_ids]);
@@ -78,6 +80,14 @@ export async function creditNote(c:Context,id:string,body:unknown){
  if((await c.db.query("SELECT 1 FROM mindcrm.document_lines l JOIN mindcrm.documents d ON(d.tenant_id,d.id)=(l.tenant_id,l.document_id) WHERE l.tenant_id=$1 AND l.source_line_id=ANY($2::uuid[]) AND d.kind='challan' AND d.status='fulfilled' AND l.quantity>coalesce((SELECT sum(r.quantity) FROM mindcrm.stock_return_lines r WHERE r.tenant_id=l.tenant_id AND r.source_line_id=l.id),0)",[c.tenant,v.line_ids])).rowCount)throw new ConflictException('All dispatched quantities must be physically returned before crediting this line');
  const n=await next(c,'credit_note');const r=await c.db.query("INSERT INTO mindcrm.documents(tenant_id,kind,number,title,party_id,contact_id,deal_id,owner_id,source_document_id,status,currency,exchange_rate,billing_snapshot,credit_reason) VALUES($1,'credit_note',$2,$3,$4,$5,$6,$7,$8,'issued',$9,$10,$11,$12) RETURNING id",[c.tenant,n,d.title,d.party_id,d.contact_id,d.deal_id,c.actor,id,d.currency,d.exchange_rate,JSON.stringify(d.billing_snapshot),v.reason]);
  const credit=r.rows[0].id;await c.db.query('INSERT INTO mindcrm.document_lines(tenant_id,document_id,catalog_item_id,source_line_id,position,description,unit,quantity,unit_price,discount_rate,tax_rate) SELECT tenant_id,$3,catalog_item_id,id,position,description,unit,quantity,unit_price,discount_rate,tax_rate FROM mindcrm.document_lines WHERE tenant_id=$1 AND document_id=$2 AND id=ANY($4::uuid[])',[c.tenant,id,credit,v.line_ids]);await totals(c,credit);
+ // Credit may exceed unpaid balance only by the exact externally refunded amount.
+ const needed=(await c.db.query("SELECT greatest(-outstanding,0)=(SELECT coalesce(sum(x::numeric),0) FROM unnest($3::text[]) x) exact FROM mindcrm.invoice_balances WHERE tenant_id=$1 AND id=$2",[c.tenant,id,refunds.map(x=>x.amount)])).rows[0];if(!needed?.exact)throw new ConflictException('Refund amounts must exactly cover the credit exceeding the unpaid balance');
+ for(const r of refunds){
+  const ok=(await c.db.query("SELECT a.amount-coalesce((SELECT sum(amount) FROM mindcrm.customer_refunds f WHERE f.tenant_id=a.tenant_id AND f.payment_id=a.payment_id AND f.invoice_id=a.invoice_id),0)>=$4::numeric ok FROM mindcrm.payment_allocations a WHERE a.tenant_id=$1 AND a.invoice_id=$2 AND a.payment_id=$3",[c.tenant,id,r.payment_id,r.amount])).rows[0];
+  if(!ok?.ok)throw new ConflictException('Refund exceeds remaining allocation on original payment');
+  const refund=(await c.db.query('INSERT INTO mindcrm.customer_refunds(tenant_id,invoice_id,credit_note_id,payment_id,amount,external_reference,recorded_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id',[c.tenant,id,credit,r.payment_id,r.amount,r.external_reference,c.actor])).rows[0];
+  await audit(c,'customer_refund.record','customer_refund',refund.id,{invoice:id,credit,payment:r.payment_id,amount:r.amount});
+ }
  const b=(await c.db.query('SELECT outstanding>=0 ok FROM mindcrm.invoice_balances WHERE tenant_id=$1 AND id=$2',[c.tenant,id])).rows[0];if(!b?.ok)throw new ConflictException('Credit exceeds outstanding; reverse/refund payments separately under approved policy');
  await c.db.query('UPDATE mindcrm.documents SET version=version+1 WHERE tenant_id=$1 AND id=$2',[c.tenant,id]);
  await audit(c,'credit_note.issue','credit_note',credit,{invoice:id,reason:v.reason});return getDoc(c,credit);
@@ -97,4 +107,10 @@ export async function multiPayment(c:Context,body:unknown,key:string|undefined){
  const n=await next(c,'payment');const p=(await c.db.query('INSERT INTO mindcrm.payments(tenant_id,number,party_id,recorded_by,currency,amount,method,external_reference) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id',[c.tenant,n,d.party_id,c.actor,d.currency,sum,v.method,v.external_reference??null])).rows[0];
  for(const [i,a] of allocations.entries())await c.db.query('SELECT mindcrm.allocate_payment($1,$2,$3,$4,$5)',[p.id,a.invoice_id,a.amount,'multi:'+k+':'+i,c.actor]);
  const result={id:p.id,number:n,amount:sum,allocations};await c.db.query("UPDATE mindcrm.idempotency_keys SET response=$3 WHERE tenant_id=$1 AND operation='payment.multi' AND key=$2",[c.tenant,k,JSON.stringify(result)]);await audit(c,'payment.multi','payment',p.id,{allocations});return result;
+}
+
+export async function refundablePayments(c:Context,id:string){
+ await allow(c,'receipts:refund');await allow(c,'invoices:read');
+ return (await c.db.query(`SELECT p.id,p.number,p.method,(a.amount-coalesce((SELECT sum(amount) FROM mindcrm.customer_refunds f WHERE f.tenant_id=a.tenant_id AND f.payment_id=a.payment_id AND f.invoice_id=a.invoice_id),0))::text refundable
+ FROM mindcrm.payment_allocations a JOIN mindcrm.payments p ON(p.tenant_id,p.id)=(a.tenant_id,a.payment_id) WHERE a.tenant_id=$1 AND a.invoice_id=$2 AND p.state='posted' ORDER BY p.received_at,p.id`,[c.tenant,id])).rows.filter(x=>Number(x.refundable)>0);
 }

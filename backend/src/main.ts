@@ -50,6 +50,7 @@ class Api{
  @Post('approvals/:id/decide') approve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.decide(c,parse(uuid,id),b));}
  @Post('quotations/:id/invoice') invoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.issueInvoice(c,parse(uuid,id),b));}
  @Post('quotations/:id/revise') revise(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reviseQuote(c,parse(uuid,id),b));}
+ @Get('invoices/:id/refundable-payments') refundable(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>cmd.refundablePayments(c,parse(uuid,id)));}
  @Post('invoices/:id/credit-note') credit(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.creditNote(c,parse(uuid,id),b));}
  @Post('payments/multi') multiPayment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') key:string,@Body() b:unknown){return transaction(a,t,c=>cmd.multiPayment(c,b,key));}
  @Post('payments/:id/reverse') reverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reversePayment(c,parse(uuid,id),b));}

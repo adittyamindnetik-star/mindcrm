@@ -56,6 +56,12 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const splitCurrent=await request('documents/'+splitQ.id);
   await post('quotations/'+splitQ.id+'/invoice',{version:splitCurrent.version,quantities:[{line_id:splitQ.lines[0].id,quantity:'8'}]},{expect:409});
   const rest=await post('quotations/'+splitQ.id+'/invoice',{version:splitCurrent.version});assert.equal(Number(rest.lines[0].quantity),7);assert.equal(Number(part.total)+Number(rest.total),Number(splitQ.total));
+  const paidSplit=await post('payments',{invoice_id:part.id,amount:part.total,method:'bank'},{key:randomUUID()});
+  const partCurrent=await request('documents/'+part.id);
+  await post('invoices/'+part.id+'/credit-note',{version:partCurrent.version,reason:'Paid line credit',line_ids:[part.lines[0].id]},{expect:409});
+  await post('invoices/'+part.id+'/credit-note',{version:partCurrent.version,reason:'External refund confirmed',line_ids:[part.lines[0].id],refunds:[{payment_id:paidSplit.id,amount:part.total,external_reference:'TEST-REFUND-1'}],confirm_external_refunds:true});
+  const refundedBalance=(await request('records/balances')).find(x=>x.id===part.id);assert.equal(Number(refundedBalance.outstanding),0);assert.equal(Number(refundedBalance.paid),0);assert.equal(Number(refundedBalance.refunded),Number(part.total));
+  await post('payments/'+paidSplit.id+'/reverse',{reason:'Invalid duplicate reversal'},{expect:409});
   const paymentKey=randomUUID(),payment=await post('payments',{invoice_id:inv.id,amount:'50',method:'bank'},{key:paymentKey});assert.equal((await post('payments',{invoice_id:inv.id,amount:'50',method:'bank'},{key:paymentKey})).id,payment.id);
   await post('payments',{invoice_id:inv.id,amount:'61',method:'bank'},{key:randomUUID(),expect:409});await post('payments/'+payment.id+'/reverse',{reason:'Test correction'});
   const ci=await request('documents/'+inv.id);await post('invoices/'+inv.id+'/credit-note',{version:ci.version,reason:'Credit test line',line_ids:[ci.lines[0].id]});
