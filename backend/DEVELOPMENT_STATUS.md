@@ -1,5 +1,5 @@
 # MindCRM — pre-hosting product development status
-Development batch: V6. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
+Development batch: V7. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
 
 | Phase | Source implementation | Remaining / limitations |
 |---|---|---|
@@ -27,3 +27,11 @@ V6 handoff: [Afternoon trial checklist](AFTERNOON_TRIAL_CHECKLIST.md). Keep host
 - Automation: administrator-approved rules, manual execution, one-shot scheduler entry point, and run history. Worker deployment/scheduling not performed. See AUTOMATION.md.
 - QA: PostgreSQL restore regression now uses the database container's matching client; successful restore test at run 48195847664. Automation tests passed at 48196036873. Subsequent commits must be checked separately; see Actions.
 - Remaining commercial gates: full within-line quantity splitting and accounting/returns, inventory valuation and lot/serial tracking, provider-backed auth and recovery tests, secure scalable object storage and scanning, direct external integrations, provider-validated AI, self-service onboarding and subscription collection, cross-browser load/security/accessibility audit. These are not completed or certified.
+
+## V7 development additions (source and CI status)
+- Quantity-level invoice, PO receipt and dispatch splits preserve original gross/net/tax; no penny drift accepted. Active full-line stock reservations must be released before a smaller dispatch. Credit notes remain whole invoice lines; dispatched stock must be fully returned first.
+- Moving weighted-average inventory valuation in tenant base currency, excluding recoverable tax; explicit cost for positive adjustments, carry cost on transfers, original cost on physical returns. Older uncosted history is unknown, not zero. One lot/serial per item per movement, serial movement one unit, no lot-specific reservation or multi-lot aggregate operation yet.
+- Tenant-scoped lot balances, expiry dispatch guards, stock returns and return-adjusted customer contribution. Contribution is not accounting profit; excludes service costs/overheads and timing differences.
+- Operator-only subscription contract records and plan change audit, read-only tenant subscription info, approved-quote proposal preview. No automatic subscription collection, self-service signup or global web superadmin.
+- Customer refunds record already-completed external refunds against original payment allocation, atomically with whole-line credit notes. No money is transferred. Scanner defaults to disabled; trusted-test mode is synthetic only; scan mode requires a real ClamAV socket and current signatures, tested separately.
+- Direct provider OAuth/payment adapters, hosted scanner and scalable object storage, real identity provider, scheduling, production load and independent security review are not verified. Existing JavaScript UI retained; no claim of React migration. See V7_RELEASE_NOTES.md and current CI for exact results.

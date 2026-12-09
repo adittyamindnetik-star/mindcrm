@@ -1,0 +1,15 @@
+# MindCRM V7 — pre-hosting release notes
+Scope: application and database source, synthetic CI only. No live deployment.
+## Operational improvements
+- Quantity-based partial invoicing, PO receipt and dispatch. Exact reconciliation rejects quantity splits that would change source gross/net/tax rounding.
+- Weighted-average inventory costing with transfer carry-forward and opening-adjustment cost. Older unvalued movements remain unknown. Original dispatch cost restored on stock returns. Validate local inventory/tax rules before real use.
+- Optional batch/serial registration with database constraints; traceable receipts, transfers, corrections, dispatches and returns. A movement selects one identifier per item; a serial is one unit. For multiple lots/serials, use multiple partial movements. No lot-specific reservations.
+- Supplier payables, customer credit and external refund records. Credits apply to full invoice lines; returned physical goods must first be recorded. Recorded refunds are not actual money transfers. Credit exceeding unpaid balance requires exactly matching confirmed refund amounts and references.
+- Customer contribution report based on net billings less known dispatched inventory costs, adjusted for stock returns. Not a complete profit/loss or historical accrual report.
+- Approved-quotation commercial proposal preview and browser print/PDF.
+- Platform operator plan/status management: use db/platform_workspaces.sql and db/platform_change_plan.sql as trusted provisioning operator only; neither is a public web endpoint. No automatic charge, provider webhook or hard subscription access suspension. Keep a separate commercial reconciliation process.
+- File mode: default disabled; MINDCRM_ATTACHMENT_MODE=trusted_test only for synthetic fixtures. For real attachments use scan and CLAMAV_SOCKET to a trusted local ClamAV daemon with current signatures; scanner failure prevents upload/download. Protocol mock tests do not verify a live antivirus engine. The existing database storage limits still apply.
+## Trial gates
+Apply migrations 001–019 on a fresh isolated database; see CI for the exact green commit. Keep external AI/gateway/worker disabled until specifically authorized. Use real Supabase auth and recovery tests, distinct employees/approvers, role scopes, actual HTTPS, secure secrets and a separate test tenant. Verify return/refund/tax policies with accounting stakeholders. Do not load sensitive customer data before real-provider and security validation.
+## Remaining non-hosting work
+A full visual/accessibility review, optional React migration, lot-specific reservations/multi-lot movement UI, full accrual accounting and general ledger, direct external OAuth/payment adapters, self-service commercial onboarding and billing portal, scalable object storage, broader browser/performance coverage and independent security review remain. Some require external provider decisions or qualified accounting/security review. No commercial certification is claimed.

@@ -25,7 +25,7 @@ The trial is a separate server-hosted frontend and API, backed by the relational
 
 ## V4 pre-hosting development
 
-See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–013) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.
+See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–019) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.
 
 ## V5 trial handoff
 
@@ -35,4 +35,8 @@ See [controlled trial setup checklist](backend/AFTERNOON_TRIAL_CHECKLIST.md) and
 
 [Automation guide](backend/AUTOMATION.md) · [Updated trial handoff](backend/AFTERNOON_TRIAL_CHECKLIST.md) · [Development status](backend/DEVELOPMENT_STATUS.md)
 
-Apply migrations 001–013. No hosting or optional paid services were activated. Existing GitHub Pages demo is separate from the authenticated application. Review the latest green CI run before starting a controlled trial.
+Apply migrations 001–019. No hosting or optional paid services were activated. Existing GitHub Pages demo is separate from the authenticated application. Review the latest green CI run before starting a controlled trial.
+
+## V7 operational completeness
+
+[Release notes](backend/V7_RELEASE_NOTES.md) · [Trial checklist](backend/AFTERNOON_TRIAL_CHECKLIST.md). Fresh database migrations 001–019. No new server, live credentials, paid services or external transfers were activated.

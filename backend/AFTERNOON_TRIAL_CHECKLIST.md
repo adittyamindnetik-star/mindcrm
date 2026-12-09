@@ -1,4 +1,4 @@
-# MindCRM V6 — controlled trial handoff, 9 December 2026
+# MindCRM V7 — controlled trial handoff, 9 December 2026
 No real hosting or database project has been provisioned. Use a fresh test workspace and synthetic data. Do not use or share the original portal credentials; rotate them if still active.
 
 ## Before connecting services
@@ -10,7 +10,7 @@ No real hosting or database project has been provisioned. Use a fresh test works
 
 ## Database
 1. Use privileged migration operator (not API credentials). Create mindcrm_runtime LOGIN role with unique generated password and NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE. Confirm no privileged role membership.
-2. Apply numbered migrations 001 through 013 in ascending order on a fresh database; stop if any fails. Do not rerun already-applied DDL or run synthetic test suite against real data. Keep a migration log and exact git commit.
+2. Apply numbered migrations 001 through 019 in ascending order on a fresh database; stop if any fails. Do not rerun already-applied DDL or run synthetic test suite against real data. Keep a migration log and exact git commit.
 3. Bootstrap two trial users using db/bootstrap_trial.sql with verified issuer and user UUIDs. Use db/provision_member.sql for additional already-verified Auth subjects. Save workspace UUID. Configure distinct sales and approval accounts and default approval rules.
 4. Confirm database connection using the least-privileged runtime role over verified TLS. Test SELECT 1, no cross-tenant visibility with missing tenant context, no BYPASSRLS.
 5. Use pg_dump and pg_restore with the same major version as the source database. Make encrypted backup; restore and test a separate database before importing data.
@@ -20,13 +20,13 @@ No real hosting or database project has been provisioned. Use a fresh test works
 - Use free tier only if currently eligible; free services may sleep and have quotas. No claim of guaranteed availability or $0 for optional AI or third-party providers.
 - Leave optional AI and external integration flags OFF. Never set OpenAI or gateway keys until the organization explicitly authorizes provider processing and billing.
 - Validate /v1/health and actual root app over HTTPS. Sign in separately as employee and approver. Browser smoke: create customer, lead, deal, quote; approve with separate account; generate invoice; post/reverse payment; supplier receipt and stock transfer; verify tenant isolation with second workspace.
-- Validate password recovery against actual provider, email delivery, role restrictions, mobile usability, logs and attachments. Only upload synthetic trusted test PDFs/images; malware scanning and larger object storage not implemented.
+- Validate password recovery against actual provider, email delivery, role restrictions, mobile usability, logs and attachments. Attachments default to disabled. For synthetic fixtures only, explicitly set MINDCRM_ATTACHMENT_MODE=trusted_test; for authorized real files use scan mode and a tested local ClamAV socket. Scalable external object storage is not implemented.
 - Agree acceptance criteria; record defects. A controlled trial with synthetic data is not commercial release certification.
 
 ## Business policy decisions to confirm
-- Tax and currency settings, rounding and document templates; whole-line partial billing and fulfillment (no within-line splits).
-- Credit notes and reversals are record corrections, not actual refunds or bank transfers. Supplier bills match full goods-receipt snapshots exactly; no variance tolerance.
-- Recurring service invoice generation and lead assignment support manual and opt-in batch execution; the one-shot worker is not scheduled or enabled by default. Stock valuation, serial/batch lot traceability and stock returns require a further accounting/inventory design.
+- Tax and currency settings, rounding and document templates; quantity-level partial billing and fulfillment with exact gross/net/tax reconciliation; rounding-drift splits are rejected.
+- Credit notes and reversals are record corrections. Confirmed external customer refunds can be recorded with a credit note; no bank transfers are initiated. Supplier bills match full goods-receipt snapshots exactly; no variance tolerance.
+- Recurring service invoice generation and lead assignment support manual and opt-in batch execution; the one-shot worker is not scheduled or enabled by default. Moving weighted-average inventory costing, lot/serial traceability and original-cost stock returns are implemented with documented boundaries; validate business-specific accounting and tax policies.
 - User invitation is operator-managed via identity provider. Public self-signup, automated subscription collection, direct provider OAuth adapters and tenant-wide super-admin remain separate work.
 
 ## Rollback
