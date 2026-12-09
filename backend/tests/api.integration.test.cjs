@@ -159,6 +159,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   assert.ok(!(await request('inbox',{actor:'b'})).items.some(x=>x.id===task.id));
   await post('inbox/read',{keys:[notice.key]},{actor:'b',expect:404});
   await post('inbox/read',{keys:[notice.key]});assert.ok((await request('inbox')).items.find(x=>x.id===task.id).read);
+  const controls=await request('reconciliation');assert.equal(controls.exceptions.length,0);assert.ok(controls.receivables.length);await request('reconciliation',{actor:'viewer',expect:403});
   const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
   const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);
   const saved=await post('report-builder/saved',{name:'My report',definition:reportDef});assert.ok((await request('report-builder/saved')).some(x=>x.id===saved.id));

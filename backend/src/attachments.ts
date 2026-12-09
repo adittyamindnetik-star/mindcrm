@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {verifyAttachment} from './scanner';
 import {Context,audit,parse,permissionScope,assertOwner,uuid} from './db';
-const keys:Record<string,string>={quotation:'quotations',invoice:'invoices',credit_note:'creditNotes',purchase_order:'purchaseOrders',goods_receipt:'purchaseOrders',challan:'challans',internal_requisition:'internalRequisitions',external_requisition:'externalRequisitions'};
+const keys:Record<string,string>={quotation:'quotations',invoice:'invoices',credit_note:'creditNotes',purchase_order:'purchaseOrders',goods_receipt:'goodsReceipts',challan:'challans',internal_requisition:'internalRequisitions',external_requisition:'externalRequisitions'};
 async function permit(c:Context,id:string,write=false){
  const d=(await c.db.query('SELECT kind,owner_id FROM mindcrm.documents WHERE tenant_id=$1 AND id=$2',[c.tenant,id])).rows[0];
  if(!d)throw new NotFoundException();const k=keys[d.kind];if(!k)throw new ForbiddenException();

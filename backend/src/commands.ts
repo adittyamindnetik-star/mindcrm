@@ -5,7 +5,7 @@ import {decimal} from './resources';
 import {quantitySelection,remaining,copySelected} from './quantities';
 const text=z.string().trim().min(1).max(250),version=z.number().int().positive(),money=z.string().regex(/^\d{1,12}(\.\d{1,2})?$/);
 const kinds=['quotation','purchase_order','internal_requisition','external_requisition'] as const;
-const docResource:Record<string,string>={quotation:'quotations',invoice:'invoices',purchase_order:'purchaseOrders',internal_requisition:'internalRequisitions',external_requisition:'externalRequisitions',challan:'challans',goods_receipt:'purchaseOrders',credit_note:'creditNotes'};
+const docResource:Record<string,string>={quotation:'quotations',invoice:'invoices',purchase_order:'purchaseOrders',internal_requisition:'internalRequisitions',external_requisition:'externalRequisitions',challan:'challans',goods_receipt:'goodsReceipts',credit_note:'creditNotes'};
 const line=z.object({description:text,quantity:decimal,unit_price:decimal,discount_rate:money.default('0'),tax_rate:money.default('0'),catalog_item_id:uuid.optional(),unit:text.default('each')}).strict();
 const draft=z.object({kind:z.enum(kinds),title:text,party_id:uuid.optional(),deal_id:uuid.optional(),contact_id:uuid.optional(),due_date:z.string().date().optional(),expires_on:z.string().date().optional(),lines:z.array(line).min(1).max(100)}).strict();
 const prefixes:Record<string,string>={quotation:'QT',invoice:'IN',purchase_order:'PO',internal_requisition:'IR',external_requisition:'ER',challan:'CH',goods_receipt:'GR',credit_note:'CN',payment:'RC'};

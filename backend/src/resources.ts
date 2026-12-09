@@ -53,6 +53,7 @@ export async function create(c:Context,key:string,body:unknown){
  const data:Record<string,unknown>={...parse(s.create,body),...s.fixed};
  if(key==='organizations'||key==='suppliers')data.owner_id=c.actor;
  if(key==='leads'){if(scope!=='all'&&!data.owner_id)data.owner_id=c.actor;data.status=data.owner_id?'assigned':'new';}
+ const assignee=key==='leads'?data.owner_id:key==='tasks'?data.assignee_id:null;if(assignee&&!(await c.db.query('SELECT 1 FROM mindcrm.members WHERE tenant_id=$1 AND id=$2 AND active',[c.tenant,assignee])).rowCount)throw new BadRequestException('Active assignee required');
  if(scope!=='all')await assertOwner(c,scope,data[scopeFields[key]] as string|undefined);
  await scopedLinks(c,key,scope,data);
  if(key==='contacts'||key==='supplierContacts'){const flag=key==='contacts'?'is_customer':'is_supplier';const r=await c.db.query('SELECT 1 FROM mindcrm.parties WHERE tenant_id=$1 AND id=$2 AND '+flag+' AND active',[c.tenant,data.party_id]);if(!r.rowCount)throw new BadRequestException('Choose an active matching party');}
@@ -76,6 +77,7 @@ export async function update(c:Context,key:string,id:string,body:unknown){
  if('track_stock' in changes&&changes.track_stock!==old.track_stock)throw new ConflictException('Stock tracking cannot change through generic edit');
  if('sku' in changes&&changes.sku!==old.sku)throw new ConflictException('SKU is immutable');
  if('party_id' in changes&&['contacts','supplierContacts'].includes(key)&&changes.party_id!==old.party_id)throw new ConflictException('Contact party is immutable');
+ if(key==='tasks'&&changes.assignee_id&&!(await c.db.query('SELECT 1 FROM mindcrm.members WHERE tenant_id=$1 AND id=$2 AND active',[c.tenant,changes.assignee_id])).rowCount)throw new BadRequestException('Active assignee required');
  if(key==='leads'&&changes.owner_id){const a=await c.db.query('SELECT 1 FROM mindcrm.members WHERE tenant_id=$1 AND id=$2 AND active',[c.tenant,changes.owner_id]);if(!a.rowCount)throw new BadRequestException('Active owner required');}
  if(key==='leads'&&'owner_id' in changes){changes.status=changes.owner_id?'assigned':'new';}
  const entries=Object.entries(changes).filter(([,v])=>v!==undefined);

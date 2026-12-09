@@ -1,0 +1,20 @@
+import {Context,allow} from './db';
+// Read-only operational control report. This is not an audited general ledger.
+export async function reconcile(c:Context){
+ for(const p of ['invoices','creditNotes','receipts','refunds','supplierBills','supplierPayments','stock','reservations','stockMovements','valuation'])await allow(c,p+':read');
+ const q=async(sql:string)=>(await c.db.query(sql,[c.tenant])).rows;
+ const receivables=await q("SELECT currency,count(*) invoices,sum(total) billed,sum(credited) credited,sum(paid) net_paid,sum(refunded) refunded,sum(outstanding) outstanding FROM mindcrm.invoice_balances WHERE tenant_id=$1 GROUP BY currency ORDER BY currency");
+ const payables=await q("SELECT currency,count(*) bills,sum(amount) billed,sum(paid) paid,sum(outstanding) outstanding FROM mindcrm.supplier_balances WHERE tenant_id=$1 GROUP BY currency ORDER BY currency");
+ const checks=[
+ {kind:'customer_payment_allocation',query:"SELECT p.id,p.number reference,p.amount expected,coalesce(sum(a.amount),0) actual FROM mindcrm.payments p LEFT JOIN mindcrm.payment_allocations a ON(a.tenant_id,a.payment_id)=(p.tenant_id,p.id) WHERE p.tenant_id=$1 AND p.state='posted' GROUP BY p.id,p.number,p.amount HAVING coalesce(sum(a.amount),0)<>p.amount ORDER BY p.id LIMIT 101"},
+ {kind:'invoice_negative_balance',query:"SELECT id,number reference,0 expected,outstanding actual FROM mindcrm.invoice_balances WHERE tenant_id=$1 AND outstanding<0 ORDER BY id LIMIT 101"},
+ {kind:'supplier_negative_balance',query:"SELECT id,reference,0 expected,outstanding actual FROM mindcrm.supplier_balances WHERE tenant_id=$1 AND outstanding<0 ORDER BY id LIMIT 101"},
+ {kind:'stock_reservation_shortfall',query:"SELECT r.warehouse_id id,r.catalog_item_id::text reference,sum(r.quantity) expected,coalesce((SELECT sum(m.quantity_delta) FROM mindcrm.stock_movements m WHERE m.tenant_id=r.tenant_id AND m.warehouse_id=r.warehouse_id AND m.catalog_item_id=r.catalog_item_id),0) actual FROM mindcrm.stock_reservations r WHERE r.tenant_id=$1 AND r.state='active' GROUP BY r.tenant_id,r.warehouse_id,r.catalog_item_id HAVING sum(r.quantity)>coalesce((SELECT sum(m.quantity_delta) FROM mindcrm.stock_movements m WHERE m.tenant_id=r.tenant_id AND m.warehouse_id=r.warehouse_id AND m.catalog_item_id=r.catalog_item_id),0) LIMIT 101"},
+ {kind:'lot_reservation_shortfall',query:"SELECT r.lot_id id,r.warehouse_id::text reference,sum(r.quantity) expected,coalesce((SELECT sum(m.quantity_delta) FROM mindcrm.stock_movements m WHERE m.tenant_id=r.tenant_id AND m.warehouse_id=r.warehouse_id AND m.lot_id=r.lot_id),0) actual FROM mindcrm.stock_reservations r WHERE r.tenant_id=$1 AND r.state='active' AND r.lot_id IS NOT NULL GROUP BY r.tenant_id,r.warehouse_id,r.lot_id HAVING sum(r.quantity)>coalesce((SELECT sum(m.quantity_delta) FROM mindcrm.stock_movements m WHERE m.tenant_id=r.tenant_id AND m.warehouse_id=r.warehouse_id AND m.lot_id=r.lot_id),0) LIMIT 101"},
+ {kind:'refund_allocation_exceeded',query:"SELECT a.payment_id id,a.invoice_id::text reference,a.amount expected,sum(f.amount) actual FROM mindcrm.payment_allocations a JOIN mindcrm.customer_refunds f ON(f.tenant_id,f.payment_id,f.invoice_id)=(a.tenant_id,a.payment_id,a.invoice_id) WHERE a.tenant_id=$1 GROUP BY a.payment_id,a.invoice_id,a.amount HAVING sum(f.amount)>a.amount LIMIT 101"}
+ ];
+ const exceptions=[];const counts=[];
+ for(const check of checks){const rows=await q(check.query);counts.push({check:check.kind,exceptions:Math.min(rows.length,100),truncated:rows.length>100});exceptions.push(...rows.slice(0,100).map(r=>({check:check.kind,...r})));}
+ const valuation=await q("SELECT currency,count(*) FILTER(WHERE valuation_state='unvalued_history') unknown_items,sum(inventory_value) known_value FROM mindcrm.inventory_valuation WHERE tenant_id=$1 GROUP BY currency ORDER BY currency");
+ return {receivables,payables,valuation,counts,exceptions,method:'Current-state controls only. No bank statement, external settlement, tax, general-ledger or period-close reconciliation is implied.'};
+}
