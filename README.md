@@ -25,7 +25,7 @@ The trial is a separate server-hosted frontend and API, backed by the relational
 
 ## V4 pre-hosting development
 
-See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–026) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.
+See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–030) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.
 
 ## V5 trial handoff
 
@@ -35,14 +35,16 @@ See [controlled trial setup checklist](backend/AFTERNOON_TRIAL_CHECKLIST.md) and
 
 [Automation guide](backend/AUTOMATION.md) · [Updated trial handoff](backend/AFTERNOON_TRIAL_CHECKLIST.md) · [Development status](backend/DEVELOPMENT_STATUS.md)
 
-Apply migrations 001–026. No hosting or optional paid services were activated. Existing GitHub Pages demo is separate from the authenticated application. Review the latest green CI run before starting a controlled trial.
+Apply migrations 001–030. No hosting or optional paid services were activated. Existing GitHub Pages demo is separate from the authenticated application. Review the latest green CI run before starting a controlled trial.
 
 ## V7 operational completeness
 
-[Release notes](backend/V7_RELEASE_NOTES.md) · [Trial checklist](backend/AFTERNOON_TRIAL_CHECKLIST.md). Fresh database migrations 001–026. No new server, live credentials, paid services or external transfers were activated.
+[Release notes](backend/V7_RELEASE_NOTES.md) · [Trial checklist](backend/AFTERNOON_TRIAL_CHECKLIST.md). Fresh database migrations 001–030. No new server, live credentials, paid services or external transfers were activated.
 
 ## V8 workspace experience and controls
 
-See [V8 release notes](backend/V8_RELEASE_NOTES.md) and [trial handoff](backend/AFTERNOON_TRIAL_CHECKLIST.md). Apply migrations 001–026 in order. All live hosting remains unprovisioned. Review the exact latest CI run before integration.
+See [V8 release notes](backend/V8_RELEASE_NOTES.md) and [trial handoff](backend/AFTERNOON_TRIAL_CHECKLIST.md). Apply migrations 001–030 in order. All live hosting remains unprovisioned. Review the exact latest CI run before integration.
 
-V9: see [V9 release notes](backend/V9_RELEASE_NOTES.md). Apply migrations 001–026. Redesigned authenticated login and official Mindnetik logo URL reference; verify real provider login, recovery, and logo rendering during integration. No new hosting or external credentials configured.
+V9: see [V9 release notes](backend/V9_RELEASE_NOTES.md). Apply migrations 001–030. Redesigned authenticated login and official Mindnetik logo URL reference; verify real provider login, recovery, and logo rendering during integration. No new hosting or external credentials configured.
+
+V10: see [V10 release notes](backend/V10_RELEASE_NOTES.md). Apply numbered migrations 001–030. MindAdmin's separate local operator process, private storage, invitations and MFA options require explicit configuration. Check latest CI before trial; no authenticated server has been provisioned.

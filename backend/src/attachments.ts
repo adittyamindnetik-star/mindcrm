@@ -11,7 +11,7 @@ async function permit(c:Context,id:string,write=false){
  await assertOwner(c,await permissionScope(c,k+':read'),d.owner_id);
  if(write)await assertOwner(c,await permissionScope(c,k+':write'),d.owner_id);
 }
-export async function list(c:Context,id:string){await permit(c,id);return (await c.db.query('SELECT id,filename,mime_type,byte_size,sha256,scan_state,scanned_at,created_at,CASE WHEN storage_key IS NULL THEN 'database' ELSE 'private_object' END storage_backend FROM mindcrm.attachments WHERE tenant_id=$1 AND document_id=$2 ORDER BY created_at DESC LIMIT 100',[c.tenant,id])).rows;}
+export async function list(c:Context,id:string){await permit(c,id);return (await c.db.query('SELECT id,filename,mime_type,byte_size,sha256,scan_state,scanned_at,created_at,CASE WHEN storage_key IS NULL THEN \'database\' ELSE \'private_object\' END storage_backend FROM mindcrm.attachments WHERE tenant_id=$1 AND document_id=$2 ORDER BY created_at DESC LIMIT 100',[c.tenant,id])).rows;}
 export async function upload(c:Context,id:string,body:unknown){
  await permit(c,id,true);
  const v=parse(z.object({filename:z.string().trim().min(1).max(180),mime_type:z.enum(['application/pdf','image/png','image/jpeg']),base64:z.string().min(4).max(699052).regex(/^[A-Za-z0-9+/]+={0,2}$/)}).strict(),body);

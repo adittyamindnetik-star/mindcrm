@@ -1,5 +1,5 @@
 # MindCRM — pre-hosting product development status
-Development batch: V9. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
+Development batch: V10. No new hosting or database provisioning was performed. The public GitHub Pages demo is separate; source changes target the authenticated trial under backend/trial.
 
 | Phase | Source implementation | Remaining / limitations |
 |---|---|---|
@@ -38,4 +38,6 @@ V6 handoff: [Afternoon trial checklist](AFTERNOON_TRIAL_CHECKLIST.md). Keep host
 
 V8 additions and limitations are documented in [V8_RELEASE_NOTES.md](V8_RELEASE_NOTES.md). Lot-bound reservations must match dispatch; legacy unbound reservations should be reviewed. No new hosting or external provider credentials have been configured.
 
-V9: see [V9 release notes](V9_RELEASE_NOTES.md). Apply migrations 001–026. Redesigned authenticated login and official Mindnetik logo URL reference; verify real provider login, recovery, and logo rendering during integration. No new hosting or external credentials configured.
+V9: see [V9 release notes](V9_RELEASE_NOTES.md). Apply migrations 001–030. Redesigned authenticated login and official Mindnetik logo URL reference; verify real provider login, recovery, and logo rendering during integration. No new hosting or external credentials configured.
+
+V10: see [V10 release notes](V10_RELEASE_NOTES.md). Apply numbered migrations 001–030. MindAdmin's separate local operator process, private storage, invitations and MFA options require explicit configuration. Check latest CI before trial; no authenticated server has been provisioned.
