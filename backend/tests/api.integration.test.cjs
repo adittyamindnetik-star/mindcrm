@@ -58,6 +58,12 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   let po=await approveDocument(await post('documents',{kind:'purchase_order',title:'Test PO',party_id:supplier.id,lines:[{description:item.name,catalog_item_id:item.id,quantity:'10',unit_price:'5'},{description:'Another batch',catalog_item_id:item.id,quantity:'5',unit_price:'5'}]}));
   await post('purchase-orders/'+po.id+'/accept',{version:po.version});po=await request('documents/'+po.id);
   await post('purchase-orders/'+po.id+'/receive',{version:po.version,warehouse_id:w1.id,line_ids:[po.lines[0].id]});po=await request('documents/'+po.id);assert.equal(po.status,'partially_fulfilled');await post('purchase-orders/'+po.id+'/receive',{version:po.version,warehouse_id:w1.id});
+  const gr=(await request('records/goodsReceipts')).find(x=>x.source_document_id===po.id);
+  const bill=await post('supplier-bills',{receipt_id:gr.id,reference:'SUP-BILL-1',amount:gr.total,due_date:new Date().toISOString().slice(0,10)});
+  await post('supplier-bills',{receipt_id:gr.id,reference:'SUP-BILL-DUP',amount:gr.total,due_date:new Date().toISOString().slice(0,10)},{expect:409});
+  const sp=await post('supplier-bills/'+bill.id+'/pay',{amount:'5',method:'bank',reference:'SUP-PAY-1',version:bill.version});
+  const sb=(await request('records/supplierBalances')).find(x=>x.id===bill.id);assert.equal(Number(sb.outstanding),Number(gr.total)-5);
+  await post('supplier-payments/'+sp.id+'/reverse',{reason:'Test supplier reversal'});
   await post('stock/transfer',{item_id:item.id,from:w1.id,to:w2.id,quantity:'3',reference:randomUUID()});
   const stockQuote=await acceptedQuote(await post('documents',{kind:'quotation',title:'Stock sale',party_id:customer.id,lines:[{description:item.name,catalog_item_id:item.id,quantity:'4',unit_price:'10'}]}));
   const si=await post('quotations/'+stockQuote.id+'/invoice',{version:stockQuote.version});await post('invoices/'+si.id+'/reserve',{version:si.version,warehouse_id:w1.id,line_ids:[si.lines[0].id]});
