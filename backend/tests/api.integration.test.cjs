@@ -86,6 +86,9 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const multiKey=randomUUID(),multiBody={method:'bank',allocations:[{invoice_id:recInv.id,amount:'10'},{invoice_id:si.id,amount:'10'}]};
   const multi=await post('payments/multi',multiBody,{key:multiKey});assert.equal(Number(multi.amount),20);assert.equal((await post('payments/multi',multiBody,{key:multiKey})).id,multi.id);
   await post('payments/'+multi.id+'/reverse',{reason:'Multi payment correction'});
+  const day=new Date().toISOString().slice(0,10);
+  await post('targets',{period_start:day,period_end:day,target:'1000'});
+  const rep=await request('reports?from='+day+'&to='+day);assert.ok(rep.targets.length===1);assert.ok(rep.metrics.some(x=>x.metric==='invoiced'));
   const analytics=await request('analytics');assert.ok(Array.isArray(analytics.pipeline));
   const search=await request('search?q=Test%20customer',{actor:'viewer'});assert.ok(search.some(x=>x.id===customer.id));assert.ok(search.every(x=>x.resource==='organizations'));
   const preview=await post('records/organizations/import',{dry_run:true,rows:[{legal_name:'Imported customer'},{legal_name:'Test customer'}]});assert.equal(preview.valid,1);assert.equal(preview.errors.length,1);
@@ -113,6 +116,10 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('leads/'+ownLead.id+'/qualify',{version:ownLead.version,owner_id:members.viewer},{actor:'viewer'});
   await post('leads/'+ownLead.id+'/convert',{pipeline_id:pipe,stage_id:stage},{actor:'viewer'});
   assert.equal((await request('records/deals',{actor:'viewer'})).length,1);
+  const roleEdit=(await request('admin')).roles.find(x=>x.id===salesRole.id);
+  await post('admin/roles/'+salesRole.id,{version:roleEdit.version,permissions:['organizations:read'],scopes:{'organizations:read':'own'}});
+  await request('records/deals',{actor:'viewer',expect:403});
+  await post('admin/roles/'+salesRole.id,{version:roleEdit.version,permissions:[]},{expect:409});
   if(process.env.MINDCRM_BROWSER_TEST){
    const {chromium}=require('playwright');const browser=await chromium.launch({headless:true});try{
    const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));

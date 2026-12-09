@@ -17,3 +17,17 @@ export async function rule(c:Context,body:unknown){admin(c);const v=parse(z.obje
 export async function disableRule(c:Context,id:string){admin(c);const r=await c.db.query('UPDATE mindcrm.approval_rules SET active=false WHERE tenant_id=$1 AND id=$2 AND active RETURNING id',[c.tenant,id]);if(!r.rowCount)throw new NotFoundException();await audit(c,'approval.rule.disable','approval_rule',id,{});return r.rows[0];}
 export async function integrationDraft(c:Context,body:unknown){await allow(c,'integrations:write');const v=parse(z.object({provider:z.enum(['email','whatsapp','accounting','calendar','webhook']),action:text,entity_id:uuid.optional(),subject:text,message:z.string().trim().min(1).max(4000)}).strict(),body);const r=(await c.db.query('INSERT INTO mindcrm.integration_jobs(tenant_id,provider,action,entity_id,requested_by,payload) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,state',[c.tenant,v.provider,v.action,v.entity_id??null,c.actor,JSON.stringify({subject:v.subject,message:v.message})])).rows[0];await audit(c,'integration.draft','integration_job',r.id,{provider:v.provider});return r;}
 export async function integrations(c:Context){await allow(c,'integrations:read');return (await c.db.query('SELECT * FROM mindcrm.integration_jobs WHERE tenant_id=$1 ORDER BY created_at DESC LIMIT 100',[c.tenant])).rows;}
+
+export async function updateRole(c:Context,id:string,body:unknown){
+ admin(c);const v=parse(z.object({version:z.number().int().positive(),permissions:z.array(z.string()).max(250),scopes:z.record(z.enum(['own','team','all'])).optional()}).strict(),body);
+ const role=(await c.db.query('SELECT * FROM mindcrm.roles WHERE tenant_id=$1 AND id=$2 FOR UPDATE',[c.tenant,id])).rows[0];
+ if(!role)throw new NotFoundException();if(role.name.toLowerCase()==='admin')throw new ForbiddenException('Administrator role is protected');if(role.version!==v.version)throw new ConflictException('Role changed; refresh');
+ const allowed=new Set(permissionNames),supported=new Set([...scopedReadKeys.map(k=>k+':read'),...scopedWriteKeys.map(k=>k+':write')]);
+ if(v.permissions.some(p=>!allowed.has(p)))throw new BadRequestException('Unknown permission');
+ for(const [p,s] of Object.entries(v.scopes||{}))if(!v.permissions.includes(p)||(s!=='all'&&!supported.has(p)))throw new BadRequestException('Unsupported scoped permission');
+ const before=(await c.db.query('SELECT permission,scope FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2 ORDER BY permission',[c.tenant,id])).rows;
+ await c.db.query('DELETE FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2',[c.tenant,id]);
+ for(const p of new Set(v.permissions))await c.db.query("INSERT INTO mindcrm.role_permissions(tenant_id,role_id,permission,scope) VALUES($1,$2,$3,$4)",[c.tenant,id,p,v.scopes?.[p]||'all']);
+ await c.db.query('UPDATE mindcrm.roles SET version=version+1 WHERE tenant_id=$1 AND id=$2',[c.tenant,id]);
+ await audit(c,'role.update','role',id,{before,permissions:v.permissions,scopes:v.scopes});return {id,version:role.version+1};
+}
