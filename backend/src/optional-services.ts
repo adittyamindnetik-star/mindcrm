@@ -10,7 +10,7 @@ async function config(c:Context){return (await c.db.query('SELECT * FROM mindcrm
 async function spend(c:Context,feature:'ai'|'integration',plan:string){
  const max=(quotas[plan]||quotas.trial)[feature];
  const r=await c.db.query(`INSERT INTO mindcrm.workspace_usage AS w(tenant_id,usage_date,feature,used) SELECT id,timezone(timezone,now())::date,$2,1 FROM mindcrm.tenants WHERE id=$1 ON CONFLICT(tenant_id,usage_date,feature) DO UPDATE SET used=w.used+1 WHERE w.used<$3 RETURNING used`,[c.tenant,feature,max]);
- if(!r.rowCount)throw new TooManyRequestsException('Workspace daily quota reached');
+ if(!r.rowCount)throw new HttpException('Workspace daily quota reached',429);
  return {used:r.rows[0].used,limit:max};
 }
 export async function features(c:Context){const s=await config(c);const usage=(await c.db.query('SELECT feature,used FROM mindcrm.workspace_usage WHERE tenant_id=$1 AND usage_date=(SELECT timezone(timezone,now())::date FROM mindcrm.tenants WHERE id=$1)',[c.tenant])).rows;return {plan:s.plan,version:s.version,ai_enabled:s.ai_enabled,external_integrations_enabled:s.external_integrations_enabled,ai_configured:!!(process.env.OPENAI_API_KEY&&process.env.OPENAI_MODEL),gateway_configured:!!(process.env.MINDCRM_GATEWAY_URL&&process.env.MINDCRM_GATEWAY_SECRET),quotas:quotas[s.plan]||quotas.trial,usage};}
