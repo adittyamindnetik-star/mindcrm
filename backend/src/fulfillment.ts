@@ -11,11 +11,11 @@ export async function requisitionPO(c:Context,id:string,body:unknown){await allo
 export async function acceptPO(c:Context,id:string,body:unknown){await allow(c,'purchaseOrders:write');const v=parse(z.object({version}).strict(),body);const d=await lock(c,id);if(d.kind!=='purchase_order'||d.status!=='approved'||d.version!==v.version)throw new ConflictException('Approved current PO required');await c.db.query("UPDATE mindcrm.documents SET status='accepted',version=version+1,accepted_at=now() WHERE tenant_id=$1 AND id=$2",[c.tenant,id]);await audit(c,'purchase_order.accept','purchase_order',id,{});return {id};}
 async function move(c:Context,source:string,target:string,warehouse:string,dir:1|-1){
  if(!(await c.db.query('SELECT 1 FROM mindcrm.warehouses WHERE tenant_id=$1 AND id=$2',[c.tenant,warehouse])).rowCount)throw new BadRequestException('Warehouse not found');
- const items=(await c.db.query(`SELECT l.catalog_item_id id,sum(l.quantity)::text quantity FROM mindcrm.document_lines l JOIN mindcrm.catalog_items i ON (i.tenant_id,i.id)=(l.tenant_id,l.catalog_item_id) WHERE l.tenant_id=$1 AND l.document_id=$2 AND i.track_stock GROUP BY l.catalog_item_id ORDER BY l.catalog_item_id`,[c.tenant,source])).rows;
+ const items=(await c.db.query(`SELECT l.catalog_item_id id,sum(l.quantity)::text quantity,sum(l.line_net)::text receipt_net FROM mindcrm.document_lines l JOIN mindcrm.catalog_items i ON (i.tenant_id,i.id)=(l.tenant_id,l.catalog_item_id) WHERE l.tenant_id=$1 AND l.document_id=$2 AND i.track_stock GROUP BY l.catalog_item_id ORDER BY l.catalog_item_id`,[c.tenant,source])).rows;
  // All stock commands must take the same transaction advisory locks in sorted key order.
  for(const item of items)await c.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[c.tenant+':'+warehouse+':'+item.id]);
  for(const item of items){if(dir===-1){const r=await c.db.query(`SELECT coalesce((SELECT sum(quantity_delta) FROM mindcrm.stock_movements WHERE tenant_id=$1 AND warehouse_id=$2 AND catalog_item_id=$3),0)-coalesce((SELECT sum(quantity) FROM mindcrm.stock_reservations WHERE tenant_id=$1 AND warehouse_id=$2 AND catalog_item_id=$3 AND state='active'),0) >= $4::numeric ok`,[c.tenant,warehouse,item.id,item.quantity]);if(!r.rows[0].ok)throw new ConflictException('Insufficient available stock');}
- await c.db.query('INSERT INTO mindcrm.stock_movements(tenant_id,warehouse_id,catalog_item_id,actor_id,kind,quantity_delta,operation_key) VALUES($1,$2,$3,$4,$5,$6::numeric*$7,$8)',[c.tenant,warehouse,item.id,c.actor,dir===1?'receipt':'shipment',item.quantity,dir,target+':'+item.id]);}
+ await c.db.query('INSERT INTO mindcrm.stock_movements(tenant_id,warehouse_id,catalog_item_id,actor_id,kind,quantity_delta,operation_key,value_delta,cost_basis) VALUES($1,$2,$3,$4,$5,$6::numeric*$7,$8,$9,$10)',[c.tenant,warehouse,item.id,c.actor,dir===1?'receipt':'shipment',item.quantity,dir,target+':'+item.id,dir===1?item.receipt_net:null,dir===1?'receipt_net':null]);}
  return items.length;
 }
 const selection=z.object({version,warehouse_id:uuid,line_ids:z.array(uuid).min(1).max(100).optional(),quantities:quantitySelection}).strict();
@@ -73,8 +73,8 @@ export async function release(c:Context,id:string,body:unknown){
 
 export async function adjustStock(c:Context,body:unknown){
  await allow(c,'stock:adjust');
- const v=parse(z.object({warehouse_id:uuid,item_id:uuid,delta:z.string().regex(/^-?\d{1,12}(\.\d{1,4})?$/),reason:z.string().trim().min(8).max(1000),reference:uuid}).strict(),body);
- if(Number(v.delta)===0)throw new BadRequestException('Nonzero signed quantity required');
+ const v=parse(z.object({warehouse_id:uuid,item_id:uuid,delta:z.string().regex(/^-?\d{1,12}(\.\d{1,4})?$/),reason:z.string().trim().min(8).max(1000),reference:uuid,unit_cost:z.string().regex(/^\d{1,12}(\.\d{1,4})?$/).optional()}).strict(),body);
+ if(Number(v.delta)===0)throw new BadRequestException('Nonzero signed quantity required');if(Number(v.delta)>0&&v.unit_cost===undefined)throw new BadRequestException('Enter documented unit cost for stock additions');
  const t=c.tenant;
  if(!(await c.db.query('SELECT 1 FROM mindcrm.catalog_items WHERE tenant_id=$1 AND id=$2 AND active AND track_stock',[t,v.item_id])).rowCount)throw new BadRequestException('Active stock-tracked item required');
  if(!(await c.db.query('SELECT 1 FROM mindcrm.warehouses WHERE tenant_id=$1 AND id=$2',[t,v.warehouse_id])).rowCount)throw new BadRequestException('Warehouse not found');
@@ -83,6 +83,6 @@ export async function adjustStock(c:Context,body:unknown){
  if(previous)throw new ConflictException('Adjustment reference already used');
  const ok=(await c.db.query(`SELECT coalesce((SELECT sum(quantity_delta) FROM mindcrm.stock_movements WHERE tenant_id=$1 AND warehouse_id=$2 AND catalog_item_id=$3),0)+$4::numeric >= coalesce((SELECT sum(quantity) FROM mindcrm.stock_reservations WHERE tenant_id=$1 AND warehouse_id=$2 AND catalog_item_id=$3 AND state='active'),0) ok`,[t,v.warehouse_id,v.item_id,v.delta])).rows[0].ok;
  if(!ok)throw new ConflictException('Adjustment would make stock negative or invalidate reservations');
- const r=(await c.db.query("INSERT INTO mindcrm.stock_movements(tenant_id,warehouse_id,catalog_item_id,actor_id,kind,quantity_delta,operation_key) VALUES($1,$2,$3,$4,'adjustment',$5,$6) RETURNING id",[t,v.warehouse_id,v.item_id,c.actor,v.delta,'adjust:'+v.reference])).rows[0];
+ const r=(await c.db.query("INSERT INTO mindcrm.stock_movements(tenant_id,warehouse_id,catalog_item_id,actor_id,kind,quantity_delta,operation_key,value_delta,cost_basis) VALUES($1,$2,$3,$4,'adjustment',$5,$6,CASE WHEN $5::numeric>0 THEN round($5::numeric*$7::numeric,2) END,CASE WHEN $5::numeric>0 THEN 'adjustment_entered' END) RETURNING id",[t,v.warehouse_id,v.item_id,c.actor,v.delta,'adjust:'+v.reference,v.unit_cost??null])).rows[0];
  await audit(c,'stock.adjust','stock_movement',r.id,{...v});return r;
 }

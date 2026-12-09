@@ -26,7 +26,7 @@ export const resources:Record<string,Spec>={
  suppliers:{table:'parties',where:'is_supplier',create:z.object(party).strict(),fixed:{is_supplier:true}},
  supplierContacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_supplier)",create:z.object(contact).strict()},
  purchaseOrders:docs('purchase_order'),goodsReceipts:docs('goods_receipt'),supplierBills:{table:'supplier_bills'},supplierPayments:{table:'supplier_payments'},supplierBalances:{table:'supplier_balances'},internalRequisitions:docs('internal_requisition'),externalRequisitions:docs('external_requisition'),
- pipelines:{table:'pipelines'},stages:{table:'pipeline_stages'},recurring:{table:'recurring_contracts'},reservations:{table:'stock_reservations'},warehouses:{table:'warehouses',create:z.object({code:text,name:text,branch_id:optId}).strict()},departments:{table:'departments',create:z.object({name:text}).strict()},branches:{table:'branches',create:z.object({name:text,address:note.optional()}).strict()},channels:{table:'contact_channels',create:z.object({contact_id:uuid,kind:z.enum(['email','phone','mobile']),label:text.optional(),value:text,is_primary:z.boolean().optional()}).strict()},balances:{table:'invoice_balances'},stock:{table:'stock_on_hand'},approvals:{table:'approval_requests'},targets:{table:'sales_targets'},tasks:{table:'tasks',create:z.object({title:text,lead_id:optId,deal_id:optId,party_id:optId,assignee_id:uuid,due_at:z.string().datetime({offset:true})}).strict()}
+ pipelines:{table:'pipelines'},stages:{table:'pipeline_stages'},recurring:{table:'recurring_contracts'},reservations:{table:'stock_reservations'},warehouses:{table:'warehouses',create:z.object({code:text,name:text,branch_id:optId}).strict()},departments:{table:'departments',create:z.object({name:text}).strict()},branches:{table:'branches',create:z.object({name:text,address:note.optional()}).strict()},channels:{table:'contact_channels',create:z.object({contact_id:uuid,kind:z.enum(['email','phone','mobile']),label:text.optional(),value:text,is_primary:z.boolean().optional()}).strict()},balances:{table:'invoice_balances'},stock:{table:'stock_on_hand'},valuation:{table:'inventory_valuation'},stockMovements:{table:'stock_movements'},approvals:{table:'approval_requests'},targets:{table:'sales_targets'},tasks:{table:'tasks',create:z.object({title:text,lead_id:optId,deal_id:optId,party_id:optId,assignee_id:uuid,due_at:z.string().datetime({offset:true})}).strict()}
 };
 function spec(key:string){const s=Object.hasOwn(resources,key)?resources[key]:undefined;if(!s)throw new NotFoundException('Unknown resource');return s;}
 
@@ -43,7 +43,7 @@ async function scopedLinks(c:Context,key:string,scope:Scope,data:Record<string,u
 export async function list(c:Context,key:string,limit:unknown,offset:unknown){
  const s=spec(key);const scope=await scopeFor(c,key,'read');
  const l=parse(z.coerce.number().int().min(1).max(100),limit??50),o=parse(z.coerce.number().int().min(0).max(100000),offset??0);
- const order=s.table==='stock_on_hand'?'warehouse_id,catalog_item_id':['invoice_balances','supplier_balances'].includes(s.table)?'id':'created_at DESC,id';
+ const order=['stock_on_hand','inventory_valuation'].includes(s.table)?'warehouse_id,catalog_item_id':['invoice_balances','supplier_balances'].includes(s.table)?'id':'created_at DESC,id';
  const params:unknown[]=[c.tenant,l,o];const where=predicate(c,key,scope,params);
  const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+') ORDER BY '+order+' LIMIT $2 OFFSET $3',params);
  return r.rows;
@@ -94,7 +94,7 @@ export async function globalSearch(c:Context,input:unknown){
  }
  return hits.slice(0,50);
 }
-export async function one(c:Context,key:string,id:string){const s=spec(key);const scope=await scopeFor(c,key,'read');if(['stock_on_hand','invoice_balances','supplier_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const params:unknown[]=[c.tenant,id];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+')',params);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
+export async function one(c:Context,key:string,id:string){const s=spec(key);const scope=await scopeFor(c,key,'read');if(['stock_on_hand','inventory_valuation','invoice_balances','supplier_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const params:unknown[]=[c.tenant,id];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+')',params);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
 const importable=new Set(['organizations','suppliers','products','purchaseProducts','services','sources','sbu']);
 export async function importRecords(c:Context,key:string,body:unknown){
  const s=spec(key);await allow(c,key+':write');if(!importable.has(key)||!s.create)throw new BadRequestException('Import is not supported for this module');

@@ -86,8 +86,10 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const rawTransfer=async()=>fetch(base+'stock/transfer',{method:'POST',headers:{Authorization:'Bearer a','X-Workspace':tenant,'Content-Type':'application/json'},body:JSON.stringify({item_id:item.id,from:w1.id,to:w2.id,quantity:'6',reference:randomUUID()})});
   const transfers=await Promise.all([rawTransfer(),rawTransfer()]);assert.equal(transfers.filter(x=>x.ok).length,1);assert.equal(transfers.filter(x=>x.status===409).length,1);
   await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'-3',reason:'Invalid inventory correction',reference:randomUUID()},{expect:409});
-  await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'1',reason:'Test stock count correction',reference:randomUUID()});
+  await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'1',unit_cost:'5',reason:'Test stock count correction',reference:randomUUID()});
   assert.equal(Number((await request('records/stock')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id).on_hand),3);
+  const value=(await request('records/valuation')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id);assert.equal(Number(value.inventory_value),15);assert.equal(Number(value.average_unit_cost),5);
+  const value2=(await request('records/valuation')).find(x=>x.warehouse_id===w2.id&&x.catalog_item_id===item.id);assert.equal(Number(value2.inventory_value),45);
   const pq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Partial dispatch',party_id:customer.id,lines:[{description:item.name,catalog_item_id:item.id,quantity:'3',unit_price:'10'}]}));
   const pi=await post('quotations/'+pq.id+'/invoice',{version:pq.version});
   await post('invoices/'+pi.id+'/deliver',{version:pi.version,warehouse_id:w1.id,quantities:[{line_id:pi.lines[0].id,quantity:'1'}]});
