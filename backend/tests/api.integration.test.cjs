@@ -172,6 +172,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('approvals/'+submitted.id+'/withdraw',{reason:'Needs correction'});
   assert.equal((await request('documents/'+draftForWithdrawal.id)).status,'draft');
   await post('approvals/'+submitted.id+'/decide',{decision:'approve'},{actor:'b',expect:409});
+  const started=Date.now();const reads=await Promise.all(Array.from({length:8},()=>request('records/organizations')));assert.ok(reads.every(r=>Array.isArray(r)));console.log('Eight parallel authorized list requests completed in '+(Date.now()-started)+' ms (CI only; not a load benchmark)');
   const controls=await request('reconciliation');assert.equal(controls.exceptions.length,0);assert.ok(controls.receivables.length);await request('reconciliation',{actor:'viewer',expect:403});
   const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
   const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);
@@ -206,16 +207,26 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await request('records/deals',{actor:'viewer',expect:403});
   await post('admin/roles/'+salesRole.id,{version:roleEdit.version,permissions:[]},{expect:409});
   if(process.env.MINDCRM_BROWSER_TEST){
-   const {chromium}=require('playwright');const browser=await chromium.launch({headless:true});try{
+   const {chromium,firefox}=require('playwright');const browser=await chromium.launch({headless:true});try{
    const page=await browser.newPage({viewport:{width:1440,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:3017/');await page.locator('[name=email]').fill('test@example.com');await page.locator('[name=password]').fill('test-only');await page.locator('[name=workspace]').fill(tenant);await page.locator('#signin button').click();
-   await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});await page.getByRole('button',{name:'Customize dashboard'}).click();await page.locator('#close').click();await page.locator('[data-page=board]').click();await page.getByRole('heading',{name:'Sales board',exact:true}).waitFor();
+   await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});await page.locator('#navfilter').fill('Organizations');assert.equal(await page.locator('[data-page=organizations]').isVisible(),true);assert.equal(await page.locator('[data-page=analytics]').isVisible(),false);await page.locator('#navfilter').fill('');await page.getByRole('button',{name:'Customize dashboard'}).click();await page.locator('#close').click();await page.locator('[data-page=board]').click();await page.getByRole('heading',{name:'Sales board',exact:true}).waitFor();
    await page.locator('[data-page=organizations]').click();await page.getByRole('heading',{name:'Organizations',exact:true}).waitFor();
    await page.getByRole('button',{name:'Columns',exact:true}).click();await page.locator('#savecolumns').click();await page.locator('[data-sort=legal_name]').click();await page.locator('#create').click();await page.locator('[name=legal_name]').fill('Browser test customer');await page.locator('#form .primary').click();await page.getByText('Browser test customer',{exact:true}).first().waitFor();
    await page.keyboard.press('Control+k');await page.locator('#command').fill('Browser test customer');await page.getByRole('button',{name:'Organizations · Browser test customer'}).click();await page.locator('#dialog-title').waitFor();await page.locator('#close').click();
    await page.setViewportSize({width:390,height:844});await page.locator('#nav').click();await page.locator('[data-page=analytics]').click();await page.getByRole('heading',{name:'Business intelligence',exact:true}).waitFor();assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=window.innerWidth+2),true);
    assert.deepEqual(errors,[]);await page.locator('#signout').click();await page.locator('#signin').waitFor();
    }finally{await browser.close();}
+   if(process.env.MINDCRM_FIREFOX_TEST){
+    const fb=await firefox.launch({headless:true});try{
+     const page=await fb.newPage({viewport:{width:1280,height:800}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+     await page.goto('http://127.0.0.1:3017/');await page.locator('[name=email]').fill('test@example.com');await page.locator('[name=password]').fill('test-only');await page.locator('[name=workspace]').fill(tenant);await page.locator('#signin button').click();
+     await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});await page.locator('[data-page=inbox]').click();await page.getByRole('heading',{name:'My notifications',exact:true}).waitFor();
+     await page.locator('[data-page=reportBuilder]').click();await page.getByRole('heading',{name:'Report builder',exact:true}).waitFor();
+     await page.locator('#signout').click();await page.locator('#signin').waitFor();assert.deepEqual(errors,[]);
+    }finally{await fb.close();}
+   }
+
   }
 
 

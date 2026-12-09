@@ -1,4 +1,4 @@
-# MindCRM V7 — controlled trial handoff, 9 December 2026
+# MindCRM V8 — controlled trial handoff, 9 December 2026
 No real hosting or database project has been provisioned. Use a fresh test workspace and synthetic data. Do not use or share the original portal credentials; rotate them if still active.
 
 ## Before connecting services
@@ -10,7 +10,7 @@ No real hosting or database project has been provisioned. Use a fresh test works
 
 ## Database
 1. Use privileged migration operator (not API credentials). Create mindcrm_runtime LOGIN role with unique generated password and NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE. Confirm no privileged role membership.
-2. Apply numbered migrations 001 through 019 in ascending order on a fresh database; stop if any fails. Do not rerun already-applied DDL or run synthetic test suite against real data. Keep a migration log and exact git commit.
+2. Apply numbered migrations 001 through 022 in ascending order on a fresh database; stop if any fails. Do not rerun already-applied DDL or run synthetic test suite against real data. Keep a migration log and exact git commit.
 3. Bootstrap two trial users using db/bootstrap_trial.sql with verified issuer and user UUIDs. Use db/provision_member.sql for additional already-verified Auth subjects. Save workspace UUID. Configure distinct sales and approval accounts and default approval rules.
 4. Confirm database connection using the least-privileged runtime role over verified TLS. Test SELECT 1, no cross-tenant visibility with missing tenant context, no BYPASSRLS.
 5. Use pg_dump and pg_restore with the same major version as the source database. Make encrypted backup; restore and test a separate database before importing data.
@@ -31,3 +31,5 @@ No real hosting or database project has been provisioned. Use a fresh test works
 
 ## Rollback
 If trial checks fail, stop trial onboarding; retain logs with sensitive data removed. Roll back API to last known green compatible commit only when schema-compatible. Do not blindly reverse migrations with existing records. Restore to an isolated database and verify before pointing an app at it.
+
+V8 additions and limitations are documented in [V8_RELEASE_NOTES.md](V8_RELEASE_NOTES.md). Lot-bound reservations must match dispatch; legacy unbound reservations should be reviewed. No new hosting or external provider credentials have been configured.
