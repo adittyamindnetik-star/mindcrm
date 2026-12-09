@@ -15,6 +15,9 @@ BEGIN
  INSERT INTO mindcrm.identities(issuer,subject) VALUES(issuer_value,first_user::text) RETURNING id INTO i1;
  INSERT INTO mindcrm.identities(issuer,subject) VALUES(issuer_value,second_user::text) RETURNING id INTO i2;
  INSERT INTO mindcrm.roles(tenant_id,name) VALUES(t,'Admin') RETURNING id INTO r;
+ INSERT INTO mindcrm.roles(tenant_id,name) VALUES(t,'Member') ON CONFLICT(tenant_id,name) DO NOTHING;
+ INSERT INTO mindcrm.role_permissions(tenant_id,role_id,permission,scope)
+ SELECT t,mr.id,p.permission,'all' FROM mindcrm.roles mr CROSS JOIN (VALUES('dashboard:read'),('organizations:read'),('organizations:write'),('contacts:read'),('contacts:write'),('leads:read'),('leads:write'),('deals:read'),('deals:write'),('quotations:read'),('quotations:write'),('invoices:read'),('products:read'),('suppliers:read'),('tasks:read'),('tasks:write'),('warehouses:read')) p(permission) WHERE mr.tenant_id=t AND mr.name='Member' ON CONFLICT(tenant_id,role_id,permission) DO NOTHING;
  INSERT INTO mindcrm.members(tenant_id,identity_id,role_id,display_name) VALUES(t,i1,r,'Trial administrator'),(t,i2,r,'Trial approver');
  INSERT INTO mindcrm.pipelines(tenant_id,name) VALUES(t,'Enterprise sales') RETURNING id INTO p;
  INSERT INTO mindcrm.pipeline_stages(tenant_id,pipeline_id,name,position,probability,outcome) VALUES(t,p,'Generated Lead',1,10,'open'),(t,p,'Proposal Sent',2,50,'open'),(t,p,'Negotiation',3,75,'open'),(t,p,'Won',4,100,'won'),(t,p,'Lost',5,0,'lost');

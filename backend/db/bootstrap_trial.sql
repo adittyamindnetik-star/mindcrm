@@ -6,6 +6,8 @@ INSERT INTO mindcrm.tenants(slug,legal_name) VALUES('trial-'||substr(gen_random_
 INSERT INTO mindcrm.identities(issuer,subject) VALUES(:'issuer',:'user_one') ON CONFLICT(issuer,subject) DO UPDATE SET subject=excluded.subject RETURNING id AS identity_one \gset
 INSERT INTO mindcrm.identities(issuer,subject) VALUES(:'issuer',:'user_two') ON CONFLICT(issuer,subject) DO UPDATE SET subject=excluded.subject RETURNING id AS identity_two \gset
 INSERT INTO mindcrm.roles(tenant_id,name) VALUES(:'tenant_id','Admin') RETURNING id AS role_id \gset
+INSERT INTO mindcrm.roles(tenant_id,name) VALUES(:'tenant_id','Member') ON CONFLICT(tenant_id,name) DO NOTHING;
+INSERT INTO mindcrm.role_permissions(tenant_id,role_id,permission,scope) SELECT :'tenant_id',id,p.permission,'all' FROM mindcrm.roles CROSS JOIN (VALUES('dashboard:read'),('organizations:read'),('organizations:write'),('contacts:read'),('contacts:write'),('leads:read'),('leads:write'),('deals:read'),('deals:write'),('quotations:read'),('quotations:write'),('invoices:read'),('products:read'),('suppliers:read'),('tasks:read'),('tasks:write'),('warehouses:read')) p(permission) WHERE tenant_id=:'tenant_id' AND name='Member' ON CONFLICT(tenant_id,role_id,permission) DO NOTHING;
 INSERT INTO mindcrm.members(tenant_id,identity_id,role_id,display_name) VALUES(:'tenant_id',:'identity_one',:'role_id','Trial administrator'),(:'tenant_id',:'identity_two',:'role_id','Trial approver');
 INSERT INTO mindcrm.pipelines(tenant_id,name) VALUES(:'tenant_id','Enterprise sales') RETURNING id AS pipeline_id \gset
 INSERT INTO mindcrm.pipeline_stages(tenant_id,pipeline_id,name,position,probability,outcome)

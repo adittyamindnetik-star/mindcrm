@@ -5,15 +5,41 @@ import {auth,pool,Context,parse,uuid,audit} from './db';
 function enabled(){if(process.env.MINDCRM_INVITES_ENABLED!=='true')throw new ServiceUnavailableException('Invitations disabled by platform operator');}
 function admin(c:Context){if(c.role!=='Admin')throw new ForbiddenException('Workspace administrator required');}
 const digest=(token:string)=>createHash('sha256').update(token,'utf8').digest('hex');
+async function createAuthAccount(email:string,displayName:string,tenant:string,inviteToken:string){
+ const base=process.env.SUPABASE_URL?.replace(/\/$/,'');
+ const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ const appUrl=process.env.MINDCRM_APP_URL;
+ if(!base||!key||!appUrl)throw new ServiceUnavailableException('One-time account creation setup is incomplete');
+ const temporaryPassword=randomBytes(32).toString('base64url')+'A9!';
+ let response:Response;
+ try{response=await fetch(base+'/auth/v1/admin/users',{method:'POST',redirect:'error',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({email,password:temporaryPassword,email_confirm:true,user_metadata:{display_name:displayName}}),signal:AbortSignal.timeout(10000)});}catch{throw new ServiceUnavailableException('Supabase account service is unavailable');}
+ const created=await response.json().catch(()=>({}));
+ if(!response.ok){
+  const message=String(created.msg||created.message||created.error_description||'').toLowerCase();
+  if(response.status===422&&/already|exists|registered/.test(message))return {account_created:false,password_setup_email_sent:false};
+  throw new ServiceUnavailableException('Supabase could not create this account');
+ }
+ const redirect=new URL('/',appUrl);
+ redirect.searchParams.set('recovery','1');
+ redirect.searchParams.set('workspace',tenant);
+ redirect.searchParams.set('invite',inviteToken);
+ let setupSent=false;
+ try{
+  const sent=await fetch(base+'/auth/v1/recover?redirect_to='+encodeURIComponent(redirect.toString()),{method:'POST',redirect:'error',headers:{apikey:process.env.SUPABASE_ANON_KEY||'','Content-Type':'application/json'},body:JSON.stringify({email}),signal:AbortSignal.timeout(10000)});
+  setupSent=sent.ok;
+ }catch{}
+ return {account_created:true,password_setup_email_sent:setupSent,temporary_password:setupSent?null:temporaryPassword};
+}
 export async function list(c:Context){admin(c);return (await c.db.query("SELECT i.id,i.email,i.display_name,i.expires_at,i.state,i.created_at,i.claimed_at,r.name role FROM mindcrm.member_invitations i JOIN mindcrm.roles r ON(r.tenant_id,r.id)=(i.tenant_id,i.role_id) WHERE i.tenant_id=$1 ORDER BY i.created_at DESC LIMIT 100",[c.tenant])).rows;}
 export async function create(c:Context,body:unknown){enabled();admin(c);const v=parse(z.object({email:z.string().trim().email().max(254).transform(x=>x.toLowerCase()),display_name:z.string().trim().min(1).max(200),role_id:uuid}).strict(),body);
  await c.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[c.tenant+':member_admin']);
  const r=(await c.db.query("SELECT id FROM mindcrm.roles WHERE tenant_id=$1 AND id=$2 AND lower(name)<>'admin'",[c.tenant,v.role_id])).rows[0];if(!r)throw new BadRequestException('Select a non-administrator role');
- await c.db.query("UPDATE mindcrm.member_invitations SET state='revoked' WHERE tenant_id=$1 AND email=$2 AND state='pending' AND expires_at<=now()",[c.tenant,v.email]);
+ await c.db.query("UPDATE mindcrm.member_invitations SET state='revoked' WHERE tenant_id=$1 AND email=$2 AND state='pending'",[c.tenant,v.email]);
  const count=(await c.db.query("SELECT count(*)::int n FROM mindcrm.member_invitations WHERE tenant_id=$1 AND state='pending' AND expires_at>now()",[c.tenant])).rows[0].n;if(count>=100)throw new ConflictException('Too many pending invitations');
  const token=randomBytes(32).toString('hex');
+ const account=await createAuthAccount(v.email,v.display_name,c.tenant,token);
  const result=(await c.db.query("INSERT INTO mindcrm.member_invitations(tenant_id,email,display_name,role_id,token_hash,expires_at,created_by) VALUES($1,$2,$3,$4,$5,now()+interval '48 hours',$6) RETURNING id,email,expires_at",[c.tenant,v.email,v.display_name,v.role_id,digest(token),c.actor])).rows[0];
- await audit(c,'member.invite','invitation',result.id,{role_id:v.role_id,expires_at:result.expires_at});return {...result,token};
+ await audit(c,'member.invite','invitation',result.id,{role_id:v.role_id,expires_at:result.expires_at,account_created:account.account_created});return {...result,...account,token};
 }
 export async function revoke(c:Context,id:string){admin(c);const r=await c.db.query("UPDATE mindcrm.member_invitations SET state='revoked' WHERE tenant_id=$1 AND id=$2 AND state='pending' RETURNING id",[c.tenant,id]);if(!r.rowCount)throw new NotFoundException();await audit(c,'member.invite.revoke','invitation',id,{});return {id,state:'revoked'};}
 export async function claim(bearer:string|undefined,tenantInput:string|undefined,body:unknown){

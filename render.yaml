@@ -20,6 +20,10 @@ services:
         sync: false
       - key: SUPABASE_ANON_KEY
         sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: MINDCRM_APP_URL
+        value: https://mindcrm-trial-8te7.onrender.com
       - key: PG_CA_CERT
         sync: false
       - key: MINDCRM_DEFAULT_WORKSPACE
@@ -29,7 +33,7 @@ services:
       - key: MINDCRM_OBJECT_STORAGE
         value: disabled
       - key: MINDCRM_INVITES_ENABLED
-        value: "false"
+        value: "true"
       - key: MINDCRM_MFA_POLICY
         value: enrolled
       - key: MINDCRM_PLATFORM_ENABLED
