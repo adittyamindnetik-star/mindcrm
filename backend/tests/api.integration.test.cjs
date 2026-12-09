@@ -182,6 +182,15 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const rev=await post('ledger/journals/'+journal.id+'/reverse',{entry_date:day,reference:'TEST-J2',description:'Reverse test entry'});
   await post('ledger/journals/'+rev.id+'/post',{},{actor:'b'});const afterReverse=await request('ledger/balance?to='+day);assert.equal(Number(afterReverse.rows.find(x=>x.code==='1000').credit),100);
   await request('ledger',{actor:'viewer',expect:403});
+  const bankRow={transaction_date:day,external_reference:'TEST-BANK-1',description:'Opening deposit',amount:'100'};
+  const bankImport=await post('bank/statement',{account_id:cash.id,rows:[bankRow]});const bankId=bankImport.ids[0];
+  await post('bank/statement',{account_id:cash.id,rows:[bankRow]},{expect:409});
+  const bankCandidates=await request('bank/'+bankId+'/candidates');assert.ok(bankCandidates.some(x=>x.journal_id===journal.id&&x.position===1));
+  await post('bank/'+bankId+'/match',{journal_id:rev.id,line_position:1},{expect:409});
+  await post('bank/'+bankId+'/match',{journal_id:journal.id,line_position:1});assert.equal((await request('bank')).statements[0].journal_id,journal.id);
+  await post('bank/'+bankId+'/match',{journal_id:journal.id,line_position:1},{expect:409});
+  await post('bank/'+bankId+'/unmatch',{reason:'Test correction'});assert.equal((await request('bank')).statements[0].journal_id,null);
+  await request('bank',{actor:'viewer',expect:403});
   const lateTask=await post('records/tasks',{title:'Escalation fixture',party_id:customer.id,assignee_id:members.a,due_at:new Date(Date.now()-7200000).toISOString()});
   const rule=await post('workflow',{name:'Overdue task alert',trigger_kind:'overdue_task',delay_hours:1,action_kind:'notify_owner'});
   assert.equal(rule.active,false);assert.equal((await post('workflow/run',{})).created,0);

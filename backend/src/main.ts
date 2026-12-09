@@ -25,6 +25,7 @@ import * as inbox from './inbox';
 import * as builder from './report-builder';
 import * as ledger from './ledger';
 import * as workflow from './workflow';
+import * as bank from './bank-matching';
 import {reconcile} from './reconciliation';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -139,6 +140,11 @@ class Api{
  @Post('workflow') workflowCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>workflow.create(c,b));}
  @Post('workflow/:id/toggle') workflowToggle(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>workflow.toggle(c,parse(uuid,id),b));}
  @Post('workflow/run') workflowRun(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>workflow.run(c));}
+ @Get('bank') bankList(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>bank.list(c));}
+ @Post('bank/statement') bankStatement(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>bank.add(c,b));}
+ @Get('bank/:id/candidates') bankCandidates(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>bank.candidates(c,parse(uuid,id)));}
+ @Post('bank/:id/match') bankMatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>bank.match(c,parse(uuid,id),b));}
+ @Post('bank/:id/unmatch') bankUnmatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>bank.unmatch(c,parse(uuid,id),b));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,
