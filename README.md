@@ -25,4 +25,8 @@ The trial is a separate server-hosted frontend and API, backed by the relational
 
 ## V4 pre-hosting development
 
-See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–008) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.
+See [development status and remaining release gates](backend/DEVELOPMENT_STATUS.md) and [optional services](backend/OPTIONAL_SERVICES.md). All numbered migrations (001–011) must be applied in order for a fresh database. The authenticated frontend remains separate from the GitHub Pages prototype. No new hosting was requested or provisioned.
+
+## V5 trial handoff
+
+See [controlled trial setup checklist](backend/AFTERNOON_TRIAL_CHECKLIST.md) and [current feature boundaries](backend/DEVELOPMENT_STATUS.md). The application has new supplier payable, multi-invoice allocation, attachment, action center, account recovery, reporting and role editing code. GitHub Actions includes a Chromium smoke test and disposable PostgreSQL restore verification. Review the latest actual run before connecting a live test workspace. Hosting remains unprovisioned.

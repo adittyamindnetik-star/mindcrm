@@ -74,3 +74,18 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           node --test tests/api.integration.test.cjs
+
+      - name: Verify database backup and restore on separate disposable database
+        env:
+          PGPASSWORD: ci-local-only
+          PGHOST: localhost
+          PGUSER: postgres
+          PGDATABASE: mindcrm_test
+        run: |
+          umask 077
+          bash backend/scripts/backup.sh "$RUNNER_TEMP/mindcrm-ci.dump"
+          createdb mindcrm_restore
+          pg_restore --exit-on-error --dbname=mindcrm_restore "$RUNNER_TEMP/mindcrm-ci.dump"
+          psql -d mindcrm_restore -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
+          test "$(psql -Atc 'SELECT count(*) FROM mindcrm.documents')" = "$(psql -d mindcrm_restore -Atc 'SELECT count(*) FROM mindcrm.documents')"
+          rm -f "$RUNNER_TEMP/mindcrm-ci.dump"

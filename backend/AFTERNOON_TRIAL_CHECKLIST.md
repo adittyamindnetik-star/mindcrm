@@ -1,0 +1,33 @@
+# MindCRM V5 — controlled trial handoff, 9 December 2026
+No real hosting or database project has been provisioned. Use a fresh test workspace and synthetic data. Do not use or share the original portal credentials; rotate them if still active.
+
+## Before connecting services
+- Confirm the latest GitHub validation is green, including browser and backup-restore steps.
+- Select the exact main-branch commit for trial. Do not use the public GitHub Pages URL as the authenticated workspace.
+- Sign in to Supabase and Render in your own browser. No production passwords, DB URLs, access tokens or service-role keys in GitHub, chat, frontend code or screenshots.
+- Create a fresh Supabase test project and two distinct confirmed Auth users. Restrict public signup. Note project URL, publishable/anon key and confirmed Auth subject UUIDs.
+- Set Supabase Site URL and exact recovery redirect after the Render URL is known: https://YOUR-TRIAL-HOST/?recovery=1. Test real recovery email and reset; keep original default recovery-email template for the implemented implicit flow unless separately updated and tested.
+
+## Database
+1. Use privileged migration operator (not API credentials). Create mindcrm_runtime LOGIN role with unique generated password and NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE. Confirm no privileged role membership.
+2. Apply numbered migrations 001 through 011 in ascending order on a fresh database; stop if any fails. Do not rerun already-applied DDL or run synthetic test suite against real data. Keep a migration log and exact git commit.
+3. Bootstrap two trial users using db/bootstrap_trial.sql with verified issuer and user UUIDs. Use db/provision_member.sql for additional already-verified Auth subjects. Save workspace UUID. Configure distinct sales and approval accounts and default approval rules.
+4. Confirm database connection using the least-privileged runtime role over verified TLS. Test SELECT 1, no cross-tenant visibility with missing tenant context, no BYPASSRLS.
+5. Make encrypted backup; restore and test a separate database before importing data.
+
+## Application
+- Render web service root backend, build npm install --no-audit --no-fund && npm run build, start npm start. Set DATABASE_URL (runtime DB role only), SUPABASE_URL, SUPABASE_ANON_KEY; configure PG_CA_CERT or provider trusted CA as required. Verify TLS, no disabling certificate checks.
+- Use free tier only if currently eligible; free services may sleep and have quotas. No claim of guaranteed availability or $0 for optional AI or third-party providers.
+- Leave optional AI and external integration flags OFF. Never set OpenAI or gateway keys until the organization explicitly authorizes provider processing and billing.
+- Validate /v1/health and actual root app over HTTPS. Sign in separately as employee and approver. Browser smoke: create customer, lead, deal, quote; approve with separate account; generate invoice; post/reverse payment; supplier receipt and stock transfer; verify tenant isolation with second workspace.
+- Validate password recovery against actual provider, email delivery, role restrictions, mobile usability, logs and attachments. Only upload synthetic trusted test PDFs/images; malware scanning and larger object storage not implemented.
+- Agree acceptance criteria; record defects. A controlled trial with synthetic data is not commercial release certification.
+
+## Business policy decisions to confirm
+- Tax and currency settings, rounding and document templates; whole-line partial billing and fulfillment (no within-line splits).
+- Credit notes and reversals are record corrections, not actual refunds or bank transfers. Supplier bills match full goods-receipt snapshots exactly; no variance tolerance.
+- Recurring service invoice generation and lead assignment are explicit user-triggered commands; no autonomous scheduler. Stock valuation, serial/batch lot traceability and stock returns require a further accounting/inventory design.
+- User invitation is operator-managed via identity provider. Public self-signup, automated subscription collection, direct provider OAuth adapters and tenant-wide super-admin remain separate work.
+
+## Rollback
+If trial checks fail, stop trial onboarding; retain logs with sensitive data removed. Roll back API to last known green compatible commit only when schema-compatible. Do not blindly reverse migrations with existing records. Restore to an isolated database and verify before pointing an app at it.
