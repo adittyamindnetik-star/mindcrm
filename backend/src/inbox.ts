@@ -1,12 +1,16 @@
 import {ForbiddenException,NotFoundException} from '@nestjs/common';
 import {Context,permissionScope,parse} from './db';
 import {z} from 'zod';
-async function allowed(c:Context,p:string){try{await permissionScope(c,p);return true}catch(e){if(e instanceof ForbiddenException)return false;throw e;}}
+async function allowed(c:Context,p:string,all=false){try{const s=await permissionScope(c,p);return !all||s==='all'}catch(e){if(e instanceof ForbiddenException)return false;throw e;}}
 export async function inbox(c:Context){
  const rows:any[]=[];
  if(await allowed(c,'tasks:read'))rows.push(...(await c.db.query("SELECT 'task:'||id::text||':'||extract(epoch from due_at)::text key,'tasks' resource,id,title,due_at due,CASE WHEN due_at<now() THEN 'overdue' ELSE 'upcoming' END urgency FROM mindcrm.tasks WHERE tenant_id=$1 AND assignee_id=$2 AND completed_at IS NULL AND due_at<=now()+interval '1 day' ORDER BY due_at LIMIT 50",[c.tenant,c.actor])).rows);
  if(await allowed(c,'leads:read'))rows.push(...(await c.db.query("SELECT 'lead:'||id::text||':'||extract(epoch from next_follow_up_at)::text key,'leads' resource,id,title,next_follow_up_at due,CASE WHEN next_follow_up_at<now() THEN 'overdue' ELSE 'upcoming' END urgency FROM mindcrm.leads WHERE tenant_id=$1 AND owner_id=$2 AND status NOT IN ('converted','junk') AND next_follow_up_at<=now()+interval '1 day' ORDER BY next_follow_up_at LIMIT 50",[c.tenant,c.actor])).rows);
+ if(await allowed(c,'approvals:read',true)&&await allowed(c,'approvals:decide',true))rows.push(...(await c.db.query(`SELECT 'approval:'||a.id::text||':'||step.position::text key,'approvals' resource,a.id,'Approval request '||left(a.id::text,8) title,a.created_at+interval '24 hours' due,CASE WHEN a.created_at+interval '24 hours'<now() THEN 'overdue' ELSE 'pending' END urgency FROM mindcrm.approval_requests a CROSS JOIN LATERAL (
+ SELECT (s->>'position')::int position,(s->>'role_id')::uuid role_id FROM jsonb_array_elements(a.rule_snapshot->'steps') s WHERE (SELECT count(*) FROM mindcrm.approval_decisions d WHERE d.tenant_id=a.tenant_id AND d.request_id=a.id AND d.step_position=(s->>'position')::int AND d.decision='approve')<(s->>'required_count')::int ORDER BY (s->>'position')::int LIMIT 1
+ )step WHERE a.tenant_id=$1 AND a.state='pending' AND a.requester_id<>$2 AND step.role_id=$3 AND NOT EXISTS(SELECT 1 FROM mindcrm.approval_decisions d WHERE d.tenant_id=a.tenant_id AND d.request_id=a.id AND d.step_position=step.position AND d.actor_id=$2) ORDER BY a.created_at LIMIT 50`,[c.tenant,c.actor,c.roleId])).rows);
  rows.sort((a,b)=>new Date(a.due).getTime()-new Date(b.due).getTime());
+ rows.splice(100);
  const read=await c.db.query('SELECT notification_key FROM mindcrm.notification_reads WHERE tenant_id=$1 AND member_id=$2 AND notification_key=ANY($3::text[])',[c.tenant,c.actor,rows.map(x=>x.key)]);
  const keys=new Set(read.rows.map(x=>x.notification_key));
  return {items:rows.map(x=>({...x,read:keys.has(x.key)})),unread:rows.filter(x=>!keys.has(x.key)).length,limit:100};

@@ -51,6 +51,9 @@ class Api{
  @Get('documents/:id') detail(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>cmd.readDocument(c,parse(uuid,id)));}
  @Post('documents/:id/submit') submit(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.submit(c,parse(uuid,id),b));}
  @Post('documents/:id/advance') advance(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.advance(c,parse(uuid,id),b));}
+ @Get('approvals/:id') approvalDetail(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>cmd.approvalDetail(c,parse(uuid,id)));}
+ @Post('approvals/:id/withdraw') withdraw(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.withdrawApproval(c,parse(uuid,id),b));}
+ @Post('leads/:id/follow-up') followup(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.scheduleLeadFollowup(c,parse(uuid,id),b));}
  @Post('approvals/:id/decide') approve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.decide(c,parse(uuid,id),b));}
  @Post('quotations/:id/invoice') invoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.issueInvoice(c,parse(uuid,id),b));}
  @Post('quotations/:id/revise') revise(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>cmd.reviseQuote(c,parse(uuid,id),b));}

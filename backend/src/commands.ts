@@ -114,3 +114,34 @@ export async function refundablePayments(c:Context,id:string){
  return (await c.db.query(`SELECT p.id,p.number,p.method,(a.amount-coalesce((SELECT sum(amount) FROM mindcrm.customer_refunds f WHERE f.tenant_id=a.tenant_id AND f.payment_id=a.payment_id AND f.invoice_id=a.invoice_id),0))::text refundable
  FROM mindcrm.payment_allocations a JOIN mindcrm.payments p ON(p.tenant_id,p.id)=(a.tenant_id,a.payment_id) WHERE a.tenant_id=$1 AND a.invoice_id=$2 AND p.state='posted' ORDER BY p.received_at,p.id`,[c.tenant,id])).rows.filter(x=>Number(x.refundable)>0);
 }
+
+export async function approvalDetail(c:Context,id:string){
+ await allow(c,'approvals:read');
+ const a=(await c.db.query('SELECT * FROM mindcrm.approval_requests WHERE tenant_id=$1 AND id=$2',[c.tenant,id])).rows[0];if(!a)throw new NotFoundException();
+ const decisions=(await c.db.query('SELECT d.step_position,d.actor_id,m.display_name reviewer,d.decision,d.comment,d.created_at FROM mindcrm.approval_decisions d JOIN mindcrm.members m ON(m.tenant_id,m.id)=(d.tenant_id,d.actor_id) WHERE d.tenant_id=$1 AND d.request_id=$2 ORDER BY d.created_at,d.id',[c.tenant,id])).rows;
+ const steps=a.rule_snapshot.steps as {position:number;role_id:string;required_count:number}[];
+ const progress=steps.map(s=>({...s,approved:decisions.filter(x=>x.step_position===s.position&&x.decision==='approve').length}));
+ return {...a,progress,decisions,current_step:a.state==='pending'?progress.find(s=>s.approved<s.required_count)||null:null};
+}
+export async function withdrawApproval(c:Context,id:string,body:unknown){
+ const v=parse(z.object({reason:z.string().trim().min(3).max(1000)}).strict(),body);
+ // Match the lock order of decide(): request first, then document.
+ const a=(await c.db.query('SELECT * FROM mindcrm.approval_requests WHERE tenant_id=$1 AND id=$2 FOR UPDATE',[c.tenant,id])).rows[0];
+ if(!a||a.state!=='pending')throw new ConflictException('Approval no longer pending');
+ if(a.requester_id!==c.actor&&c.role!=='Admin')throw new ForbiddenException('Only requester or administrator may withdraw');
+ const d=await doc(c,a.document_id);await allow(c,docResource[d.kind]+':write');
+ if(d.status!=='submitted'||d.version!==a.document_version)throw new ConflictException('Approval revision changed');
+ await c.db.query("UPDATE mindcrm.approval_requests SET state='cancelled' WHERE tenant_id=$1 AND id=$2",[c.tenant,id]);
+ await c.db.query("UPDATE mindcrm.documents SET status='draft',version=version+1 WHERE tenant_id=$1 AND id=$2",[c.tenant,d.id]);
+ await audit(c,'approval.withdraw',d.kind,d.id,{approval:id,reason:v.reason});
+ return {id,state:'cancelled',document_id:d.id};
+}
+export async function scheduleLeadFollowup(c:Context,id:string,body:unknown){
+ const scope=await permissionScope(c,'leads:write');const v=parse(z.object({version,due_at:z.string().datetime({offset:true}).nullable()}).strict(),body);
+ const lead=(await c.db.query('SELECT * FROM mindcrm.leads WHERE tenant_id=$1 AND id=$2 FOR UPDATE',[c.tenant,id])).rows[0];if(!lead)throw new NotFoundException();
+ await assertOwner(c,scope,lead.owner_id);
+ if(lead.version!==v.version||['converted','junk'].includes(lead.status))throw new ConflictException('Lead changed or closed');
+ if(v.due_at&&!lead.owner_id)throw new BadRequestException('Assign the lead before scheduling a personal follow-up');
+ const r=(await c.db.query('UPDATE mindcrm.leads SET next_follow_up_at=$3,version=version+1 WHERE tenant_id=$1 AND id=$2 RETURNING *',[c.tenant,id,v.due_at])).rows[0];
+ await audit(c,'lead.followup','lead',id,{due_at:v.due_at});return r;
+}
