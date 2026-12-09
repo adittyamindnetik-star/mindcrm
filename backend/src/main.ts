@@ -13,6 +13,8 @@ import * as admin from './admin';
 import * as recurring from './recurring';
 import * as optional from './optional-services';
 import * as payables from './payables';
+import * as attachments from './attachments';
+import * as operations from './operations';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
@@ -73,6 +75,11 @@ class Api{
  @Post('supplier-bills') supplierBill(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>payables.createBill(c,b));}
  @Post('supplier-bills/:id/pay') supplierPayment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>payables.payBill(c,parse(uuid,id),b));}
  @Post('supplier-payments/:id/reverse') supplierReverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>payables.reverse(c,parse(uuid,id),b));}
+ @Get('documents/:id/attachments') attachments(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>attachments.list(c,parse(uuid,id)));}
+ @Post('documents/:id/attachments') uploadAttachment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>attachments.upload(c,parse(uuid,id),b));}
+ @Get('documents/:id/attachments/:attachment') downloadAttachment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Param('attachment') file:string){return transaction(a,t,c=>attachments.download(c,parse(uuid,id),parse(uuid,file)));}
+ @Post('leads/auto-assign') autoAssign(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>operations.autoAssign(c,b));}
+ @Get('reminders') reminders(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>operations.reminders(c));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');return (await c.db.query(`SELECT (SELECT count(*) FROM mindcrm.leads WHERE tenant_id=$1 AND status NOT IN ('converted','junk')) leads,(SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL) pipeline,(SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=$1) outstanding,(SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=$1 AND state='pending') approvals`,[c.tenant])).rows[0];});}
 }
 @Module({controllers:[Api]})class AppModule{}
