@@ -11,6 +11,7 @@ import * as fulfillment from './fulfillment';
 import * as iq from './intelligence';
 import * as admin from './admin';
 import * as recurring from './recurring';
+import * as optional from './optional-services';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
@@ -62,6 +63,12 @@ class Api{
  @Post('admin/rules/:id/disable') disable(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>admin.disableRule(c,parse(uuid,id)));}
  @Get('integrations') integrations(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>admin.integrations(c));}
  @Post('integrations') integrationDraft(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>admin.integrationDraft(c,b));}
+ @Get('features') features(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>optional.features(c));}
+ @Post('features') enable(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>optional.setFeatures(c,b));}
+ @Post('mind-iq/summary') summary(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>optional.summary(c,b));}
+ @Post('integrations/:id/review') reviewDraft(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>optional.reviewDraft(c,parse(uuid,id),b));}
+ @Get('integrations/:id/export') exportDraft(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>optional.exportDraft(c,parse(uuid,id)));}
+ @Post('integrations/:id/dispatch') dispatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>optional.dispatch(c,parse(uuid,id),b));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');return (await c.db.query(`SELECT (SELECT count(*) FROM mindcrm.leads WHERE tenant_id=$1 AND status NOT IN ('converted','junk')) leads,(SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL) pipeline,(SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=$1) outstanding,(SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=$1 AND state='pending') approvals`,[c.tenant])).rows[0];});}
 }
 @Module({controllers:[Api]})class AppModule{}
