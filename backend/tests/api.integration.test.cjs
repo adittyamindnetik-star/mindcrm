@@ -68,5 +68,18 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const contract=await post('quotations/'+sq.id+'/recurring',{version:sq.version,start_date:new Date().toISOString().slice(0,10),interval_months:1,payment_days:30});
   await post('recurring/'+contract.id+'/generate',{version:contract.version});await post('recurring/'+contract.id+'/generate',{version:contract.version},{expect:409});
   const analytics=await request('analytics');assert.ok(Array.isArray(analytics.pipeline));
+  const search=await request('search?q=Test%20customer',{actor:'viewer'});assert.ok(search.some(x=>x.id===customer.id));assert.ok(search.every(x=>x.resource==='organizations'));
+  const preview=await post('records/organizations/import',{dry_run:true,rows:[{legal_name:'Imported customer'},{legal_name:'Test customer'}]});assert.equal(preview.valid,1);assert.equal(preview.errors.length,1);
+  const imported=await post('records/organizations/import',{dry_run:false,rows:[{legal_name:'Imported customer'}]});assert.equal(imported.imported,1);
+  const ft=await request('features');assert.equal(ft.ai_enabled,false);await post('mind-iq/summary',{kind:'management_summary',confirm_external_processing:true},{expect:503});
+  const draft=await post('integrations',{provider:'email',action:'draft',subject:'Test message',message:'Synthetic data only'});
+  await post('integrations/'+draft.id+'/review',{decision:'approve'},{expect:403});
+  await post('integrations/'+draft.id+'/review',{decision:'approve'},{actor:'b'});
+  assert.equal((await request('integrations/'+draft.id+'/export')).payload.subject,'Test message');
+  await post('integrations/'+draft.id+'/dispatch',{confirm_external_delivery:true},{expect:503});
+  const rawPay=async()=>fetch(base+'payments',{method:'POST',headers:{Authorization:'Bearer a','X-Workspace':tenant,'Content-Type':'application/json','Idempotency-Key':randomUUID()},body:JSON.stringify({invoice_id:inv2.id,amount:'150',method:'bank'})});
+  const concurrent=await Promise.all([rawPay(),rawPay()]);assert.equal(concurrent.filter(x=>x.ok).length,1);assert.equal(concurrent.filter(x=>x.status===409).length,1);
+  const b2=(await request('records/balances')).find(x=>x.id===inv2.id);assert.equal(Number(b2.outstanding),50);
+
  }finally{if(child){child.kill();await Promise.race([new Promise(r=>child.once('exit',r)),sleep(1500)]);}await admin.end();await new Promise(r=>mock.close(r));}
 });
