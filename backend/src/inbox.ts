@@ -1,5 +1,5 @@
 import {ForbiddenException,NotFoundException} from '@nestjs/common';
-import {Context,permissionScope,parse} from './db';
+import {Context,permissionScope,parse,ownerPredicate} from './db';
 import {z} from 'zod';
 async function allowed(c:Context,p:string,all=false){try{const s=await permissionScope(c,p);return !all||s==='all'}catch(e){if(e instanceof ForbiddenException)return false;throw e;}}
 export async function inbox(c:Context){
@@ -9,6 +9,10 @@ export async function inbox(c:Context){
  if(await allowed(c,'approvals:read',true)&&await allowed(c,'approvals:decide',true))rows.push(...(await c.db.query(`SELECT 'approval:'||a.id::text||':'||step.position::text key,'approvals' resource,a.id,'Approval request '||left(a.id::text,8) title,a.created_at+interval '24 hours' due,CASE WHEN a.created_at+interval '24 hours'<now() THEN 'overdue' ELSE 'pending' END urgency FROM mindcrm.approval_requests a CROSS JOIN LATERAL (
  SELECT (s->>'position')::int position,(s->>'role_id')::uuid role_id FROM jsonb_array_elements(a.rule_snapshot->'steps') s WHERE (SELECT count(*) FROM mindcrm.approval_decisions d WHERE d.tenant_id=a.tenant_id AND d.request_id=a.id AND d.step_position=(s->>'position')::int AND d.decision='approve')<(s->>'required_count')::int ORDER BY (s->>'position')::int LIMIT 1
  )step WHERE a.tenant_id=$1 AND a.state='pending' AND a.requester_id<>$2 AND step.role_id=$3 AND NOT EXISTS(SELECT 1 FROM mindcrm.approval_decisions d WHERE d.tenant_id=a.tenant_id AND d.request_id=a.id AND d.step_position=step.position AND d.actor_id=$2) ORDER BY a.created_at LIMIT 50`,[c.tenant,c.actor,c.roleId])).rows);
+ for(const resource of ['leads','tasks']){let scope;try{scope=await permissionScope(c,resource+':read')}catch(e){if(e instanceof ForbiddenException)continue;throw e;}
+ const field=resource==='leads'?'s.owner_id':'s.assignee_id';const params:unknown[]=[c.tenant,c.actor,resource];let pred='TRUE';if(scope!=='all'){params.push(c.actor);pred=ownerPredicate(scope,field,4);}
+ const due=resource==='leads'?'s.next_follow_up_at':'s.due_at',active=resource==='leads'?"s.status NOT IN ('converted','junk')":"s.completed_at IS NULL";
+ rows.push(...(await c.db.query("SELECT 'workflow:'||e.id::text key,e.source_kind resource,e.source_id id,'Escalation: '||s.title title,e.source_due due,'overdue' urgency FROM mindcrm.workflow_events e JOIN mindcrm."+resource+" s ON(s.tenant_id,s.id)=(e.tenant_id,e.source_id) JOIN mindcrm.workflow_rules r ON(r.tenant_id,r.id)=(e.tenant_id,e.rule_id) WHERE e.tenant_id=$1 AND e.recipient_id=$2 AND e.source_kind=$3 AND r.active AND "+due+"=e.source_due AND "+active+" AND ("+pred+") ORDER BY e.created_at DESC LIMIT 50",params)).rows);}
  rows.sort((a,b)=>new Date(a.due).getTime()-new Date(b.due).getTime());
  rows.splice(100);
  const read=await c.db.query('SELECT notification_key FROM mindcrm.notification_reads WHERE tenant_id=$1 AND member_id=$2 AND notification_key=ANY($3::text[])',[c.tenant,c.actor,rows.map(x=>x.key)]);

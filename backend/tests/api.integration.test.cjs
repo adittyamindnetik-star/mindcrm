@@ -182,6 +182,12 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const rev=await post('ledger/journals/'+journal.id+'/reverse',{entry_date:day,reference:'TEST-J2',description:'Reverse test entry'});
   await post('ledger/journals/'+rev.id+'/post',{},{actor:'b'});const afterReverse=await request('ledger/balance?to='+day);assert.equal(Number(afterReverse.rows.find(x=>x.code==='1000').credit),100);
   await request('ledger',{actor:'viewer',expect:403});
+  const lateTask=await post('records/tasks',{title:'Escalation fixture',party_id:customer.id,assignee_id:members.a,due_at:new Date(Date.now()-7200000).toISOString()});
+  const rule=await post('workflow',{name:'Overdue task alert',trigger_kind:'overdue_task',delay_hours:1,action_kind:'notify_owner'});
+  assert.equal(rule.active,false);assert.equal((await post('workflow/run',{})).created,0);
+  await post('workflow/'+rule.id+'/toggle',{version:rule.version,active:true});assert.ok((await post('workflow/run',{})).created>=1);
+  assert.equal((await post('workflow/run',{})).created,0);assert.ok((await request('inbox')).items.some(x=>x.id===lateTask.id&&x.key.startsWith('workflow:')));
+  assert.ok(!(await request('inbox',{actor:'b'})).items.some(x=>x.id===lateTask.id));await post('workflow/run',{},{actor:'viewer',expect:403});
   const controls=await request('reconciliation');assert.equal(controls.exceptions.length,0);assert.ok(controls.receivables.length);await request('reconciliation',{actor:'viewer',expect:403});
   const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
   const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);

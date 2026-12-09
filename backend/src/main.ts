@@ -24,6 +24,7 @@ import * as studio from './studio';
 import * as inbox from './inbox';
 import * as builder from './report-builder';
 import * as ledger from './ledger';
+import * as workflow from './workflow';
 import {reconcile} from './reconciliation';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -134,6 +135,10 @@ class Api{
  @Post('ledger/journals/:id/reverse') ledgerReverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>ledger.reverse(c,parse(uuid,id),b));}
  @Get('ledger/balance') ledgerBalance(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('to') to:string){return transaction(a,t,c=>ledger.balance(c,to));}
  @Post('ledger/close') ledgerClose(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>ledger.close(c,b));}
+ @Get('workflow') workflowRules(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>workflow.listRules(c));}
+ @Post('workflow') workflowCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>workflow.create(c,b));}
+ @Post('workflow/:id/toggle') workflowToggle(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>workflow.toggle(c,parse(uuid,id),b));}
+ @Post('workflow/run') workflowRun(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>workflow.run(c));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,
