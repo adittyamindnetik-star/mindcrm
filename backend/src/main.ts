@@ -17,6 +17,7 @@ import * as attachments from './attachments';
 import * as operations from './operations';
 import * as reports from './reports';
 import * as automation from './automation';
+import * as lots from './lots';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
 class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003','55P03'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
@@ -54,6 +55,7 @@ class Api{
  @Post('recurring/:id/cancel') cancelRecurring(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.cancel(c,parse(uuid,id),b));}
  @Post('invoices/:id/reserve') reserve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.reserve(c,parse(uuid,id),b));}
  @Post('reservations/:id/release') release(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.release(c,parse(uuid,id),b));}
+ @Post('lots') createLot(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>lots.createLot(c,b));}
  @Post('stock/adjust') adjust(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.adjustStock(c,b));}
  @Post('stock/transfer') transfer(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.transfer(c,b));}
  @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}

@@ -6,13 +6,13 @@ export const decimal=z.string().regex(/^\d{1,12}(\.\d{1,4})?$/);
 const money=decimal.refine(x=>/^\d+(\.\d{1,2})?$/.test(x),'Maximum 2 decimal places');
 const active=z.boolean().optional();
 type Spec={table:string;where?:string;create?:z.ZodObject<any>;fixed?:Record<string,unknown>;write?:string};
-const catalog={sku:text,name:text,description:note.optional(),unit:text.optional(),sale_price:money.optional(),purchase_price:money.optional(),track_stock:z.boolean().optional(),reorder_level:decimal.optional(),active};
+const catalog={sku:text,name:text,description:note.optional(),unit:text.optional(),sale_price:money.optional(),purchase_price:money.optional(),track_stock:z.boolean().optional(),tracking_mode:z.enum(['none','lot','serial']).optional(),reorder_level:decimal.optional(),active};
 const party={legal_name:text,email:z.string().email().max(254).optional(),phone:text.optional(),website:z.string().url().max(500).optional(),tax_id:text.optional(),active};
 const contact={party_id:uuid,full_name:text,designation:text.optional(),active};
 const docs=(kind:string):Spec=>({table:'documents',where:"kind='"+kind+"'"});
 export const resources:Record<string,Spec>={
  employees:{table:'members'},products:{table:'catalog_items',where:"kind='product' AND sellable",create:z.object(catalog).strict(),fixed:{kind:'product',sellable:true,purchasable:true}},
- services:{table:'catalog_items',where:"kind='service' AND sellable",create:z.object({...catalog,track_stock:z.literal(false).optional()}).strict(),fixed:{kind:'service',sellable:true,track_stock:false}},
+ services:{table:'catalog_items',where:"kind='service' AND sellable",create:z.object({...catalog,track_stock:z.literal(false).optional(),tracking_mode:z.literal('none').optional()}).strict(),fixed:{kind:'service',sellable:true,track_stock:false}},
  sbu:{table:'business_units',create:z.object({name:text,description:note.optional()}).strict()},
  organizations:{table:'parties',where:'is_customer',create:z.object(party).strict(),fixed:{is_customer:true}},
  contacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_customer)",create:z.object(contact).strict()},
@@ -26,7 +26,7 @@ export const resources:Record<string,Spec>={
  suppliers:{table:'parties',where:'is_supplier',create:z.object(party).strict(),fixed:{is_supplier:true}},
  supplierContacts:{table:'contacts',where:"EXISTS (SELECT 1 FROM mindcrm.parties p WHERE p.tenant_id=contacts.tenant_id AND p.id=contacts.party_id AND p.is_supplier)",create:z.object(contact).strict()},
  purchaseOrders:docs('purchase_order'),goodsReceipts:docs('goods_receipt'),supplierBills:{table:'supplier_bills'},supplierPayments:{table:'supplier_payments'},supplierBalances:{table:'supplier_balances'},internalRequisitions:docs('internal_requisition'),externalRequisitions:docs('external_requisition'),
- pipelines:{table:'pipelines'},stages:{table:'pipeline_stages'},recurring:{table:'recurring_contracts'},reservations:{table:'stock_reservations'},warehouses:{table:'warehouses',create:z.object({code:text,name:text,branch_id:optId}).strict()},departments:{table:'departments',create:z.object({name:text}).strict()},branches:{table:'branches',create:z.object({name:text,address:note.optional()}).strict()},channels:{table:'contact_channels',create:z.object({contact_id:uuid,kind:z.enum(['email','phone','mobile']),label:text.optional(),value:text,is_primary:z.boolean().optional()}).strict()},balances:{table:'invoice_balances'},stock:{table:'stock_on_hand'},valuation:{table:'inventory_valuation'},stockMovements:{table:'stock_movements'},approvals:{table:'approval_requests'},targets:{table:'sales_targets'},tasks:{table:'tasks',create:z.object({title:text,lead_id:optId,deal_id:optId,party_id:optId,assignee_id:uuid,due_at:z.string().datetime({offset:true})}).strict()}
+ pipelines:{table:'pipelines'},stages:{table:'pipeline_stages'},recurring:{table:'recurring_contracts'},reservations:{table:'stock_reservations'},warehouses:{table:'warehouses',create:z.object({code:text,name:text,branch_id:optId}).strict()},departments:{table:'departments',create:z.object({name:text}).strict()},branches:{table:'branches',create:z.object({name:text,address:note.optional()}).strict()},channels:{table:'contact_channels',create:z.object({contact_id:uuid,kind:z.enum(['email','phone','mobile']),label:text.optional(),value:text,is_primary:z.boolean().optional()}).strict()},balances:{table:'invoice_balances'},stock:{table:'stock_on_hand'},valuation:{table:'inventory_valuation'},stockMovements:{table:'stock_movements'},lots:{table:'stock_lots'},lotBalances:{table:'lot_balances'},approvals:{table:'approval_requests'},targets:{table:'sales_targets'},tasks:{table:'tasks',create:z.object({title:text,lead_id:optId,deal_id:optId,party_id:optId,assignee_id:uuid,due_at:z.string().datetime({offset:true})}).strict()}
 };
 function spec(key:string){const s=Object.hasOwn(resources,key)?resources[key]:undefined;if(!s)throw new NotFoundException('Unknown resource');return s;}
 
@@ -43,7 +43,7 @@ async function scopedLinks(c:Context,key:string,scope:Scope,data:Record<string,u
 export async function list(c:Context,key:string,limit:unknown,offset:unknown){
  const s=spec(key);const scope=await scopeFor(c,key,'read');
  const l=parse(z.coerce.number().int().min(1).max(100),limit??50),o=parse(z.coerce.number().int().min(0).max(100000),offset??0);
- const order=['stock_on_hand','inventory_valuation'].includes(s.table)?'warehouse_id,catalog_item_id':['invoice_balances','supplier_balances'].includes(s.table)?'id':'created_at DESC,id';
+ const order=s.table==='lot_balances'?'warehouse_id,lot_id':['stock_on_hand','inventory_valuation'].includes(s.table)?'warehouse_id,catalog_item_id':['invoice_balances','supplier_balances'].includes(s.table)?'id':'created_at DESC,id';
  const params:unknown[]=[c.tenant,l,o];const where=predicate(c,key,scope,params);
  const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+') ORDER BY '+order+' LIMIT $2 OFFSET $3',params);
  return r.rows;
@@ -72,6 +72,7 @@ export async function update(c:Context,key:string,id:string,body:unknown){
  if(old.version!==envelope.version)throw new ConflictException('Record has changed; reload');
  await scopedLinks(c,key,scope,{...old,...changes});
  if(key==='leads'&&old.status==='converted')throw new ConflictException('Converted lead is locked');
+ if('tracking_mode' in changes&&changes.tracking_mode!==old.tracking_mode)throw new ConflictException('Tracking mode is set at product creation');
  if('track_stock' in changes&&changes.track_stock!==old.track_stock)throw new ConflictException('Stock tracking cannot change through generic edit');
  if('sku' in changes&&changes.sku!==old.sku)throw new ConflictException('SKU is immutable');
  if('party_id' in changes&&['contacts','supplierContacts'].includes(key)&&changes.party_id!==old.party_id)throw new ConflictException('Contact party is immutable');
@@ -94,7 +95,7 @@ export async function globalSearch(c:Context,input:unknown){
  }
  return hits.slice(0,50);
 }
-export async function one(c:Context,key:string,id:string){const s=spec(key);const scope=await scopeFor(c,key,'read');if(['stock_on_hand','inventory_valuation','invoice_balances','supplier_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const params:unknown[]=[c.tenant,id];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+')',params);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
+export async function one(c:Context,key:string,id:string){const s=spec(key);const scope=await scopeFor(c,key,'read');if(['stock_on_hand','inventory_valuation','lot_balances','invoice_balances','supplier_balances'].includes(s.table))throw new BadRequestException('Use list for derived records');const params:unknown[]=[c.tenant,id];const where=predicate(c,key,scope,params);const r=await c.db.query('SELECT * FROM mindcrm.'+s.table+' WHERE tenant_id=$1 AND id=$2'+(s.where?' AND ('+s.where+')':'')+' AND ('+where+')',params);if(!r.rowCount)throw new NotFoundException();return r.rows[0];}
 const importable=new Set(['organizations','suppliers','products','purchaseProducts','services','sources','sbu']);
 export async function importRecords(c:Context,key:string,body:unknown){
  const s=spec(key);await allow(c,key+':write');if(!importable.has(key)||!s.create)throw new BadRequestException('Import is not supported for this module');
