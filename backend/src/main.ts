@@ -26,6 +26,7 @@ import * as builder from './report-builder';
 import * as ledger from './ledger';
 import * as workflow from './workflow';
 import * as bank from './bank-matching';
+import * as templates from './templates';
 import {recommendations} from './recommendations';
 import {reconcile} from './reconciliation';
 import {attachmentMode} from './scanner';
@@ -149,6 +150,9 @@ class Api{
  @Post('bank/:id/match') bankMatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>bank.match(c,parse(uuid,id),b));}
  @Post('bank/:id/unmatch') bankUnmatch(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>bank.unmatch(c,parse(uuid,id),b));}
  @Get('recommendations') recommendations(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>recommendations(c));}
+ @Get('templates') templateList(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>templates.list(c));}
+ @Post('templates/:kind') templateSave(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('kind') k:string,@Body() b:unknown){return transaction(a,t,c=>templates.save(c,k,b));}
+ @Get('documents/:id/print') documentPrint(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>templates.printable(c,parse(uuid,id)));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,

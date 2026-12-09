@@ -209,6 +209,10 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   assert.equal((await post('workflow/run',{})).created,0);assert.ok((await request('inbox')).items.some(x=>x.id===lateTask.id&&x.key.startsWith('workflow:')));
   assert.ok(!(await request('inbox',{actor:'b'})).items.some(x=>x.id===lateTask.id));await post('workflow/run',{},{actor:'viewer',expect:403});
   const rec=await request('recommendations');assert.ok(Array.isArray(rec.forecast));assert.ok(Array.isArray(rec.shortages));assert.match(rec.method,/Rules-based/);await request('recommendations',{actor:'viewer',expect:403});
+  const templates=await request('templates');const invoiceTemplate=templates.find(x=>x.kind==='invoice');await post('templates/invoice',{version:invoiceTemplate.version,heading:'Tax invoice',footer:'Synthetic test footer',show_address:false,show_tax_id:false});
+  const printable=await request('documents/'+inv.id+'/print');assert.equal(printable.template.heading,'Tax invoice');assert.equal(Number(printable.document.total),Number(inv.total));
+  await post('templates/invoice',{version:invoiceTemplate.version,heading:'Stale',footer:'',show_address:true,show_tax_id:true},{expect:409});
+  await request('templates',{actor:'viewer',expect:403});await request('documents/'+inv.id+'/print',{actor:'viewer',expect:403});
   const controls=await request('reconciliation');assert.equal(controls.exceptions.length,0);assert.ok(controls.receivables.length);await request('reconciliation',{actor:'viewer',expect:403});
   const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
   const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);
