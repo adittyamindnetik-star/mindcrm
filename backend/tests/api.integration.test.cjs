@@ -208,6 +208,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('workflow/'+rule.id+'/toggle',{version:rule.version,active:true});assert.ok((await post('workflow/run',{})).created>=1);
   assert.equal((await post('workflow/run',{})).created,0);assert.ok((await request('inbox')).items.some(x=>x.id===lateTask.id&&x.key.startsWith('workflow:')));
   assert.ok(!(await request('inbox',{actor:'b'})).items.some(x=>x.id===lateTask.id));await post('workflow/run',{},{actor:'viewer',expect:403});
+  const rec=await request('recommendations');assert.ok(Array.isArray(rec.forecast));assert.ok(Array.isArray(rec.shortages));assert.match(rec.method,/Rules-based/);await request('recommendations',{actor:'viewer',expect:403});
   const controls=await request('reconciliation');assert.equal(controls.exceptions.length,0);assert.ok(controls.receivables.length);await request('reconciliation',{actor:'viewer',expect:403});
   const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
   const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);
