@@ -112,6 +112,19 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   await post('stock/adjust',{warehouse_id:w2.id,item_id:serialItem.id,delta:'1',unit_cost:'25',lot_id:lot.id,reason:'Duplicate serial test',reference:randomUUID()},{expect:409});
   await post('stock/transfer',{item_id:serialItem.id,from:w1.id,to:w2.id,quantity:'1',lot_id:lot.id,reference:randomUUID()});
   assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot.id&&x.warehouse_id===w2.id).on_hand),1);
+  const lot2=await post('lots',{catalog_item_id:serialItem.id,code:'SERIAL-002'});
+  await post('stock/adjust',{warehouse_id:w2.id,item_id:serialItem.id,delta:'1',unit_cost:'25',lot_id:lot2.id,reason:'Second serialized stock',reference:randomUUID()});
+  const serialQuote=await acceptedQuote(await post('documents',{kind:'quotation',title:'Serial reservation',party_id:customer.id,lines:[{description:serialItem.name,catalog_item_id:serialItem.id,quantity:'1',unit_price:'50'}]}));
+  const serialInvoice=await post('quotations/'+serialQuote.id+'/invoice',{version:serialQuote.version});
+  const serialSelection={version:serialInvoice.version,warehouse_id:w2.id,line_ids:[serialInvoice.lines[0].id]};
+  await post('invoices/'+serialInvoice.id+'/reserve',serialSelection,{expect:400});
+  await post('invoices/'+serialInvoice.id+'/reserve',{...serialSelection,lots:{[serialItem.id]:lot.id}});
+  await post('stock/transfer',{item_id:serialItem.id,from:w2.id,to:w1.id,quantity:'1',lot_id:lot.id,reference:randomUUID()},{expect:409});
+  await post('invoices/'+serialInvoice.id+'/deliver',{...serialSelection,lots:{[serialItem.id]:lot2.id}},{expect:409});
+  await post('invoices/'+serialInvoice.id+'/deliver',{...serialSelection,lots:{[serialItem.id]:lot.id}});
+  assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot.id&&x.warehouse_id===w2.id).on_hand),0);
+  assert.equal(Number((await request('records/lotBalances')).find(x=>x.lot_id===lot2.id&&x.warehouse_id===w2.id).on_hand),1);
+
   const service=await post('records/services',{sku:'S-'+randomUUID(),name:'Subscription service',sale_price:'50'});
   const sq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Recurring',party_id:customer.id,lines:[{description:service.name,catalog_item_id:service.id,quantity:'1',unit_price:'50'}]}));
   const contract=await post('quotations/'+sq.id+'/recurring',{version:sq.version,start_date:new Date().toISOString().slice(0,10),interval_months:1,payment_days:30});

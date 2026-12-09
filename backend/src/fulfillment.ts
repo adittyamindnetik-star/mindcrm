@@ -28,7 +28,7 @@ export async function receivePO(c:Context,id:string,body:unknown){
 export async function deliverInvoice(c:Context,id:string,body:unknown){
  await allow(c,'challans:write');await allow(c,'invoices:read');await allow(c,'stock:write');const v=parse(selection,body);const d=await lock(c,id);
  if(d.kind!=='invoice'||d.status!=='issued'||d.version!==v.version)throw new ConflictException('Issued current invoice required');
- const s=await remaining(c,id,'challan',v);const result=await clone(c,d,'challan','CH','fulfilled',d.party_id,v.warehouse_id,s.chosen);await consumeReservations(c,id,s.chosen,v.warehouse_id);const items=await move(c,result.id,result.id,v.warehouse_id,-1,v.lots);await c.db.query('UPDATE mindcrm.documents SET version=version+1 WHERE tenant_id=$1 AND id=$2',[c.tenant,id]);await audit(c,'invoice.deliver','challan',result.id,{source:id,stock_items:items});return result;
+ const s=await remaining(c,id,'challan',v);const result=await clone(c,d,'challan','CH','fulfilled',d.party_id,v.warehouse_id,s.chosen);await consumeReservations(c,id,s.chosen,v.warehouse_id,v.lots);const items=await move(c,result.id,result.id,v.warehouse_id,-1,v.lots);await c.db.query('UPDATE mindcrm.documents SET version=version+1 WHERE tenant_id=$1 AND id=$2',[c.tenant,id]);await audit(c,'invoice.deliver','challan',result.id,{source:id,stock_items:items});return result;
 }
 export async function transfer(c:Context,body:unknown){
  await allow(c,'stock:write');const v=parse(z.object({item_id:uuid,from:uuid,to:uuid,quantity:z.string().regex(/^\d{1,12}(\.\d{1,4})?$/),reference:uuid,lot_id:uuid.optional()}).strict(),body);
@@ -42,9 +42,10 @@ export async function transfer(c:Context,body:unknown){
  await audit(c,'stock.transfer','catalog_item',v.item_id,v);return {reference:v.reference};
 }
 
-async function consumeReservations(c:Context,invoice:string,lines:Chosen[],warehouse:string){
+async function consumeReservations(c:Context,invoice:string,lines:Chosen[],warehouse:string,lots:Record<string,string>={}){
  const r=(await c.db.query("SELECT r.* FROM mindcrm.stock_reservations r JOIN mindcrm.document_lines l ON(l.tenant_id,l.id)=(r.tenant_id,r.document_line_id) WHERE r.tenant_id=$1 AND l.document_id=$2 AND l.id=ANY($3::uuid[]) AND r.state='active' ORDER BY r.catalog_item_id",[c.tenant,invoice,lines.map(x=>x.line_id)])).rows;
  if(r.some(x=>Number(x.quantity)!==Number(lines.find(l=>l.line_id===x.document_line_id)?.quantity)))throw new ConflictException('Release the full-line reservation before partial dispatch');
+ if(r.some(x=>x.lot_id&&x.lot_id!==lots[x.catalog_item_id]))throw new ConflictException('Dispatch must use the reserved lot or serial');
  if(r.some(x=>x.warehouse_id!==warehouse))throw new ConflictException('Release reservations in other warehouses before dispatch');
  // Locks for all selected tracked items, in the same sorted order as movement.
  const items=(await c.db.query('SELECT DISTINCT catalog_item_id id FROM mindcrm.document_lines WHERE tenant_id=$1 AND id=ANY($2::uuid[]) AND catalog_item_id IS NOT NULL ORDER BY id',[c.tenant,lines.map(x=>x.line_id)])).rows;
@@ -52,17 +53,21 @@ async function consumeReservations(c:Context,invoice:string,lines:Chosen[],wareh
  if(r.length)await c.db.query("UPDATE mindcrm.stock_reservations SET state='consumed' WHERE tenant_id=$1 AND id=ANY($2::uuid[]) AND state='active'",[c.tenant,r.map(x=>x.id)]);
 }
 export async function reserve(c:Context,id:string,body:unknown){
- await allow(c,'stock:write');await allow(c,'invoices:read');const v=parse(z.object({version,warehouse_id:uuid,line_ids:z.array(uuid).min(1).max(100)}).strict(),body);const d=await lock(c,id);if(d.kind!=='invoice'||d.status!=='issued'||d.version!==v.version)throw new ConflictException('Current invoice required');
+ await allow(c,'stock:write');await allow(c,'invoices:read');const v=parse(z.object({version,warehouse_id:uuid,line_ids:z.array(uuid).min(1).max(100),lots:z.record(uuid).optional()}).strict(),body);const d=await lock(c,id);if(d.kind!=='invoice'||d.status!=='issued'||d.version!==v.version)throw new ConflictException('Current invoice required');
  const s=await remaining(c,id,'challan',{line_ids:v.line_ids});
  if(!(await c.db.query('SELECT 1 FROM mindcrm.warehouses WHERE tenant_id=$1 AND id=$2',[c.tenant,v.warehouse_id])).rowCount)throw new BadRequestException('Warehouse not found');
- const lines=(await c.db.query('SELECT l.id,l.catalog_item_id,l.quantity FROM mindcrm.document_lines l JOIN mindcrm.catalog_items i ON(i.tenant_id,i.id)=(l.tenant_id,l.catalog_item_id) WHERE l.tenant_id=$1 AND l.id=ANY($2::uuid[]) AND i.track_stock ORDER BY l.catalog_item_id,l.id',[c.tenant,s.chosen.map(x=>x.line_id)])).rows;
+ const lines=(await c.db.query('SELECT l.id,l.catalog_item_id,l.quantity,i.tracking_mode FROM mindcrm.document_lines l JOIN mindcrm.catalog_items i ON(i.tenant_id,i.id)=(l.tenant_id,l.catalog_item_id) WHERE l.tenant_id=$1 AND l.id=ANY($2::uuid[]) AND i.track_stock ORDER BY l.catalog_item_id,l.id',[c.tenant,s.chosen.map(x=>x.line_id)])).rows;
  if(lines.length!==s.chosen.length)throw new BadRequestException('Select stock-tracked lines only');
  for(const item of [...new Set(lines.map(x=>x.catalog_item_id as string))])await c.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[c.tenant+':'+v.warehouse_id+':'+item]);
  for(const l of lines){
  const quantity=s.chosen.find(x=>x.line_id===l.id)!.quantity;
+ const lot=v.lots?.[l.catalog_item_id]??null;
+ if(l.tracking_mode!=='none'&&!lot||l.tracking_mode==='none'&&lot)throw new BadRequestException('Select a matching lot or serial for tracked items only');
+ if(l.tracking_mode==='serial'&&Number(quantity)!==1)throw new BadRequestException('Serial reservation must be one unit');
+ if(lot){const valid=(await c.db.query("SELECT coalesce((SELECT sum(quantity_delta) FROM mindcrm.stock_movements WHERE tenant_id=$1 AND warehouse_id=$2 AND lot_id=$3),0)-coalesce((SELECT sum(quantity) FROM mindcrm.stock_reservations WHERE tenant_id=$1 AND warehouse_id=$2 AND lot_id=$3 AND state='active'),0)>=$4::numeric AND EXISTS(SELECT 1 FROM mindcrm.stock_lots l JOIN mindcrm.tenants t ON t.id=l.tenant_id WHERE l.tenant_id=$1 AND l.id=$3 AND l.catalog_item_id=$5 AND (l.expiry_date IS NULL OR l.expiry_date>=timezone(t.timezone,now())::date)) ok",[c.tenant,v.warehouse_id,lot,quantity,l.catalog_item_id])).rows[0].ok;if(!valid)throw new ConflictException('Lot unavailable, expired or already reserved');}
  const ok=(await c.db.query("SELECT coalesce((SELECT sum(quantity_delta) FROM mindcrm.stock_movements WHERE tenant_id=$1 AND warehouse_id=$2 AND catalog_item_id=$3),0)-coalesce((SELECT sum(quantity) FROM mindcrm.stock_reservations WHERE tenant_id=$1 AND warehouse_id=$2 AND catalog_item_id=$3 AND state='active'),0)>=$4::numeric ok",[c.tenant,v.warehouse_id,l.catalog_item_id,quantity])).rows[0].ok;
  if(!ok)throw new ConflictException('Insufficient available stock');
- await c.db.query('INSERT INTO mindcrm.stock_reservations(tenant_id,warehouse_id,catalog_item_id,document_line_id,quantity) VALUES($1,$2,$3,$4,$5)',[c.tenant,v.warehouse_id,l.catalog_item_id,l.id,quantity]);}
+ await c.db.query('INSERT INTO mindcrm.stock_reservations(tenant_id,warehouse_id,catalog_item_id,document_line_id,quantity,lot_id) VALUES($1,$2,$3,$4,$5,$6)',[c.tenant,v.warehouse_id,l.catalog_item_id,l.id,quantity,lot]);}
  await audit(c,'stock.reserve','invoice',id,{warehouse:v.warehouse_id,lines:s.chosen});return {reserved:lines.length};
 }
 export async function release(c:Context,id:string,body:unknown){
