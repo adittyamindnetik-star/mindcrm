@@ -23,6 +23,7 @@ import * as returns from './returns';
 import * as studio from './studio';
 import * as inbox from './inbox';
 import * as builder from './report-builder';
+import * as ledger from './ledger';
 import {reconcile} from './reconciliation';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -125,6 +126,14 @@ class Api{
  @Post('report-builder/saved') saveReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>builder.save(c,b));}
  @Post('report-builder/saved/:id/remove') removeReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>builder.remove(c,parse(uuid,id)));}
  @Get('reconciliation') reconciliation(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>reconcile(c));}
+ @Get('ledger') ledger(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>ledger.read(c));}
+ @Post('ledger/accounts') ledgerAccount(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>ledger.account(c,b));}
+ @Post('ledger/journals') ledgerDraft(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>ledger.draft(c,b));}
+ @Get('ledger/journals/:id') ledgerDetail(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>ledger.detail(c,parse(uuid,id)));}
+ @Post('ledger/journals/:id/post') ledgerPost(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>ledger.post(c,parse(uuid,id)));}
+ @Post('ledger/journals/:id/reverse') ledgerReverse(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>ledger.reverse(c,parse(uuid,id),b));}
+ @Get('ledger/balance') ledgerBalance(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('to') to:string){return transaction(a,t,c=>ledger.balance(c,to));}
+ @Post('ledger/close') ledgerClose(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>ledger.close(c,b));}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
  await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
  const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,

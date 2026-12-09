@@ -173,6 +173,15 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   assert.equal((await request('documents/'+draftForWithdrawal.id)).status,'draft');
   await post('approvals/'+submitted.id+'/decide',{decision:'approve'},{actor:'b',expect:409});
   const started=Date.now();const reads=await Promise.all(Array.from({length:8},()=>request('records/organizations')));assert.ok(reads.every(r=>Array.isArray(r)));console.log('Eight parallel authorized list requests completed in '+(Date.now()-started)+' ms (CI only; not a load benchmark)');
+  const cash=await post('ledger/accounts',{code:'1000',name:'Cash',account_type:'asset'}),equity=await post('ledger/accounts',{code:'3000',name:'Capital',account_type:'equity'});
+  const entry={entry_date:day,reference:'TEST-J1',description:'Opening capital',lines:[{account_id:cash.id,debit:'100',credit:'0'},{account_id:equity.id,debit:'0',credit:'100'}]};
+  await post('ledger/journals',{...entry,lines:[{...entry.lines[0],debit:'99'},entry.lines[1]]},{expect:400});
+  const journal=await post('ledger/journals',entry);await post('ledger/journals/'+journal.id+'/post',{},{expect:403});
+  await post('ledger/journals/'+journal.id+'/post',{},{actor:'b'});assert.equal((await request('ledger/journals/'+journal.id)).state,'posted');
+  const ledgerBalance=await request('ledger/balance?to='+day);assert.equal(Number(ledgerBalance.rows.find(x=>x.code==='1000').debit),100);
+  const rev=await post('ledger/journals/'+journal.id+'/reverse',{entry_date:day,reference:'TEST-J2',description:'Reverse test entry'});
+  await post('ledger/journals/'+rev.id+'/post',{},{actor:'b'});const afterReverse=await request('ledger/balance?to='+day);assert.equal(Number(afterReverse.rows.find(x=>x.code==='1000').credit),100);
+  await request('ledger',{actor:'viewer',expect:403});
   const controls=await request('reconciliation');assert.equal(controls.exceptions.length,0);assert.ok(controls.receivables.length);await request('reconciliation',{actor:'viewer',expect:403});
   const reportDef={metric:'invoices',group_by:'month',from:day,to:day};
   const built=await post('report-builder/run',reportDef);assert.ok(built.rows.length);
