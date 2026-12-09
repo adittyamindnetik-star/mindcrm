@@ -1,11 +1,12 @@
 {
   "name": "mindcrm-api",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "private": true,
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "jobs:once": "node dist/jobs.js"
   },
   "engines": {
     "node": ">=22"

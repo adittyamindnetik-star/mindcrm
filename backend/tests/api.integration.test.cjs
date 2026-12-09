@@ -89,6 +89,10 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const day=new Date().toISOString().slice(0,10);
   await post('targets',{period_start:day,period_end:day,target:'1000'});
   const rep=await request('reports?from='+day+'&to='+day);assert.ok(rep.targets.length===1);assert.ok(rep.metrics.some(x=>x.metric==='invoiced'));
+  const auto=await request('automation');assert.equal(auto.automatic_assignment,false);await post('automation/run',{},{expect:409});
+  await post('automation/settings',{version:auto.version,automatic_recurring:false,automatic_assignment:true,confirm_automatic_issuance:true});
+  const pending=await post('records/leads',{title:'Automation lead',party_id:customer.id});const autoResult=await post('automation/run',{});assert.ok(autoResult.assigned>=1);
+  const auditEvents=await request('audit');assert.ok(auditEvents.some(x=>x.action==='automation.run'));await request('audit',{actor:'viewer',expect:403});
   const analytics=await request('analytics');assert.ok(Array.isArray(analytics.pipeline));
   const search=await request('search?q=Test%20customer',{actor:'viewer'});assert.ok(search.some(x=>x.id===customer.id));assert.ok(search.every(x=>x.resource==='organizations'));
   const preview=await post('records/organizations/import',{dry_run:true,rows:[{legal_name:'Imported customer'},{legal_name:'Test customer'}]});assert.equal(preview.valid,1);assert.equal(preview.errors.length,1);

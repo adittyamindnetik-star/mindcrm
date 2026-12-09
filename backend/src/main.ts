@@ -16,9 +16,10 @@ import * as payables from './payables';
 import * as attachments from './attachments';
 import * as operations from './operations';
 import * as reports from './reports';
+import * as automation from './automation';
 import type {Request,Response,NextFunction} from 'express';
 @Catch()
-class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
+class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.switchToHttp().getResponse();if(e instanceof HttpException){r.status(e.getStatus()).json(e.getResponse());return;}if(['23503','23505','23514','40001','40P01','P0002','22023','22P02','22003','55P03'].includes(e?.code)){r.status(409).json({message:'Business constraint rejected the request; refresh or check values.'});return;}console.error('API error',e?.code||e?.name);r.status(500).json({message:'Internal server error'});}}
 @Controller('v1')
 @UseFilters(Errors)
 class Api{
@@ -85,6 +86,10 @@ class Api{
  @Post('admin/roles/:id') updateRole(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>admin.updateRole(c,parse(uuid,id),b));}
  @Get('reports') report(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('from') from:string,@Query('to') to:string){return transaction(a,t,c=>reports.report(c,{from,to}));}
  @Post('targets') target(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>reports.target(c,b));}
+ @Get('automation') automation(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>automation.settings(c));}
+ @Post('automation/settings') automationSettings(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>automation.configure(c,b));}
+ @Post('automation/run') automationRun(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>automation.run(c,'manual'));}
+ @Get('audit') auditLog(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'audit:read');return (await c.db.query('SELECT id,actor_id,action,entity_type,entity_id,created_at FROM mindcrm.audit_events WHERE tenant_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100',[c.tenant])).rows;});}
  @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');return (await c.db.query(`SELECT (SELECT count(*) FROM mindcrm.leads WHERE tenant_id=$1 AND status NOT IN ('converted','junk')) leads,(SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL) pipeline,(SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=$1) outstanding,(SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=$1 AND state='pending') approvals`,[c.tenant])).rows[0];});}
 }
 @Module({controllers:[Api]})class AppModule{}

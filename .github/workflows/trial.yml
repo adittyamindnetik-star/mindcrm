@@ -60,6 +60,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/db/010_attachments_operations.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/011_reporting_admin.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/012_release_hardening.sql
+          psql -v ON_ERROR_STOP=1 -f backend/db/013_automation.sql
           psql -v ON_ERROR_STOP=1 -f backend/db/tests/smoke.sql
 
       - name: API integration tests with isolated PostgreSQL and mock identity provider
