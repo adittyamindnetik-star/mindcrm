@@ -78,6 +78,11 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
   const si=await post('quotations/'+stockQuote.id+'/invoice',{version:stockQuote.version});await post('invoices/'+si.id+'/reserve',{version:si.version,warehouse_id:w1.id,line_ids:[si.lines[0].id]});
   await post('invoices/'+si.id+'/deliver',{version:si.version,warehouse_id:w1.id,line_ids:[si.lines[0].id]});
   assert.equal(Number((await request('records/stock')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id).on_hand),8);
+  const rawTransfer=async()=>fetch(base+'stock/transfer',{method:'POST',headers:{Authorization:'Bearer a','X-Workspace':tenant,'Content-Type':'application/json'},body:JSON.stringify({item_id:item.id,from:w1.id,to:w2.id,quantity:'6',reference:randomUUID()})});
+  const transfers=await Promise.all([rawTransfer(),rawTransfer()]);assert.equal(transfers.filter(x=>x.ok).length,1);assert.equal(transfers.filter(x=>x.status===409).length,1);
+  await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'-3',reason:'Invalid inventory correction',reference:randomUUID()},{expect:409});
+  await post('stock/adjust',{warehouse_id:w1.id,item_id:item.id,delta:'1',reason:'Test stock count correction',reference:randomUUID()});
+  assert.equal(Number((await request('records/stock')).find(x=>x.warehouse_id===w1.id&&x.catalog_item_id===item.id).on_hand),3);
   const service=await post('records/services',{sku:'S-'+randomUUID(),name:'Subscription service',sale_price:'50'});
   const sq=await acceptedQuote(await post('documents',{kind:'quotation',title:'Recurring',party_id:customer.id,lines:[{description:service.name,catalog_item_id:service.id,quantity:'1',unit_price:'50'}]}));
   const contract=await post('quotations/'+sq.id+'/recurring',{version:sq.version,start_date:new Date().toISOString().slice(0,10),interval_months:1,payment_days:30});
@@ -130,7 +135,7 @@ test('authenticated API: sales, finance, procurement, inventory and tenant isola
    await page.goto('http://127.0.0.1:3017/');await page.locator('[name=email]').fill('test@example.com');await page.locator('[name=password]').fill('test-only');await page.locator('[name=workspace]').fill(tenant);await page.locator('#signin button').click();
    await page.getByRole('heading',{name:'Business overview.'}).waitFor({timeout:15000});
    await page.locator('[data-page=organizations]').click();await page.getByRole('heading',{name:'Organizations',exact:true}).waitFor();
-   await page.locator('#create').click();await page.locator('[name=legal_name]').fill('Browser test customer');await page.locator('#form .primary').click();await page.getByText('Browser test customer',{exact:true}).first().waitFor();
+   await page.getByRole('button',{name:'Columns',exact:true}).click();await page.locator('#savecolumns').click();await page.locator('[data-sort=legal_name]').click();await page.locator('#create').click();await page.locator('[name=legal_name]').fill('Browser test customer');await page.locator('#form .primary').click();await page.getByText('Browser test customer',{exact:true}).first().waitFor();
    await page.keyboard.press('Control+k');await page.locator('#command').fill('Browser test customer');await page.getByRole('button',{name:'Organizations · Browser test customer'}).click();await page.locator('#dialog-title').waitFor();await page.locator('#close').click();
    await page.setViewportSize({width:390,height:844});await page.locator('#nav').click();await page.locator('[data-page=analytics]').click();await page.getByRole('heading',{name:'Business intelligence',exact:true}).waitFor();assert.equal(await page.locator('body').evaluate(e=>e.scrollWidth<=window.innerWidth+2),true);
    assert.deepEqual(errors,[]);await page.locator('#signout').click();await page.locator('#signin').waitFor();

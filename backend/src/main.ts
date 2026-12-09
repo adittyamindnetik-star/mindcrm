@@ -25,7 +25,7 @@ class Errors implements ExceptionFilter{catch(e:any,h:ArgumentsHost){const r=h.s
 class Api{
  @Get('health') async health(){await pool.query('SELECT 1');return {status:'ok'};}
  @Get('config') config(){return {supabaseUrl:process.env.SUPABASE_URL,anonKey:process.env.SUPABASE_ANON_KEY};}
- @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>({id:c.actor,role:c.role,tenant:c.tenant}));}
+ @Get('me') me(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{const t=(await c.db.query('SELECT legal_name,base_currency,timezone FROM mindcrm.tenants WHERE id=$1',[c.tenant])).rows[0];const permissions=c.role==='Admin'?null:(await c.db.query('SELECT permission,scope FROM mindcrm.role_permissions WHERE tenant_id=$1 AND role_id=$2',[c.tenant,c.roleId])).rows;return {id:c.actor,role:c.role,tenant:c.tenant,workspace_name:t.legal_name,currency:t.base_currency,timezone:t.timezone,permissions};});}
  @Get('records/:resource') records(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query('limit') l:string,@Query('offset') o:string){return transaction(a,t,c=>list(c,r,l,o));}
  @Get('search') search(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>globalSearch(c,q));}
  @Get('records/:resource/:id') one(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string){return transaction(a,t,c=>one(c,r,parse(uuid,id)));}
@@ -54,6 +54,7 @@ class Api{
  @Post('recurring/:id/cancel') cancelRecurring(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>recurring.cancel(c,parse(uuid,id),b));}
  @Post('invoices/:id/reserve') reserve(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.reserve(c,parse(uuid,id),b));}
  @Post('reservations/:id/release') release(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.release(c,parse(uuid,id),b));}
+ @Post('stock/adjust') adjust(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.adjustStock(c,b));}
  @Post('stock/transfer') transfer(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.transfer(c,b));}
  @Post('payments') pay(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>cmd.postPayment(c,b,k));}
  @Post('requisitions/:id/purchase-order') requisition(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>fulfillment.requisitionPO(c,parse(uuid,id),b));}
@@ -90,7 +91,18 @@ class Api{
  @Post('automation/settings') automationSettings(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>automation.configure(c,b));}
  @Post('automation/run') automationRun(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>automation.run(c,'manual'));}
  @Get('audit') auditLog(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'audit:read');return (await c.db.query('SELECT id,actor_id,action,entity_type,entity_id,created_at FROM mindcrm.audit_events WHERE tenant_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100',[c.tenant])).rows;});}
- @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');return (await c.db.query(`SELECT (SELECT count(*) FROM mindcrm.leads WHERE tenant_id=$1 AND status NOT IN ('converted','junk')) leads,(SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL) pipeline,(SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=$1) outstanding,(SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=$1 AND state='pending') approvals`,[c.tenant])).rows[0];});}
+ @Get('overview') overview(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,async c=>{
+ await allow(c,'dashboard:read');for(const r of ['leads','deals','invoices','approvals'])await allow(c,r+':read');
+ const v=(await c.db.query(`SELECT t.base_currency currency,(SELECT count(*) FROM mindcrm.leads WHERE tenant_id=t.id AND status NOT IN ('converted','junk')) leads,
+ (SELECT coalesce(sum(amount),0) FROM mindcrm.deals WHERE tenant_id=t.id AND closed_at IS NULL AND currency=t.base_currency) pipeline,
+ (SELECT coalesce(sum(outstanding),0) FROM mindcrm.invoice_balances WHERE tenant_id=t.id AND currency=t.base_currency) outstanding,
+ (SELECT count(*) FROM mindcrm.approval_requests WHERE tenant_id=t.id AND state='pending') approvals FROM mindcrm.tenants t WHERE id=$1`,[c.tenant])).rows[0];
+ const breakdown=(await c.db.query(`SELECT currency,coalesce(sum(pipeline),0) pipeline,coalesce(sum(outstanding),0) outstanding FROM (
+ SELECT currency,sum(amount) pipeline,0::numeric outstanding FROM mindcrm.deals WHERE tenant_id=$1 AND closed_at IS NULL GROUP BY currency
+ UNION ALL SELECT currency,0::numeric,sum(outstanding) FROM mindcrm.invoice_balances WHERE tenant_id=$1 GROUP BY currency
+ ) x GROUP BY currency ORDER BY currency`,[c.tenant])).rows;
+ return {...v,breakdown};});}
+
 }
 @Module({controllers:[Api]})class AppModule{}
 async function bootstrap(){if(!process.env.DATABASE_URL||!process.env.SUPABASE_URL||!process.env.SUPABASE_ANON_KEY)throw new Error('Required deployment configuration missing');const runtime=(await pool.query("SELECT current_user AS name, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname=current_user")).rows[0];if(!runtime||runtime.rolsuper||runtime.rolbypassrls||runtime.rolcreaterole||runtime.rolcreatedb||runtime.name!=='mindcrm_runtime')throw new Error('API requires the dedicated least-privileged mindcrm_runtime role');const app=await NestFactory.create<NestExpressApplication>(AppModule,{logger:['error','warn','log']});app.useBodyParser('json',{limit:'800kb'});app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'"],connectSrc:["'self'",new URL(process.env.SUPABASE_URL).origin],imgSrc:["'self'","data:"],objectSrc:["'none'"],baseUri:["'self'"],frameAncestors:["'none'"]}}}));// Basic single-process rate limiter. No trust of caller-supplied forwarding headers.
