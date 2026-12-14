@@ -1,0 +1,48 @@
+/* MindCRM Legal accessibility patch layer.
+ * Standalone by design: link after legal-ui.css only after a reviewed rollout.
+ */
+:root {
+  --a11y-focus: #4c2fb4;
+  --a11y-link: #4930a8;
+  --a11y-target: 44px;
+}
+
+html[data-theme="dark"] {
+  --a11y-focus: #d5c8ff;
+  --a11y-link: #c8b8ff;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--a11y-focus) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--card, #fff);
+}
+
+:where(button, input, select, textarea, summary, .nav button, .tabs button) {
+  scroll-margin-block: 1rem;
+}
+
+@media (pointer: coarse) {
+  :where(button, input, select, textarea, .nav button, .tabs button) {
+    min-inline-size: var(--a11y-target);
+    min-block-size: var(--a11y-target);
+  }
+}
+
+:where(a) { color: var(--a11y-link); text-underline-offset: .16em; }
+:where(button, [role="button"]) { touch-action: manipulation; }
+:where(.pill, .status, [data-status]) { font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media print {
+  :focus { outline: 0 !important; box-shadow: none !important; }
+  a { color: #111827 !important; text-decoration: none; }
+}
