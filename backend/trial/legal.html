@@ -196,7 +196,49 @@ document.addEventListener('keydown',e=>{
   const dest=map[e.key.toLowerCase()];gPending=false;if(dest){page=dest;render()}}
 });
 document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap')){const s=$('#sdrop');if(s)s.innerHTML=''}});
-function nav(){$('#nav').innerHTML=PAGES.map(([id,ic,l])=>`<button class="${page===id?'on':''}" onclick="page='${id}';render()">${ic}<span class="lbl">${l}</span></button>`).join('')}
+/* Sidebar groups (MindVision-style): each group expands/collapses
+   independently, open state persisted, active page's group auto-expands
+   whenever navigation lands on a page inside it. */
+const NAV_GROUPS=[
+ ['overview','Overview',['command','today','diary','courtlists']],
+ ['practice','Practice',['cases','matters','work']],
+ ['clients-files','Clients & Files',['clients','files']],
+ ['chamber-ops','Chamber Ops',['chamber','reminders','activity']],
+ ['insights','Insights',['reports']]];
+const navGroupOf=id=>(NAV_GROUPS.find(g=>g[2].includes(id))||[])[0]||'';
+let navOpenGroups=null;try{navOpenGroups=JSON.parse(localStorage.getItem('mindlegal-nav-groups'))}catch(e){}
+if(!navOpenGroups||typeof navOpenGroups!=='object')navOpenGroups={overview:true};
+let navLastPage=null;
+function persistNavGroups(){try{localStorage.setItem('mindlegal-nav-groups',JSON.stringify(navOpenGroups))}catch(e){}}
+function navBadges(){try{const t=todayISO();
+ const hearings=DB.cases.filter(k=>k.status==='Running'&&k.next&&k.next<=addDays(t,2)).length;
+ const payments=DB.clients.filter(c=>DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)>0).length;
+ const recent=DB.activity.filter(a=>a.at>=addDays(t,-1)).length;
+ return{reminders:hearings+payments,activity:recent}}catch(e){return{}}}
+function toggleNavGroup(gid){
+ navOpenGroups[gid]=!navOpenGroups[gid];persistNavGroups();
+ const gr=document.querySelector(`.nav-group[data-group="${gid}"]`);if(!gr)return;
+ const open=!!navOpenGroups[gid];
+ gr.classList.toggle('open',open);
+ const head=gr.querySelector('.nav-group-head'),items=gr.querySelector('.nav-group-items');
+ if(head)head.setAttribute('aria-expanded',String(open));
+ if(items)items.setAttribute('aria-hidden',String(!open))}
+function nav(){
+ if(page!==navLastPage){const gid=navGroupOf(page);if(gid&&!navOpenGroups[gid]){navOpenGroups[gid]=true;persistNavGroups()}navLastPage=page}
+ const badges=navBadges(),byId=Object.fromEntries(PAGES.map(p=>[p[0],p]));
+ const badge=n=>n?`<span class="nav-badge" aria-label="${n} needing attention">${n>99?'99+':n}</span>`:'';
+ const item=id=>{const p=byId[id];if(!p)return'';const[pid,ic,l]=p;
+  return `<button type="button" class="nav-item ${page===pid?'on':''}" ${page===pid?'aria-current="page"':''} onclick="page='${pid}';render()"><span class="nav-icon" aria-hidden="true">${ic}</span><span class="lbl">${l}</span>${badge(badges[pid])}</button>`};
+ const grouped=new Set(NAV_GROUPS.flatMap(g=>g[2]));
+ $('#nav').innerHTML=NAV_GROUPS.map(([gid,label,ids])=>{
+  const open=!!navOpenGroups[gid],hasActive=ids.includes(page);
+  const total=ids.reduce((s,id)=>s+(badges[id]||0),0);
+  return `<div class="nav-group ${open?'open':''}" data-group="${gid}">
+   <button type="button" class="nav-group-head ${hasActive?'has-active':''}" id="navhead-${gid}" aria-expanded="${open}" aria-controls="navitems-${gid}" onclick="toggleNavGroup('${gid}')">
+    <span class="lbl">${label}</span>${badge(total)}<span class="nav-chev" aria-hidden="true">›</span></button>
+   <div class="nav-group-items" id="navitems-${gid}" role="group" aria-labelledby="navhead-${gid}" aria-hidden="${!open}">
+    <div class="nav-group-inner">${ids.map(item).join('')}</div></div></div>`}).join('')
+  +PAGES.filter(p=>!grouped.has(p[0])).map(p=>item(p[0])).join('')}
 function matchQ(s){const q=$('#q').value.trim().toLowerCase();return !q||String(s).toLowerCase().includes(q)}
 function caseRow(k){return `<tr class="clickable" onclick="caseDetail('${k.id}')"><td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</div></td>
 <td>${esc(COURTS[k.court])}<div class="mut">${esc(k.bench||'')} ${k.district?'· '+esc(k.district):''}</div></td>
