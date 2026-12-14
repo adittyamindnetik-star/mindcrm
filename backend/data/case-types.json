@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-14",
+  "status": "starter_taxonomy_not_exhaustive_counsel_review_required",
+  "court_systems": [
+    {"id":"appellate","name_en":"Appellate Division","name_bn":"আপিল বিভাগ","party_roles":[{"id":"party_a","label_en":"Appellant / petitioner","label_bn":"আপিলকারী / আবেদনকারী"},{"id":"party_b","label_en":"Respondent","label_bn":"প্রতিবাদী"}],"case_types":[
+      {"id":"civil petition","name_en":"Civil Petition","name_bn":"দেওয়ানি পিটিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"criminal petition","name_en":"Criminal Petition","name_bn":"ফৌজদারি পিটিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"civil misc petition","name_en":"Civil Miscellaneous Petition","name_bn":"দেওয়ানি বিবিধ পিটিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"criminal misc petition","name_en":"Criminal Miscellaneous Petition","name_bn":"ফৌজদারি বিবিধ পিটিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"civil appeal","name_en":"Civil Appeal","name_bn":"দেওয়ানি আপিল","status":"starter_unverified"},
+      {"id":"criminal appeal","name_en":"Criminal Appeal","name_bn":"ফৌজদারি আপিল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"contempt petition","name_en":"Contempt Petition","name_bn":"আদালত অবমাননার পিটিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"review petition","name_en":"Review Petition","name_bn":"রিভিউ পিটিশন","status":"starter_unverified"},
+      {"id":"reference","name_en":"Reference","name_bn":"রেফারেন্স","status":"starter_unverified"}
+    ]},
+    {"id":"high_court","name_en":"High Court Division","name_bn":"হাইকোর্ট বিভাগ","party_roles":[{"id":"party_a","label_en":"Petitioner / appellant","label_bn":"আবেদনকারী / আপিলকারী"},{"id":"party_b","label_en":"Respondent","label_bn":"প্রতিবাদী"}],"case_types":[
+      {"id":"writ petition","name_en":"Writ Petition","name_bn":"রিট পিটিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"civil rule","name_en":"Civil Rule","name_bn":"দেওয়ানি রুল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"criminal rule","name_en":"Criminal Rule","name_bn":"ফৌজদারি রুল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"civil revision","name_en":"Civil Revision","name_bn":"দেওয়ানি রিভিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"criminal revision","name_en":"Criminal Revision","name_bn":"ফৌজদারি রিভিশন","status":"observed_in_supreme_court_cause_list"},
+      {"id":"first appeal","name_en":"First Appeal","name_bn":"প্রথম আপিল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"second appeal","name_en":"Second Appeal","name_bn":"দ্বিতীয় আপিল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"first miscellaneous appeal","name_en":"First Miscellaneous Appeal","name_bn":"প্রথম বিবিধ আপিল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"criminal misc","name_en":"Criminal Miscellaneous Case","name_bn":"ফৌজদারি বিবিধ মামলা","status":"observed_in_supreme_court_cause_list"},
+      {"id":"death reference","name_en":"Death Reference","name_bn":"মৃত্যুদণ্ড রেফারেন্স","status":"observed_in_supreme_court_cause_list"},
+      {"id":"jail appeal","name_en":"Jail Appeal","name_bn":"জেল আপিল","status":"observed_in_supreme_court_cause_list"},
+      {"id":"company matter","name_en":"Company Matter","name_bn":"কোম্পানি বিষয়ক মামলা","status":"starter_unverified"},
+      {"id":"admiralty suit","name_en":"Admiralty Suit","name_bn":"অ্যাডমিরালটি মামলা","status":"starter_unverified"},
+      {"id":"arbitration case","name_en":"Arbitration Case","name_bn":"সালিশি মামলা","status":"starter_unverified"},
+      {"id":"income tax reference","name_en":"Income Tax Reference","name_bn":"আয়কর রেফারেন্স","status":"starter_unverified"},
+      {"id":"vat reference","name_en":"VAT Reference","name_bn":"ভ্যাট রেফারেন্স","status":"starter_unverified"}
+    ]},
+    {"id":"judge_court","name_en":"Judge Court / subordinate civil and criminal courts","name_bn":"বিচারিক আদালত / অধস্তন দেওয়ানি ও ফৌজদারি আদালত","party_roles":[{"id":"party_a","label_en":"Plaintiff / complainant / appellant","label_bn":"বাদী / অভিযোগকারী / আপিলকারী"},{"id":"party_b","label_en":"Defendant / accused / respondent","label_bn":"বিবাদী / আসামি / প্রতিপক্ষ"}],"case_types":[
+      {"id":"title suit","name_en":"Title Suit","name_bn":"স্বত্ব মামলা","status":"starter_unverified"},
+      {"id":"money suit","name_en":"Money Suit","name_bn":"অর্থ মামলা","status":"starter_unverified"},
+      {"id":"partition suit","name_en":"Partition Suit","name_bn":"বাটোয়ারা মামলা","status":"starter_unverified"},
+      {"id":"miscellaneous case","name_en":"Miscellaneous Case","name_bn":"বিবিধ মামলা","status":"starter_unverified"},
+      {"id":"civil appeal","name_en":"Civil Appeal","name_bn":"দেওয়ানি আপিল","status":"starter_unverified"},
+      {"id":"criminal case","name_en":"Criminal Case","name_bn":"ফৌজদারি মামলা","status":"starter_unverified"},
+      {"id":"sessions case","name_en":"Sessions Case","name_bn":"দায়রা মামলা","status":"starter_unverified"},
+      {"id":"criminal appeal","name_en":"Criminal Appeal","name_bn":"ফৌজদারি আপিল","status":"starter_unverified"},
+      {"id":"family suit","name_en":"Family Suit","name_bn":"পারিবারিক মামলা","status":"starter_unverified"}
+    ]},
+    {"id":"tribunal","name_en":"Tribunals","name_bn":"ট্রাইব্যুনালসমূহ","party_roles":[{"id":"party_a","label_en":"Applicant / claimant","label_bn":"আবেদনকারী / দাবিদার"},{"id":"party_b","label_en":"Opposite party / respondent","label_bn":"প্রতিপক্ষ / প্রতিবাদী"}],"case_types":[
+      {"id":"artha rin suit","name_en":"Artha Rin Suit","name_bn":"অর্থঋণ মামলা","status":"starter_unverified"},
+      {"id":"labour case","name_en":"Labour Case","name_bn":"শ্রম মামলা","status":"starter_unverified"},
+      {"id":"administrative tribunal application","name_en":"Administrative Tribunal Application","name_bn":"প্রশাসনিক ট্রাইব্যুনাল আবেদন","status":"starter_unverified"},
+      {"id":"nari-o-shishu case","name_en":"Women and Children Repression Prevention Tribunal Case","name_bn":"নারী ও শিশু নির্যাতন দমন ট্রাইব্যুনাল মামলা","status":"starter_unverified"},
+      {"id":"environment case","name_en":"Environment Court Case","name_bn":"পরিবেশ আদালতের মামলা","status":"starter_unverified"},
+      {"id":"tax appeal","name_en":"Tax Appeal","name_bn":"কর আপিল","status":"starter_unverified"},
+      {"id":"election petition","name_en":"Election Petition","name_bn":"নির্বাচনী পিটিশন","status":"starter_unverified"}
+    ]}
+  ]
+}

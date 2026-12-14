@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "status": "editable_chamber_labels_not_official_cause_list_codes",
+  "items": [
+    {"id":"for-hearing","name_en":"For hearing","name_bn":"শুনানির জন্য"},
+    {"id":"for-order","name_en":"For order","name_bn":"আদেশের জন্য"},
+    {"id":"for-judgment","name_en":"For judgment","name_bn":"রায়ের জন্য"},
+    {"id":"for-argument","name_en":"For argument","name_bn":"যুক্তিতর্কের জন্য"},
+    {"id":"for-evidence","name_en":"For evidence","name_bn":"সাক্ষ্যগ্রহণের জন্য"},
+    {"id":"for-cross-examination","name_en":"For cross-examination","name_bn":"জেরা করার জন্য"},
+    {"id":"for-framing-charge","name_en":"For charge hearing / framing","name_bn":"চার্জ শুনানি / গঠনের জন্য"},
+    {"id":"for-appearance","name_en":"For appearance","name_bn":"উপস্থিতির জন্য"},
+    {"id":"for-service-report","name_en":"For service report","name_bn":"জারি প্রতিবেদন দাখিলের জন্য"},
+    {"id":"for-steps","name_en":"For steps / process","name_bn":"পরবর্তী কার্যক্রম / প্রসেসের জন্য"},
+    {"id":"for-reply","name_en":"For reply / written objection","name_bn":"জবাব / লিখিত আপত্তির জন্য"},
+    {"id":"for-document-production","name_en":"For document production","name_bn":"নথি দাখিলের জন্য"},
+    {"id":"for-settlement","name_en":"For settlement discussion","name_bn":"আপস আলোচনার জন্য"},
+    {"id":"for-report","name_en":"For report","name_bn":"প্রতিবেদনের জন্য"},
+    {"id":"other","name_en":"Other (enter exact order-sheet wording)","name_bn":"অন্যান্য (আদেশপত্রের সঠিক ভাষা লিখুন)"}
+  ]
+}

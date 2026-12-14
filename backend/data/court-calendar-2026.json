@@ -1,0 +1,40 @@
+{
+  "year": 2026,
+  "timezone": "Asia/Dhaka",
+  "updated_at": "2026-12-14",
+  "status": "reference_only_verify_each_court_notice",
+  "weekly_closures": {
+    "days": ["Friday", "Saturday"],
+    "status": "official_supreme_court_calendar_label",
+    "scope_note": "The Supreme Court calendar states Friday and Saturday are weekly holidays. Check each court's own schedule, vacation benches, special sittings, and notices before relying on this for another forum."
+  },
+  "government_holidays": [
+    {"date":"2026-02-04","name_en":"Shab-e-Barat","name_bn":"শবে বরাত","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-02-21","name_en":"Shaheed Day and International Mother Language Day","name_bn":"শহীদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-03-17","name_en":"Shab-e-Qadr","name_bn":"শবে কদর","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-03-19","end_date":"2026-03-23","name_en":"Eid-ul-Fitr and Jumat-ul-Wida schedule","name_bn":"ঈদুল ফিতর ও জুমাতুল বিদার নির্ধারিত ছুটি","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-03-26","name_en":"Independence and National Day","name_bn":"স্বাধীনতা ও জাতীয় দিবস","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-04-13","name_en":"Chaitra Sankranti (Rangamati, Khagrachhari and Bandarban only)","name_bn":"চৈত্র সংক্রান্তি (শুধু রাঙামাটি, খাগড়াছড়ি ও বান্দরবান)","moon_dependent":false,"verification":"official_2026_schedule_limited_geography"},
+    {"date":"2026-04-14","name_en":"Bangla New Year","name_bn":"বাংলা নববর্ষ","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-05-01","name_en":"May Day and Buddha Purnima","name_bn":"মে দিবস ও বুদ্ধ পূর্ণিমা","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-05-26","end_date":"2026-05-31","name_en":"Eid-ul-Azha scheduled holiday period","name_bn":"ঈদুল আজহার নির্ধারিত ছুটি","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-06-26","name_en":"Ashura","name_bn":"আশুরা","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-08-05","name_en":"July Mass Uprising Day","name_bn":"জুলাই গণঅভ্যুত্থান দিবস","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-08-26","name_en":"Eid-e-Milad-un-Nabi","name_bn":"ঈদে মিলাদুন্নবী","moon_dependent":true,"verification":"official_2026_schedule"},
+    {"date":"2026-09-04","name_en":"Janmashtami","name_bn":"জন্মাষ্টমী","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-10-20","end_date":"2026-10-21","name_en":"Durga Puja (Nabami and Bijoya Dashami)","name_bn":"দুর্গাপূজা (নবমী ও বিজয়া দশমী)","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-12-16","name_en":"Victory Day","name_bn":"বিজয় দিবস","moon_dependent":false,"verification":"official_2026_schedule"},
+    {"date":"2026-12-25","name_en":"Christmas Day","name_bn":"বড়দিন","moon_dependent":false,"verification":"official_2026_schedule"}
+  ],
+  "court_notices": [
+    {"start_date":"2026-03-18","end_date":"2026-03-18","forum":"subordinate_courts_and_tribunals","description":"Additional closure between scheduled holidays; notice 05/2026.","verification":"official_notice_title_seen_dates_not_independently_checked_against_notice_pdf","source":"https://www.supremecourt.gov.bd/web/?menu=11&notice_type=4&page=notices_all.php"},
+    {"start_date":"2026-04-09","end_date":"2026-04-09","forum":"subordinate_courts_and_tribunals_in_election_areas_only","description":"General holiday on polling day for Bogura-6 and Sherpur-3 by-elections; notice 09/2026.","verification":"official_notice_title_seen_dates_not_independently_checked_against_notice_pdf","source":"https://www.supremecourt.gov.bd/web/?menu=11&notice_type=4&page=notices_all.php"},
+    {"start_date":"2026-10-20","end_date":"2026-10-22","forum":"all_subordinate_courts_and_tribunals","description":"Durga Puja closure; 17 October 2026 Saturday notified as an open day; notice 17/2026.","verification":"official_notice_title_seen_dates_not_independently_checked_against_notice_pdf","source":"https://www.supremecourt.gov.bd/web/?menu=11&notice_type=4&page=notices_all.php"},
+    {"start_date":"2026-10-20","end_date":"2026-10-22","forum":"supreme_court_both_divisions","description":"Both divisions closed for Durga Puja; 17 October 2026 office work scheduled; notice 448/2026.","verification":"official_notice_title_seen_dates_not_independently_checked_against_notice_pdf","source":"https://www.supremecourt.gov.bd/web/?menu=11&notice_type=3&page=notices_all.php"}
+  ],
+  "vacation_periods": [
+    {"forum":"supreme_court","dates":null,"verification":"unverified_not_transcribed","source":"https://www.supremecourt.gov.bd/web/index.php/rules/web/?lang=b&menu=00&page=calendar.php","note":"Official calendar marks court vacation days in blue, but date ranges are not machine-verified here. Review the live calendar and each division's notices before entering dates."},
+    {"forum":"subordinate_civil_courts","dates":null,"verification":"unverified_notice_pdf_not_reviewed","source":"https://www.supremecourt.gov.bd/web/?menu=11&notice_type=4&page=notices_all.php","note":"Notice 03/2026 is listed as subordinate civil court vacation leave, uploaded 15 February 2026. Exact dates and scope were not verified from the notice document."}
+  ],
+  "operational_warning": "Government holidays, court closures and vacation sittings are distinct. Do not calculate limitation, filing deadlines or hearing availability from this reference. Confirm the relevant court/bench notice and original calendar. Moon-dependent dates and later amendments may change the actual observance."
+}
