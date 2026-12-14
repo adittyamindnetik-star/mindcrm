@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>MindCRM Legal · Sign in</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#162238;background:#f3f5fa;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}.card{width:min(100%,440px);background:#fff;border:1px solid #dce2ec;border-radius:18px;padding:32px;box-shadow:0 16px 48px #1b2b4514}.brand{font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#4e3db8}.sub{color:#536176;line-height:1.55}h1{font-size:26px;margin:12px 0 8px}label{display:block;font-size:14px;font-weight:700;margin:18px 0 7px}input,select,button{font:inherit;width:100%;min-height:46px;border:1px solid #aeb9ca;border-radius:9px;padding:10px 12px;background:#fff;color:#162238}button{margin-top:20px;background:#4e3db8;color:white;border:0;font-weight:750;cursor:pointer}button.secondary{background:#eef0f8;color:#25334a;border:1px solid #d5dbea}button:disabled{opacity:.55;cursor:wait}:focus-visible{outline:3px solid #7564e8;outline-offset:3px}.status{min-height:24px;margin-top:14px;color:#9c2634}.status[role=status]{color:#40516a}.hidden{display:none!important}.role{display:inline-block;border-radius:999px;background:#eeecff;color:#4033a3;padding:4px 10px;font-weight:700;font-size:12px}.note{font-size:12px;color:#536176;margin-top:18px}@media(prefers-color-scheme:dark){:root{color:#e8edf6;background:#0d1421}.card{background:#141f30;border-color:#334155;box-shadow:none}.sub,.note{color:#b5c0d2}input,select{background:#0f1a29;color:#e8edf6;border-color:#536176}button.secondary{background:#26334a;color:#e8edf6;border-color:#536176}.role{background:#322b63;color:#d6d1ff}.status[role=status]{color:#bbc7d8}}
+</style>
+</head>
+<body>
+<main class="card" aria-labelledby="title">
+<div class="brand">MindCRM Legal</div><h1 id="title">Sign in to your chamber</h1>
+<p class="sub">Use your chamber account. Workspace access and role are verified by the configured membership source.</p>
+<form id="login-form">
+<label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required>
+<label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<button id="sign-in" type="submit">Sign in</button>
+</form>
+<section id="workspace-panel" class="hidden" aria-labelledby="workspace-title">
+<h2 id="workspace-title">Choose a workspace</h2>
+<p id="signed-in-as" class="sub"></p>
+<label for="workspace">Workspace</label><select id="workspace" required></select>
+<p id="role" class="role"></p>
+<button id="continue" type="button">Continue to chamber</button>
+<button id="sign-out" type="button" class="secondary">Sign out</button>
+</section>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<p class="note">Session expiry will return you to sign-in. Do not share your password or access link.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(()=>{"use strict";
+const cfg=window.MINDCRM_AUTH_CONFIG||{};
+const status=document.getElementById("status"),form=document.getElementById("login-form"),panel=document.getElementById("workspace-panel");
+let client=null,session=null,workspaces=[];
+function say(text,isError=false){status.textContent=text;status.setAttribute("role",isError?"alert":"status");}
+function expire(){session=null;workspaces=[];panel.classList.add("hidden");form.classList.remove("hidden");say("Your session expired. Sign in again.");}
+function validateConfig(){if(!cfg.supabaseUrl||!cfg.supabaseAnonKey||!window.supabase?.createClient)throw Error("Hosted auth configuration is missing. Contact your chamber administrator.");if(typeof cfg.resolveWorkspaces!=="function")throw Error("Workspace membership resolver is not configured.");client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);}
+function activeWorkspace(){return workspaces.find(w=>w.id===document.getElementById("workspace").value);}
+function renderWorkspaces(items){workspaces=Array.isArray(items)?items.filter(w=>w&&typeof w.id==="string"&&typeof w.name==="string") :[];const select=document.getElementById("workspace");select.replaceChildren();for(const w of workspaces){const option=document.createElement("option");option.value=w.id;option.textContent=w.name;select.append(option);}if(!workspaces.length){say("No chamber workspace is available for this account.",true);panel.classList.add("hidden");return;}document.getElementById("role").textContent=workspaces[0].role||"Role not supplied";form.classList.add("hidden");panel.classList.remove("hidden");say("Signed in. Select a workspace.");}
+form.addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("sign-in");button.disabled=true;say("Signing in…");try{validateConfig();const {data,error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});if(error)throw error;session=data.session;if(!session){say("Sign in did not return an active session.",true);return;}document.getElementById("signed-in-as").textContent=session.user?.email||"Signed in account";const rows=await cfg.resolveWorkspaces(session);renderWorkspaces(rows);}catch(err){say(err.message||"Sign-in failed.",true);}finally{button.disabled=false;}});
+document.getElementById("workspace").addEventListener("change",()=>{const w=activeWorkspace();document.getElementById("role").textContent=w?.role||"Role not supplied";});
+document.getElementById("continue").addEventListener("click",()=>{const w=activeWorkspace();if(!w){say("Choose an available workspace.",true);return;}if(typeof cfg.onWorkspaceSelected==="function")cfg.onWorkspaceSelected({workspaceId:w.id,role:w.role||null,session});else say("Workspace selected. Configure onWorkspaceSelected to continue.");});
+document.getElementById("sign-out").addEventListener("click",async()=>{try{await client?.auth.signOut();}finally{expire();}});
+try{validateConfig();client.auth.onAuthStateChange((event,next)=>{if(event==="SIGNED_OUT"||event==="TOKEN_REFRESHED"&&!next){expire();return;}if(event==="TOKEN_REFRESHED"&&next){session=next;}});}catch(err){say(err.message,true);}
+})();
+</script>
+</body>
+</html>
