@@ -72,11 +72,32 @@ kbd{background:var(--line);border-radius:5px;padding:1px 7px;font:12px ui-monosp
  #printarea .print-row{border-bottom:1px solid #ddd;padding:9px 0}}
 @media(max-width:820px){.side{width:64px}.side .lbl,.sub,.foot{display:none}.main{padding:16px}form{grid-template-columns:1fr}}
 @media print{.side,.top .btn,.top .searchwrap,.tabs,.drawerwrap{display:none}.main{padding:0}body{background:#fff}}
+
+.loginwrap{position:fixed;inset:0;background:linear-gradient(135deg,#10182e,#2a1b5e);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.logincard{background:var(--card);color:var(--ink);border-radius:20px;padding:34px;width:min(420px,94vw);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.logincard h1{margin:0 0 4px;font-size:26px}.logincard .brand2{color:var(--violet);font-weight:800}
+.logincard label{display:grid;gap:6px;margin:14px 0 0;color:var(--mut);font-size:13px}
+.rolechips{display:flex;gap:8px;margin-top:16px}.rolechips button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 6px;font-weight:600}
+.rolechips button.on{background:var(--violet);color:#fff;border-color:var(--violet)}
+.loginerr{color:var(--bad);min-height:20px;margin-top:10px;font-size:13px}
 </style><link rel="stylesheet" href="legal-ui.css"></head><body>
+<div class="loginwrap" id="loginwrap"><div class="logincard">
+<div class="brand2">MindCRM Legal</div><h1>Chamber sign in</h1>
+<div class="mut">One view of your clients, cases, hearings, files and fees.</div>
+<div class="rolechips" id="rolechips">
+<button data-role="Owner" class="on" onclick="pickRole(this)">Owner</button>
+<button data-role="Junior" onclick="pickRole(this)">Junior</button>
+<button data-role="Clerk" onclick="pickRole(this)">Clerk</button></div>
+<label>Email<input id="loginemail" value="owner@chamber.example" autocomplete="username"></label>
+<label>Password<input id="loginpass" type="password" value="demo1234" autocomplete="current-password"></label>
+<div class="loginerr" id="loginerr"></div>
+<button class="btn" style="width:100%;padding:13px" onclick="doLogin()">Sign in</button>
+<p class="mut" style="font-size:12px;margin:14px 0 0">Demo access prefilled. Owner sees fees &amp; private notes; Junior/Clerk fees stay hidden. Production uses secure chamber accounts with MFA.</p>
+</div></div>
 <div class="app">
 <aside class="side"><div class="brand">Mind<span>CRM</span> Legal</div><div class="sub">Chamber workspace</div>
 <nav class="nav" id="nav"></nav>
-<div class="foot">Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
+<div class="foot"><div id="whoami"></div>Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="doLogout()" style="margin-top:8px">Sign out</button> <button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
 <main class="main">
 <div class="top"><h1 id="title">Today</h1>
 <div class="searchwrap"><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" autocomplete="off" oninput="render();searchDrop()" onfocus="searchDrop()"><div id="sdrop"></div></div>
@@ -94,7 +115,19 @@ const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>
 const todayISO=()=>new Date().toISOString().slice(0,10);
 const addDays=(iso,n)=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
-const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+let SESSION=null;try{SESSION=JSON.parse(sessionStorage.getItem('mindlegal-session'))}catch(e){}
+const canFees=()=>!SESSION||SESSION.role==='Owner';
+const money=n=>canFees()?'৳'+Number(n||0).toLocaleString('en-IN'):'•••';
+function pickRole(b){document.querySelectorAll('#rolechips button').forEach(x=>x.classList.toggle('on',x===b));
+ const r=b.dataset.role;$('#loginemail').value=r.toLowerCase()+'@chamber.example'}
+function doLogin(){const email=$('#loginemail').value.trim(),pass=$('#loginpass').value;
+ const role=document.querySelector('#rolechips button.on')?.dataset.role||'Owner';
+ if(!email.includes('@')||pass.length<4){$('#loginerr').textContent='Enter a valid email and password (demo: demo1234).';return}
+ SESSION={email,role,name:role==='Owner'?'Owner (Advocate)':role==='Junior'?'Junior — Tanvir':'Clerk — Mamun'};
+ sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));applySession();render();toast('Welcome, '+SESSION.name)}
+function doLogout(){SESSION=null;sessionStorage.removeItem('mindlegal-session');applySession()}
+function applySession(){const w=$('#loginwrap');if(w)w.style.display=SESSION?'none':'flex';
+ const who=$('#whoami');if(who)who.innerHTML=SESSION?'<b style="color:#fff">'+esc(SESSION.name)+'</b><br>'+esc(SESSION.role)+' · '+esc(SESSION.email)+'<br>':''}
 const COURTS={appellate:'Appellate Division',high_court:'High Court Division',judge_court:'Judge Court',tribunal:'Tribunals'};
 const PARTIES={appellate:['Appellant','Respondent'],high_court:['Petitioner','Respondent'],judge_court:['Plaintiff / Complainant','Defendant / Accused'],tribunal:['Applicant','Opposite party']};
 function seed(){const t=todayISO();return {
@@ -805,6 +838,6 @@ VIEWS.reports=function(){const r=reportData();
 
 applyTheme();
 
-render();
+applySession();render();
 </script>
 </body></html>
