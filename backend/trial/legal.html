@@ -812,7 +812,7 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
    money(DB.cases.filter(k=>inMonth(k.filed)).reduce((s,k)=>s+caseDue(k),0))])}
  return{title:'Monthly practice (last 6 months)',cols:['Month','Matters opened','Cases filed','Disposed','Hearings listed','Fees received (filed)','Fee due (filed)'],rows:months}}
 function exportReportCsv(){const r=reportData();
- const csv=[r.cols,...r.rows].map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+ const csv=[r.cols,...r.rows].map(row=>row.map(c=>{let v=String(c);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
  a.download='mindcrm-'+repType+'-report.csv';a.click();toast('CSV exported: '+r.title)}
 function printReport(){const r=reportData();

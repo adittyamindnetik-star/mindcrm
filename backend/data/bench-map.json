@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-12-14",
+  "warning": "Court IDs are source-site identifiers, not permanent courtroom assignments. Labels below are dated observations only. Confirm the selected date's official cause list before relying on a label.",
+  "divisions": {
+    "appellate": {
+      "court_list_url": "https://supremecourt.gov.bd/web/index.php?div_id=1&menu=01&page=bench_list_app.php",
+      "official_court_ids": [1, 4, 89, 126],
+      "mappings": [
+        {
+          "court_id": 1,
+          "label": "COURT NO. 1",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-03",
+          "snapshot_url": "https://supremecourt.gov.bd/web/index.php/web/resources/resources/contents/MonthlyListC.A.O_ctober.pdf?date1=03%2F12%2F2026&div_id=1&menu=01&page=bench_list_app.php",
+          "bench_composition": "Justice Zubayer Rahman Chowdhury; Justice Md. Rezaul Haque; Justice Farah Mahbub; Justice Md. Habibul Gani",
+          "label_scope": "Dated Court List entry; verify the daily list for the hearing date."
+        },
+        {
+          "court_id": 4,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": null,
+          "snapshot_url": null,
+          "reason": "The configured cause-list ID is known to the ingest, but no reliable official page in the reviewed sources tied this ID to a stable courtroom label."
+        },
+        {
+          "court_id": 89,
+          "label": "JUDGE-IN-CHAMBER",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-11-12",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/index.php/web/articles/web/contents/resources/resources/rules/resources/contents/bench_list_index.php?court_id=89&date1=12%2F11%2F2026&div_id=1&menu=00&page=cause_list.php",
+          "bench_composition": "Judge-in-Chamber entry; judge named on the selected date's page is date-specific.",
+          "label_scope": "Dated cause-list heading, not a permanent roster assignment."
+        },
+        {
+          "court_id": 126,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": null,
+          "snapshot_url": null,
+          "reason": "The configured cause-list ID is known to the ingest, but no reliable official page in the reviewed sources tied this ID to a stable courtroom label."
+        }
+      ]
+    },
+    "high_court": {
+      "index_url": "https://www.supremecourt.gov.bd/web/index.php?div_id=2&menu=00&page=bench_list.php",
+      "mappings": [
+        {
+          "court_id": 16,
+          "label": "Annex Building Court No. 5",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-14",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=16&date1=14%2F12%2F2026",
+          "label_scope": "Label observed in the HCD cause-list probe recorded in backend/CAUSE_LIST.md; confirm against the current page before use."
+        },
+        {
+          "court_id": 30,
+          "label": "Main Building Court No. 20",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-11-23",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/index.php/web/contents/articles/resources/articles/resources/resources/cause_list_print_pdf.php?bench_id=10516&court_id=30&date1=23%2F11%2F2026&div_id=2&menu=00&page=cause_list.php",
+          "label_scope": "Dated heading in official cause-list page; not a permanent mapping."
+        },
+        {
+          "court_id": 116,
+          "label": "Bijoy 71 Building Court No. 7 (4th Floor)",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-09",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/index.php/web/contents/resources/resources/resources/documents/cause_list_print_without_result.php?bench_id=10639&court_id=116&date1=09%2F12%2F2026&div_id=2&menu=00&page=cause_list.php",
+          "label_scope": "Dated heading in official cause-list page; not a permanent mapping."
+        }
+      ],
+      "unmapped_ids": {
+        "status": "unverified",
+        "reason": "HCD discovery scans configured IDs, including IDs without a published sitting/list for the sampled date. No label is inferred for an ID without an official dated list page."
+      }
+    }
+  },
+  "sources": [
+    {
+      "title": "Supreme Court of Bangladesh — Appellate Division Court List",
+      "url": "https://supremecourt.gov.bd/web/index.php?div_id=1&menu=01&page=bench_list_app.php",
+      "supports": "Official Appellate Division list structure and date-specific Court List labels."
+    },
+    {
+      "title": "Supreme Court of Bangladesh — High Court Division Cause List index",
+      "url": "https://www.supremecourt.gov.bd/web/index.php?div_id=2&menu=00&page=bench_list.php",
+      "supports": "Official HCD list structure; courtroom headings and judges appear by date."
+    },
+    {
+      "title": "Constitution of Bangladesh, Article 107(3), BD Laws",
+      "url": "https://bdlaws.minlaw.gov.bd/act-details-367.html",
+      "supports": "The Chief Justice determines which judges constitute a Bench and which judges sit for a purpose."
+    },
+    {
+      "title": "Cause-list ingest probe documentation at base commit",
+      "url": "https://github.com/adittyamindnetik-star/mindcrm/blob/legal/mvp-tonight/backend/CAUSE_LIST.md",
+      "supports": "The 2026-12-14 live probe recorded HCD court_id 16 as Annex Building Court No. 5."
+    }
+  ]
+}

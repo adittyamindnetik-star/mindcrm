@@ -1,0 +1,3 @@
+Client Name,Client Type,Phone,Email,Address,Contact Preference,Client Ref
+Training client Alpha,individual,+8801700000001,alpha@training.invalid,"Test address, Dhaka",email,TRAIN-C-001
+Training client Bravo,company,,,Test address 2,phone,TRAIN-C-002

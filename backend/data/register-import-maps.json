@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "header_row": 1,
+  "date_formats": ["YYYY-MM-DD", "DD/MM/YYYY"],
+  "entities": {
+    "clients": {
+      "fields": {
+        "client_name": {"required": true, "headers_en": ["Client Name", "Client", "Name"], "headers_bn": ["মক্কেলের নাম", "ক্লায়েন্টের নাম", "ক্লায়েন্টের নাম", "নাম"]},
+        "client_type": {"required": false, "headers_en": ["Client Type", "Type"], "headers_bn": ["মক্কেলের ধরন", "ক্লায়েন্টের ধরন", "ক্লায়েন্টের ধরন"]},
+        "phone": {"required": false, "headers_en": ["Phone", "Mobile", "Phone Number"], "headers_bn": ["ফোন", "মোবাইল", "মোবাইল নম্বর"]},
+        "email": {"required": false, "headers_en": ["Email", "Email Address"], "headers_bn": ["ইমেইল", "ইমেল"]},
+        "address": {"required": false, "headers_en": ["Address", "Postal Address"], "headers_bn": ["ঠিকানা"]},
+        "referred_by": {"required": false, "headers_en": ["Referred By", "Referral"], "headers_bn": ["রেফার করেছেন", "রেফারেন্স"]},
+        "contact_pref": {"required": false, "headers_en": ["Contact Preference", "Preferred Contact"], "headers_bn": ["যোগাযোগের মাধ্যম", "যোগাযোগ পছন্দ"]},
+        "external_ref": {"required": false, "headers_en": ["Client Ref", "Client ID", "Reference"], "headers_bn": ["ক্লায়েন্ট রেফারেন্স", "ক্লায়েন্ট রেফারেন্স", "রেফারেন্স নম্বর"]}
+      }
+    },
+    "cases": {
+      "fields": {
+        "client_name": {"required": true, "headers_en": ["Client Name", "Client", "Our Client"], "headers_bn": ["মক্কেলের নাম", "ক্লায়েন্টের নাম", "ক্লায়েন্টের নাম"]},
+        "case_no": {"required": true, "headers_en": ["Case No", "Case Number", "Register No"], "headers_bn": ["মামলা নম্বর", "মামলা নং", "কেস নম্বর"]},
+        "case_year": {"required": true, "headers_en": ["Case Year", "Year"], "headers_bn": ["মামলার সাল", "সাল", "বছর"]},
+        "court_system": {"required": true, "headers_en": ["Court System", "Court Division", "Forum"], "headers_bn": ["আদালত ব্যবস্থা", "আদালতের ধরন", "ফোরাম"]},
+        "case_type": {"required": true, "headers_en": ["Case Type", "Case Category"], "headers_bn": ["মামলার ধরন", "মামলার শ্রেণি"]},
+        "party_a": {"required": true, "headers_en": ["Party A", "Petitioner/Appellant", "Plaintiff/Complainant", "Applicant"], "headers_bn": ["পক্ষ ক", "আবেদনকারী", "বাদী", "আপিলকারী"]},
+        "party_b": {"required": false, "headers_en": ["Party B", "Respondent", "Defendant/Accused", "Opposite Party"], "headers_bn": ["পক্ষ খ", "বিবাদী", "প্রতিপক্ষ", "আসামি"]},
+        "court_name": {"required": false, "headers_en": ["Court Name", "Bench", "Courtroom"], "headers_bn": ["আদালতের নাম", "বেঞ্চ", "কোর্টরুম"]},
+        "district": {"required": false, "headers_en": ["District", "District Name"], "headers_bn": ["জেলা"]},
+        "next_date": {"required": false, "headers_en": ["Next Date", "Hearing Date", "Next Hearing"], "headers_bn": ["পরবর্তী তারিখ", "শুনানির তারিখ", "পরবর্তী শুনানি"]},
+        "next_purpose": {"required": false, "headers_en": ["Next Purpose", "Hearing Purpose"], "headers_bn": ["পরবর্তী কার্যক্রম", "শুনানির উদ্দেশ্য"]},
+        "status": {"required": false, "headers_en": ["Status", "Case Status"], "headers_bn": ["অবস্থা", "মামলার অবস্থা"]},
+        "file_no": {"required": false, "headers_en": ["File No", "Paper File Number"], "headers_bn": ["ফাইল নম্বর", "নথি নম্বর"]}
+      }
+    }
+  }
+}

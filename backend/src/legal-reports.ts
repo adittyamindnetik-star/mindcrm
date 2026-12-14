@@ -56,6 +56,7 @@ function csvCell(value:unknown){
   else if(Array.isArray(value)){const joined:string=value.map(v=>csvCell(v)).join('; ');s=joined;}
   else if(typeof value==='object')s=JSON.stringify(value);
   else s=String(value);
+  if(/^[=+\-@\t\r]/.test(s))s="'"+s; // neutralize spreadsheet formula injection
   return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
 }
 // Pure: header row from column labels, one line per row, RFC-4180 quoting.
