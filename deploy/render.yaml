@@ -6,13 +6,15 @@ services:
     runtime: docker
     dockerContext: .
     dockerfilePath: ./deploy/Dockerfile
-    healthCheckPath: /health
+    plan: free
+    region: singapore
+    branch: legal/mvp-tonight
+    healthCheckPath: /v1/health
     autoDeploy: false
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "3000"
+      # PORT is injected by Render; app listens on process.env.PORT
       - key: DATABASE_URL
         sync: false
       - key: SUPABASE_URL

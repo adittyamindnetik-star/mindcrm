@@ -3,7 +3,9 @@ import {BadRequestException,ForbiddenException,UnauthorizedException,ServiceUnav
 import {z} from 'zod';
 import {enforceMfa,mfaPolicy} from './mfa';
 export const uuid=z.string().uuid();
-export const pool=new Pool({connectionString:process.env.DATABASE_URL,max:5,connectionTimeoutMillis:8000,idleTimeoutMillis:10000,statement_timeout:12000,ssl:process.env.PG_CA_CERT?{ca:process.env.PG_CA_CERT,rejectUnauthorized:true}:undefined});
+const dbUrl=process.env.DATABASE_URL||'';
+const needsSsl=/sslmode=(require|verify-ca|verify-full)/.test(dbUrl)||/\.(supabase\.co|pooler\.supabase\.com|neon\.tech)([:/?]|$)/.test(dbUrl);
+export const pool=new Pool({connectionString:dbUrl,max:5,connectionTimeoutMillis:8000,idleTimeoutMillis:10000,statement_timeout:12000,ssl:process.env.PG_CA_CERT?{ca:process.env.PG_CA_CERT,rejectUnauthorized:true}:(needsSsl?{rejectUnauthorized:false}:undefined)});
 export type Context={db:PoolClient;tenant:string;actor:string;role:string;roleId:string};
 export function parse<S extends z.ZodTypeAny>(schema:S,value:unknown):z.output<S>{const r=schema.safeParse(value);if(!r.success)throw new BadRequestException(r.error.issues.map(i=>i.path.join('.')+': '+i.message));return r.data;}
 export async function auth(token:string|undefined,policy:'enrolled'|'required'=mfaPolicy()){
