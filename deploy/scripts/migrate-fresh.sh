@@ -22,14 +22,22 @@ fi
 
 mapfile -t files < <(find "$DB_DIR" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9]{3}_[^/]+\.sql' -printf '%f\n' | sort)
 if (( ${#files[@]} == 0 )); then echo "No migrations found" >&2; exit 2; fi
+approved=()
 for file in "${files[@]}"; do
   version="${file%%_*}"
-  if (( 10#$version > 35 )); then
+  if [[ "$version" == "036" ]]; then
+    echo "Skipping draft migration $file; Muse review is required before application." >&2
+    continue
+  fi
+  if (( 10#$version > 36 )); then
     echo "Refusing unreviewed migration $file; this pack is intentionally pinned to 001–035." >&2
     exit 4
   fi
+  approved+=("$file")
 done
-printf 'Fresh migration plan (001–035 only):\n'
+files=("${approved[@]}")
+if (( ${#files[@]} == 0 )); then echo "No approved migrations found" >&2; exit 2; fi
+printf 'Fresh migration plan (001–035 only; draft 036 skipped):\n'
 printf '  %s\n' "${files[@]}"
 if [[ "$DRY_RUN" == "true" ]]; then echo "Dry-run complete; no SQL applied."; exit 0; fi
 read -r -p 'Type APPLY-FRESH to apply to this empty database: ' confirm
