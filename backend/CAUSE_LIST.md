@@ -1,9 +1,11 @@
 # Supreme Court cause-list ingest (MindCRM Legal)
 
-MVP built 2026-12-14. Status: fetcher + parser + matcher + schema + probe
-are in place and verified against the live official site (see "Probe"
-below). Routes/UI/job wiring is **not** done yet — integration steps at the
-bottom. Nothing here is deployed.
+MVP built 2026-12-14; ingest + matching + API + evening job wired the same
+night. Fetcher/parser verified against the live official site (see "Probe"
+below); store/match/confirm verified against a real PostgreSQL 16 with
+migrations 001-033 applied (exact auto-match + listed diary, fuzzy Confirm
+queue, confirm/reject, unchanged-page skip). UI wiring and alert sending are
+still to do. Nothing here is deployed.
 
 ## What it does
 
@@ -34,8 +36,13 @@ system, unreliable coverage) — those dates stay manual in the diary.
 | High Court | `https://supremecourt.gov.bd/cl/cause_list.php?court_id={id}&date1=DD/MM/YYYY` |
 
 Known AD court_ids: 1, 4, 89, 126 (`AD_COURT_IDS` in `src/cause-list.ts`).
-HCD court_id is per bench (~50–65 benches/day); the full enumeration still
-needs a maintained court_id → courtroom/bench mapping (TODO below).
+HCD court_id is per bench (~50–65 benches/day) with no official index, so
+discovery scans a configurable id list (`benchConfig()`): default HCD
+`1-70`, override with `MINDCRM_HCD_COURT_IDS="1,2,5,16,20-40"` and
+`MINDCRM_AD_COURT_IDS="1,4,89,126"`. Bench labels are placeholders
+("label TBC"); the court/bench label parsed from each page is stored on
+entries and shown to users. A maintained court_id → courtroom mapping is
+still TODO below.
 `result=1` includes the Result column; results are free text with typos —
 store raw, never treat as structured truth.
 
@@ -47,12 +54,13 @@ store raw, never treat as structured truth.
   FK to `legal_cases`/`legal_diary_entries`/`members`). Entries dedupe on
   `entry_hash` (sha256 of division|court|date|serial|case cell|parties), so
   re-fetching an unchanged list upserts and only bumps `last_seen_at`.
-- `src/cause-list.ts` — no new dependencies (global `fetch`, `node:crypto`).
-  Exports `causeListUrl`, `fetchCauseListPage`, `fetchAndParse`,
-  `parseCauseListHtml`, `parseCaseRef`, `parseConnectedRefs`,
-  `expandNumberList`, `normalizeCaseType` + `CASE_TYPE_ALIASES`,
-  `identityFromLegalCase`, `matchEntries`, `partySimilarity`.
-  Not imported by `main.ts` yet.
+- `src/cause-list.ts` — parser/matcher plus bench enumeration
+  (`benchConfig`, `parseCourtIds`), ingest (`fetchBenches`, `ingestFetched`,
+  `runIngestJob`: fetch runs + entry upsert on `entry_hash`, per-tenant
+  matching, `listed` diary creation, forward-only `next_date`), and API
+  handlers (`confirmQueue`, `decideConfirm`, `listedToday`, `runRoute`).
+- `scripts/cause-list-job.cjs` — cron one-shot evening job (below).
+- `tests/cause-list.test.cjs` — enumeration/matching/route/permission tests.
 - `scripts/cause-list-probe.cjs` — standalone live probe (mirrors the
   parser; keep in sync). Sequential requests, 1.5s apart, identifying
   user-agent, HTML cached in `/tmp/mindcrm-cause-list-cache`.
@@ -77,17 +85,22 @@ Matcher smoke test on the same cached pages: exact match for
 under a different type, connected match via `With Crl.P.1021/26`.
 TypeScript: `tsc --strict --noEmit` passes for `src/cause-list.ts`
 (with a node-types stub; project `node_modules` was not installed).
-Migration 033 has **not** been run against a live PostgreSQL yet.
+Migration 033 has since been applied on PostgreSQL 16 (001-033) and the
+ingest/match/confirm flow smoke-tested against it with a synthetic bench
+page (exact + 2 fuzzy, diary creation, unchanged re-run).
 
-## Schedule (evening job design)
+## Schedule (evening job)
 
 Next day's lists usually publish the evening before a sitting day
-(Sun–Thu outside vacation). Planned job, Asia/Dhaka:
-
-- 17:00 / 19:00 / 21:00 / 23:00 — fetch tomorrow for all known court_ids;
-  skip benches whose `raw_sha256` is unchanged (`status='unchanged'`);
-  after each round, run `matchEntries` per tenant and alert new
-  exact/connected matches (evening digest + per-case notice).
+(Sun–Thu outside vacation). `scripts/cause-list-job.cjs` (after
+`npm run build`, with `DATABASE_URL` for the runtime role) fetches
+tomorrow (Asia/Dhaka) once for all configured benches — sequential,
+1s polite delay by default (`--delay-ms`, `--date` overrides) — stores
+entries/fetch runs (unchanged pages skipped by `raw_sha256`), then matches
+every active tenant in its own transaction. Suggested cron (Asia/Dhaka):
+`0 17,19,21,23 * * 0-4`. Re-runs are idempotent; rejected/confirmed
+decisions are never resurrected. Alert sending (evening digest) is not
+built yet — matches carry `alerted_at` for when it is.
 - 13:00 / 16:00 / 19:00 on the sitting day — re-fetch today to capture
   the Result column; update `result_raw`, notify on change.
 - Politeness: ~1 request/sec max, identifying user-agent with contact,
@@ -121,25 +134,26 @@ list (`source_url`):
 - [ ] Parser hardening + alerting on layout change (entry count drops to
       zero on a sitting day = page changed or bench not sitting).
 - [ ] Privacy review for criminal-matter party names in search/notifications.
-- [ ] Run migration 033 on a disposable PostgreSQL and add smoke coverage.
+- [x] Run migration 033 on a disposable PostgreSQL and smoke-test ingest.
 
-## Integration steps (routes/UI, not done tonight)
+## API (wired in main.ts)
 
-1. Job entry point (e.g. `src/jobs.ts` mode or a cron-invoked script):
-   for each court_id, `fetchAndParse` → insert `cause_list_fetch_runs` row
-   → upsert entries on `entry_hash` conflict → per tenant, load running
-   appellate/high_court `legal_cases`, `identityFromLegalCase`,
-   `matchEntries`, insert matches (`exact`/`connected` → `auto_matched`,
-   `fuzzy` → `pending`, `ON CONFLICT (tenant_id,entry_id,case_id) DO NOTHING`).
-2. On auto-match/confirm: create `legal_diary_entries` row
-   (`source='listed'`, entry_date=list_date, purpose=heading) and set
-   `legal_cases.next_date`/`next_purpose`; store its id in
-   `cause_list_matches.diary_entry_id`.
-3. API routes (legal permission): browse entries by date/division/court,
-   cross-bench search (type+number+year, party), "my cases only" filter,
-   Confirm queue list + confirm/reject (sets `decided_by`/`decided_at`).
-4. UI: Court lists section (browse + search + Confirm queue), match badge
-   on case detail, Today widget for tomorrow's listed cases, print day list.
-5. Alerts: evening digest + morning reminder via existing notification
-   path; include bench, heading, serial, and the official-list link +
-   disclaimer.
+- `GET /v1/legal/cause-list/confirm` (`legal:read`) — pending fuzzy queue
+  with entry + our-case + client context, disclaimer included.
+- `POST /v1/legal/cause-list/confirm/:id` (`legal:write`)
+  `{decision:'confirm'|'reject'}` — sets `decided_by`/`decided_at`; confirm
+  creates the `listed` diary entry and moves `next_date` forward.
+- `GET /v1/legal/cause-list/today?date=` (`legal:read`) — my listed cases
+  (auto_matched/confirmed) for the date (default tenant today) + pending count.
+- `POST /v1/legal/cause-list/run` (Admin only)
+  `{date?,division?,court_ids?,delay_ms?}` — manual ingest for one tenant;
+  fetching happens outside the DB transaction, store+match inside it.
+  Default date is tomorrow in the tenant timezone.
+
+## Still to do
+
+1. UI: Court lists section (Confirm queue, listed-today widget, match badge
+   on case detail, print day list), browse/search entries across benches.
+2. Alerts: evening digest + morning reminder; include bench, heading,
+   serial, official-list link + disclaimer; stamp `alerted_at`.
+3. Result-column re-fetch on the sitting day; supplementary-list handling.

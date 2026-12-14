@@ -31,6 +31,8 @@ import {recommendations} from './recommendations';
 import {reconcile} from './reconciliation';
 import * as invitations from './invitations';
 import * as legal from './legal';
+import * as causeList from './cause-list';
+import * as chamber from './chamber';
 import {mfaPolicy} from './mfa';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -126,6 +128,25 @@ class Api{
  @Get('legal/portal/:token') legalPortalView(@Param('token') token:string){return legal.portalView(token);}
  @Post('legal/matters/:id/file') legalFileMatter(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.fileMatter(c,parse(uuid,id),b));}
  @Post('legal/cases/:id/dispose') legalDisposeCase(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.disposeCase(c,parse(uuid,id),b));}
+ @Get('legal/cause-list/confirm') legalCauseConfirmQueue(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>causeList.confirmQueue(c,q));}
+ @Post('legal/cause-list/confirm/:id') legalCauseConfirmDecide(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>causeList.decideConfirm(c,parse(uuid,id),b));}
+ @Get('legal/cause-list/today') legalCauseToday(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>causeList.listedToday(c,q));}
+ @Post('legal/cause-list/run') legalCauseRun(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return causeList.runRoute(a,t,b);}
+ @Get('legal/board') legalBoard(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>chamber.caseBoard(c,q));}
+ @Get('legal/clients-board') legalClientsBoard(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>chamber.clientBoard(c,q));}
+ @Get('legal/reminders') legalReminders(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>chamber.remindersDue(c));}
+ @Post('legal/reminders/hearings') legalQueueHearings(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>chamber.queueHearingReminders(c,b));}
+ @Get('legal/handlers') legalHandlers(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>chamber.handlerLoad(c));}
+ @Patch('legal/cases/:id/next-action') legalNextAction(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>chamber.setNextAction(c,parse(uuid,id),b));}
+ @Post('legal/cases/:id/handover') legalHandover(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>chamber.handoverCase(c,parse(uuid,id),b));}
+ @Get('legal/cases/:id/timeline') legalTimeline(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Query() q:Record<string,string>){return transaction(a,t,c=>chamber.caseTimeline(c,parse(uuid,id),q));}
+ @Get('legal/cases/:id/checklist') legalChecklist(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>chamber.listChecklist(c,parse(uuid,id)));}
+ @Post('legal/cases/:id/checklist/seed') legalChecklistSeed(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:any){return transaction(a,t,c=>chamber.seedChecklist(c,parse(uuid,id),b?.labels));}
+ @Post('legal/cases/:id/checklist') legalChecklistAdd(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>chamber.addChecklistItem(c,parse(uuid,id),b));}
+ @Patch('legal/checklist/:id') legalChecklistUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>chamber.updateChecklistItem(c,parse(uuid,id),b));}
+ @Get('legal/notifications') legalNotifications(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>chamber.listNotifications(c,q));}
+ @Post('legal/notifications') legalNotificationCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>chamber.createNotification(c,b));}
+ @Patch('legal/notifications/:id') legalNotificationMark(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>chamber.markNotification(c,parse(uuid,id),b));}
  @Get('legal/:resource') legalList(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.listEntity(c,r,q));}
  @Post('legal/:resource') legalCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>legal.createEntity(c,r,b));}
  @Patch('legal/:resource/:id') legalUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.updateEntity(c,r,parse(uuid,id),b));}
