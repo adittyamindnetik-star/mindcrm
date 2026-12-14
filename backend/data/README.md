@@ -21,3 +21,43 @@ These reference files are starter data, not a court docket or a legal deadline e
 ## Calendar safety
 
 Do not use these data to calculate limitation periods, filing deadlines, service dates or whether a particular bench will sit. Check the current official calendar and case-specific notice, including vacation bench, supplementary list, local district order and later amendments. Replace `unverified` dates only after a person checks the source document.
+# Supreme Court bench map
+
+See [`bench-map.json`](./bench-map.json) for date-stamped observations of
+Appellate Division and High Court Division court IDs and published labels.
+This is a research snapshot, not an authoritative or permanent court directory.
+
+The Supreme Court site exposes date-driven lists: the Appellate Division Court
+List is available from its Court List page, and the High Court Division index
+links to the selected date's bench/court lists. A page's `court_id` is an
+internal source identifier. It must not be interpreted as a permanent courtroom
+or judge assignment. The cause-list pages publish the human-readable heading
+and, where present, judge names for the chosen date.
+
+| Source | Use | Status |
+|---|---|---|
+| [Appellate Division Court List](https://supremecourt.gov.bd/web/index.php?div_id=1&menu=01&page=bench_list_app.php) | Dated AD Court List headings; IDs 1 and 89 were observed in indexed dated official pages. | Date-specific |
+| [High Court Division list index](https://www.supremecourt.gov.bd/web/index.php?div_id=2&menu=00&page=bench_list.php) | Dated HCD court/bench headings; sample IDs 16, 30 and 116 appear in dated source records. | Date-specific |
+| [Bangladesh Constitution, Article 107](https://bdlaws.minlaw.gov.bd/act-details-367.html) | Article 107(3) provides that the Chief Justice determines the judges constituting a Bench. | Legal source |
+| [Cause-list ingest notes](https://github.com/adittyamindnetik-star/mindcrm/blob/legal/mvp-tonight/backend/CAUSE_LIST.md) | Records the live 2026-12-14 probe for HCD court ID 16. | Project observation |
+
+### Reconstitution and maintenance
+
+Benches are constituted by the Chief Justice under Constitution Article
+107(3). For the HCD, published court/bench headings and judge composition can
+change across dates when benches are reconstituted; AD roster entries also
+change over time. Therefore, preserve `snapshot_date` and `snapshot_url`,
+refresh from the official list for the hearing date, and never use this file
+to predict the bench for a future date. The `unverified` entries for AD IDs 4
+and 126 deliberately have no guessed label. HCD IDs not represented by an
+observed official page remain unmapped.
+
+### Research limitations
+
+The reviewed sources verify sample labels, not a complete court-ID catalogue.
+The upstream HCD scanner probes a configurable ID range, and some IDs may be
+inactive, reused, or absent from a particular day's list. At runtime prefer
+the label parsed from the actual dated official page. Confirm supplementary
+or revised lists and the relevant order sheet before acting. The Supreme
+Court's site access terms/automated-use permission are not assessed by this
+mapping work.
