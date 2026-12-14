@@ -209,7 +209,7 @@ function disposeCase(id){const k=caseById(id);if(confirm('Mark '+caseLabel(k)+' 
 const VIEWS={
 command(){const t=todayISO();
  const ks=DB.cases.filter(k=>matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.handler||'')+' '+(k.locker||'')+' '+(k.nextAction||'')));
- const due=DB.cases.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
+ const due=DB.cases.reduce((s,k)=>s+caseDue(k),0);
  return `<div class="grid">
  <div class="card kpi"><b>${DB.clients.length}</b><span>Clients</span></div>
  <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running').length}</b><span>Running cases</span></div>
@@ -226,13 +226,13 @@ command(){const t=todayISO();
   <td>${esc(k.handler||'—')}</td>
   <td>${k.next?fmt(k.next):'<span class="pill warn">Needs a date</span>'}<div class="mut">${esc(k.purpose||'')}</div></td>
   <td>${esc(k.locker||'—')}</td>
-  <td><b>${money(Math.max(0,k.feeAgreed-k.feeReceived))}</b><div class="mut">of ${money(k.feeAgreed)}</div></td>
+  <td><b>${money(caseDue(k))}</b><div class="mut">of ${money(k.feeAgreed)}</div></td>
   <td>${esc(k.nextAction||'—')}</td>
   <td><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}')">Send</button></td></tr>`).join('')||'<tr><td colspan="8"><div class="empty">No matches.</div></td></tr>'}
  </table></div>`},
 reminders(){const t=todayISO(),tm=addDays(t,1);
  const hearings=DB.cases.filter(k=>k.status==='Running'&&k.next&&k.next<=addDays(t,2)).sort((a,b)=>a.next.localeCompare(b.next));
- const payments=DB.clients.map(c=>({c,due:DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0)})).filter(x=>x.due>0).sort((a,b)=>b.due-a.due);
+ const payments=DB.clients.map(c=>({c,due:DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)})).filter(x=>x.due>0).sort((a,b)=>b.due-a.due);
  return `<h2 style="margin-top:0">Hearing reminders due</h2><div class="list">
  ${hearings.map(k=>`<div class="item"><span class="pill ${k.next===t?'bad':k.next===tm?'warn':''}">${k.next===t?'Today':k.next===tm?'Tomorrow':fmt(k.next)}</span>
   <div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(clientName(k.client))} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')}</div></div><span class="sp"></span>
@@ -256,7 +256,7 @@ today(){const t=todayISO(),tm=addDays(t,1);
  const exp=DB.orders.filter(o=>o.expires<=addDays(t,3));
  const due=DB.tasks.filter(x=>x.status!=='Done'&&x.due<=t);
  const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
- const feeDue=DB.cases.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
+ const feeDue=DB.cases.reduce((s,k)=>s+caseDue(k),0);
  return `<div class="grid">
  <div class="card kpi"><b>${listed.length}</b><span>Listed / diary today</span></div>
  <div class="card kpi"><b>${exp.length}</b><span>Orders running out (3 days)</span></div>
@@ -294,7 +294,7 @@ work(){const t=todayISO();const groups=[['For your review',x=>x.status==='For re
  <h2>Orders running out</h2><div class="list">${DB.orders.slice().sort((a,b)=>a.expires.localeCompare(b.expires)).map(o=>`<div class="item"><span class="pill ${o.expires<=addDays(t,3)?'bad':'warn'}">Expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span><span class="mut">Granted ${fmt(o.granted)} · ${esc(o.note)}</span></div>`).join('')||'<div class="empty">No orders tracked.</div>'}</div>`},
 clients(){return `<div class="row"><h2 style="margin:0">Clients</h2><span class="sp"></span><button class="btn small" onclick="openForm('client')">+ Add client</button></div>
  <table style="margin-top:14px"><tr><th>Client</th><th>Type</th><th>Contact</th><th>Cases</th><th>Fee due</th><th>Prefers</th></tr>
- ${DB.clients.filter(c=>matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
+ ${DB.clients.filter(c=>matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+caseDue(k),0);
  return `<tr class="clickable" onclick="clientDetail('${c.id}')"><td><b>${esc(c.name)}</b><div class="mut">Referred by ${esc(c.referred||'—')}</div></td><td>${esc(c.type)}</td><td>${esc(c.phone)}<div class="mut">${esc(c.email)}</div></td><td>${ks.length}</td><td><b>${money(due)}</b></td><td><span class="pill">${esc(c.pref)}</span></td></tr>`}).join('')}</table>
  <p class="mut">Client pages: revocable link per client showing their cases, next dates and fee due — Phase 2 with portal tokens in the API.</p>`},
 chamber(){const t=todayISO(),tm=addDays(t,1);const pull=DB.files.filter(f=>{const k=caseById(f.case);return k&&k.next===tm});
@@ -304,7 +304,7 @@ chamber(){const t=todayISO(),tm=addDays(t,1);const pull=DB.files.filter(f=>{cons
  <h2>Documents</h2><div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn small" onclick="openForm('doc')">+ Add document</button></div>
  <div class="list">${DB.docs.map(d=>`<div class="item"><div><b>${esc(d.title)}</b><div class="mut">${esc(d.type)} · ${esc(caseLabel(caseById(d.case)))} · ${esc(d.place||d.link||'')} · ${fmt(d.date)}</div></div><span class="sp"></span>${d.priv?'<span class="pill grey">Only me</span>':''}</div>`).join('')}</div>`},
 reports(){const byCourt=Object.keys(COURTS).map(c=>[COURTS[c],DB.cases.filter(k=>k.court===c&&k.status==='Running').length]);
- const due=DB.clients.map(c=>[c.name,DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ const due=DB.clients.map(c=>[c.name,DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
  return `<div class="grid"><div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running').length}</b><span>Running cases</span></div>
  <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Disposed').length}</b><span>Disposed</span></div>
  <div class="card kpi"><b>${DB.matters.filter(m=>m.status!=='Filed').length}</b><span>Open matters</span></div>
@@ -414,8 +414,7 @@ function caseDetail(id){const k=caseById(id);if(!k)return;
  <h3 style="margin-top:16px">Document checklist</h3><div class="list">
  ${(k.checklist||[]).map((d,i)=>`<label class="item clickable" style="flex-direction:row"><input type="checkbox" style="width:auto" ${d.done?'checked':''} onchange="toggleCheck('${k.id}',${i})"><span style="${d.done?'':'font-weight:650'}">${esc(d.name)}</span><span class="sp"></span><span class="pill ${d.done?'ok':'bad'}">${d.done?'In file':'Missing'}</span></label>`).join('')}
  </div><button class="btn ghost small" style="margin-top:10px" onclick="addCheck('${k.id}')">+ Add document</button>
- <h3>Fees (owner-private)</h3><div class="fee-bar"><i style="width:${pct}%"></i></div>
- <p class="mut">Agreed ${money(k.feeAgreed)} · Received ${money(k.feeReceived)} · <b>Due ${money(Math.max(0,k.feeAgreed-k.feeReceived))}</b> (${pct}%)</p>
+ ${billingSection(k)}
  ${orders.length?`<h3>Orders</h3><div class="list">${orders.map(o=>`<div class="item"><span class="pill ${o.expires<=addDays(todayISO(),3)?'bad':'warn'}">Expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span class="mut">${esc(o.note||'')}</span></div>`).join('')}</div>`:''}
  ${tasks.length?`<h3>Tasks</h3><div class="list">${tasks.map(x=>`<div class="item"><div><b>${esc(x.title)}</b><div class="mut">${esc(x.assignee)} · Due ${fmt(x.due)}</div></div><span class="sp"></span><span class="pill grey">${esc(x.status)}</span></div>`).join('')}</div>`:''}
  ${docs.length?`<h3>Documents</h3><div class="list">${docs.map(d=>`<div class="item"><div><b>${esc(d.title)}</b><div class="mut">${esc(d.type)} · ${esc(d.place||d.link||'')}</div></div>${d.priv?'<span class="pill grey">Only me</span>':''}</div>`).join('')}</div>`:''}
@@ -427,7 +426,7 @@ function caseDetail(id){const k=caseById(id);if(!k)return;
  <button class="btn ghost small" onclick="closeDrawer();page='clients';render();clientDetail('${k.client}')">View client</button></div>`)}
 function clientDetail(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;
  const ks=DB.cases.filter(k=>k.client===id),ms=DB.matters.filter(m=>m.client===id);
- const due=ks.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
+ const due=ks.reduce((s,k)=>s+caseDue(k),0);
  openDrawer(`<div class="row"><span class="pill">${esc(c.type)}</span><span class="pill grey">Prefers ${esc(c.pref)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">✕ Close</button></div>
  <h2>${esc(c.name)}</h2>
  <dl class="kv"><dt>Phone</dt><dd>${esc(c.phone||'—')}</dd><dt>Email</dt><dd>${esc(c.email||'—')}</dd>
@@ -435,7 +434,7 @@ function clientDetail(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;
  <div class="row"><button class="btn small" onclick="notifyComposer('${c.id}','','hearing')">🔔 Hearing reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','payment')">Payment reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','document')">Document needed</button></div>
- <h3>Cases (${ks.length})</h3><div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(Math.max(0,k.feeAgreed-k.feeReceived))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
+ <h3>Cases (${ks.length})</h3><div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(caseDue(k))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
  ${ms.length?`<h3>Matters (${ms.length})</h3><div class="list">${ms.map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} · Opposite: ${esc(m.opposite)}</div></div><span class="sp"></span><span class="pill">${esc(m.status)}</span></div>`).join('')}</div>`:''}`)}
 function searchDrop(){const q=$('#q').value.trim().toLowerCase(),box=$('#sdrop');if(!q){box.innerHTML='';return}
  const cases=DB.cases.filter(k=>(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)).toLowerCase().includes(q)).slice(0,6);
@@ -500,7 +499,7 @@ function editNextAction(id){const k=caseById(id);const v=prompt('Next course of 
  k.nextAction=v;logActivity('Updated next action: '+v,id,k.client);save();render();caseDetail(id)}
 function editLocker(id){const k=caseById(id);const v=prompt('Physical file folder / locker location',k.locker||'');if(v===null)return;
  k.locker=v;logActivity('Moved file to '+v,id,k.client);save();render();caseDetail(id)}
-function notifyText(template,c,k){const due=k?Math.max(0,k.feeAgreed-k.feeReceived):DB.cases.filter(x=>x.client===c.id).reduce((s,x)=>s+Math.max(0,x.feeAgreed-x.feeReceived),0);
+function notifyText(template,c,k){const due=k?caseDue(k):DB.cases.filter(x=>x.client===c.id).reduce((s,x)=>s+Math.max(0,x.feeAgreed-x.feeReceived),0);
  if(template==='hearing'&&k)return `Assalamu alaikum ${c.name}, reminder from our chamber: your case ${caseLabel(k)} is listed on ${fmt(k.next)} (${k.purpose||'hearing'}) at ${k.bench||COURTS[k.court]}. Please keep your phone reachable. Thank you.`;
  if(template==='payment')return `Assalamu alaikum ${c.name}, gentle reminder from our chamber: ${money(due)} is due${k?' for '+caseLabel(k):''}. Please arrange payment at your convenience. Thank you.`;
  if(template==='document')return `Assalamu alaikum ${c.name}, we need a document from you${k?' for '+caseLabel(k):''}. Please send it or visit the chamber at your earliest convenience. Thank you.`;
@@ -724,8 +723,9 @@ clientDetail=function(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;ens
  <div class="row"><button class="btn small" onclick="notifyComposer('${c.id}','','hearing')">🔔 Hearing reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','payment')">Payment reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','document')">Document needed</button></div>
- <h3>Cases (${s.ks.length})</h3><div class="list">${s.ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(Math.max(0,k.feeAgreed-k.feeReceived))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
+ <h3>Cases (${s.ks.length})</h3><div class="list">${s.ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(caseDue(k))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
  ${s.ms.length?`<h3>Matters (${s.ms.length})</h3><div class="list">${s.ms.map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} · Opposite: ${esc(m.opposite)}</div></div><span class="sp"></span><span class="pill">${esc(m.status)}</span></div>`).join('')}</div>`:''}
+ ${clientBillingSection(c)}
  ${clientLinkSection(c)}
  <h3 style="margin-top:18px">Client timeline</h3><div class="list">
  ${s.events.map(e=>`<div class="item"><b>${fmt(e.at)}</b><span>${esc(e.text)}</span></div>`).join('')||'<div class="empty">No history yet.</div>'}</div>`)};
@@ -770,7 +770,7 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
  const courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;
  const cases=DB.cases.filter(k=>courtOk(k)&&handlerOk(k));
  if(repType==='register')return{title:'Case register',cols:['Case','Parties','Court / Bench','Client','Handler','Next date','Status','Fee due'],
-  rows:cases.map(k=>[caseLabel(k),k.petitioner+' vs '+k.respondent,(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'Needs date',k.status,money(Math.max(0,k.feeAgreed-k.feeReceived))])};
+  rows:cases.map(k=>[caseLabel(k),k.petitioner+' vs '+k.respondent,(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'Needs date',k.status,money(caseDue(k))])};
  if(repType==='hearings')return{title:'Hearing list '+fmt(repFrom)+' – '+fmt(repTo),cols:['Date','Sl.','Case','Purpose','Court / Bench','Client','Handler','Locker'],
   rows:cases.filter(k=>k.status==='Running'&&inRange(k.next)).sort((a,b)=>a.next.localeCompare(b.next))
    .map(k=>[fmt(k.next),k.serial||'—',caseLabel(k),k.purpose||'—',(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.locker||'—'])};
@@ -784,7 +784,7 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
    rows:names.map(n=>{const ks=DB.cases.filter(k=>k.handler===n&&k.status==='Running'&&courtOk(k));
     const ts=DB.tasks.filter(x=>x.assignee===n&&x.status!=='Done');
     return[n,ks.length,ks.filter(k=>k.next&&k.next<=addDays(todayISO(),7)).length,ks.filter(k=>!k.next).length,
-     ts.length,ts.filter(x=>x.due<todayISO()).length,money(ks.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0))]})}}
+     ts.length,ts.filter(x=>x.due<todayISO()).length,money(ks.reduce((s,k)=>s+caseDue(k),0))]})}}
  if(repType==='clients')return{title:'Client summary',cols:['Client','Since','Cases','Running','Courts','Fees received','Fee due','Docs missing','Next hearing'],
   rows:DB.clients.map(c=>{const s=clientSummary(c);return[c.name,s.dates.length?fmt(s.dates[0]):'—',s.ks.length,
    s.ks.filter(k=>k.status==='Running').length,s.courts.join(', ')||'—',money(s.received),money(s.due),s.missing.length,
@@ -792,6 +792,11 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
  if(repType==='orders')return{title:'Orders expiring',cols:['Expires','Order','Case','Client','Granted','Note'],
   rows:DB.orders.filter(o=>inRange(o.expires)&&courtOk(caseById(o.case)||{})).sort((a,b)=>a.expires.localeCompare(b.expires))
    .map(o=>{const k=caseById(o.case);return[fmt(o.expires),o.type,caseLabel(k),clientName(k?k.client:''),fmt(o.granted),o.note||'']})};
+ if(repType==='billing'){const rows=[];cases.forEach(k=>{ensureBillingCase(k);
+   (k.invoices||[]).forEach(inv=>{const paid=invoicePaid(k,inv.id);
+    rows.push([inv.number,fmt(inv.date),fmt(inv.due),clientName(k.client),caseLabel(k),money(inv.amount),money(paid),money(Math.max(0,inv.amount-paid)),invoiceStatus(k,inv),
+     (k.payments||[]).filter(x=>x.invoiceId===inv.id).map(x=>fmt(x.date)+' '+money(x.amount)+' '+x.method).join('; ')||'—'])})});
+  return{title:'Invoices & partial payments',cols:['Invoice','Issued','Due','Client','Case','Amount','Paid','Outstanding','Status','Partial payments'],rows}}
  if(repType==='docs')return{title:'Documents missing',cols:['Document','Case','Client','Handler','Next hearing'],
   rows:cases.flatMap(k=>(k.checklist||[]).filter(d=>!d.done).map(d=>[d.name,caseLabel(k),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'—']))};
  const months=[];const base=new Date();base.setDate(1);
@@ -804,7 +809,7 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
    DB.cases.filter(k=>k.status==='Disposed'&&inMonth(k.disposedOn||k.filed)).length,
    DB.cases.filter(k=>inMonth(k.next)).length,
    money(DB.cases.filter(k=>inMonth(k.filed)).reduce((s,k)=>s+k.feeReceived,0)),
-   money(DB.cases.filter(k=>inMonth(k.filed)).reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0))])}
+   money(DB.cases.filter(k=>inMonth(k.filed)).reduce((s,k)=>s+caseDue(k),0))])}
  return{title:'Monthly practice (last 6 months)',cols:['Month','Matters opened','Cases filed','Disposed','Hearings listed','Fees received (filed)','Fee due (filed)'],rows:months}}
 function exportReportCsv(){const r=reportData();
  const csv=[r.cols,...r.rows].map(row=>row.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
@@ -818,7 +823,7 @@ function printReport(){const r=reportData();
 VIEWS.reports=function(){const r=reportData();
  const handlers=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];
  const types=[['register','Case register'],['hearings','Hearing list'],['fees','Fees due aging'],['handlers','Handler workload'],
-  ['clients','Client summary'],['orders','Orders expiring'],['docs','Documents missing'],['monthly','Monthly practice']];
+  ['clients','Client summary'],['billing','Invoices & partial payments'],['orders','Orders expiring'],['docs','Documents missing'],['monthly','Monthly practice']];
  return `<div class="card"><h3>Report builder</h3>
  <div class="row">
  <select style="flex:1 1 200px" onchange="repType=this.value;render()">${types.map(([v,l])=>`<option value="${v}" ${repType===v?'selected':''}>${l}</option>`).join('')}</select>
@@ -835,6 +840,145 @@ VIEWS.reports=function(){const r=reportData();
  ${r.rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+r.cols.length+'"><div class="empty">No rows for these filters.</div></td></tr>'}
  </table></div>`};
 
+
+/* ===== Chamber billing: quotations, invoices, partial payments ===== */
+function billSeq(prefix){const n=DB.cases.reduce((s,k)=>s+((k.quotations||[]).length+(k.invoices||[]).length),0)+1;
+ return prefix+'-'+new Date().getFullYear()+'-'+String(n).padStart(3,'0')}
+function ensureBillingCase(k){const t=todayISO();
+ if(!k.quotations)k.quotations=k.feeAgreed?[{id:'q-'+k.id,number:'QT-'+k.year+'-'+k.id.slice(1).padStart(3,'0'),
+  date:k.filed||t,due:addDays(k.filed||t,14),amount:k.feeAgreed,status:k.feeReceived>0?'accepted':'sent'}]:[];
+ if(!k.invoices)k.invoices=(k.feeAgreed&&(k.feeReceived>0||k.status==='Disposed'))?[{id:'inv-'+k.id,
+  number:'INV-'+k.year+'-'+k.id.slice(1).padStart(3,'0'),date:k.filed||t,due:addDays(k.filed||t,30),
+  amount:k.feeAgreed,status:'unpaid'}]:[];
+ if(!k.payments){k.payments=[];
+  if(k.feeReceived>0){const inv=k.invoices[0];
+   if(k.feeReceived>=20000){const first=Math.round(k.feeReceived*0.6);
+    k.payments.push({id:'pay-'+k.id+'-1',date:addDays(k.filed||t,7),amount:first,method:'bank',ref:'Opening payment 1',invoiceId:inv?inv.id:''});
+    k.payments.push({id:'pay-'+k.id+'-2',date:addDays(k.filed||t,21),amount:k.feeReceived-first,method:'bKash',ref:'Opening payment 2',invoiceId:inv?inv.id:''});
+   }else k.payments.push({id:'pay-'+k.id+'-1',date:addDays(k.filed||t,7),amount:k.feeReceived,method:'cash',ref:'Opening payment',invoiceId:inv?inv.id:''});
+  }}
+ if(k.payments.length)k.feeReceived=k.payments.reduce((s,x)=>s+(+x.amount||0),0);
+ return k}
+function ensureBilling(){DB.cases.forEach(ensureBillingCase)}
+const _ensureDataBase=ensureData;
+ensureData=function(){_ensureDataBase();ensureBilling()};
+function invoicePaid(k,invId){return (k.payments||[]).filter(x=>x.invoiceId===invId).reduce((s,x)=>s+(+x.amount||0),0)}
+function invoiceStatus(k,inv){const paid=invoicePaid(k,inv.id);
+ if(paid>=inv.amount)return 'paid';if(paid>0)return inv.due<todayISO()?'partial · overdue':'partial';
+ return inv.due<todayISO()?'overdue':'unpaid'}
+function billTotals(k){ensureBillingCase(k);
+ const invoiced=(k.invoices||[]).reduce((s,x)=>s+(+x.amount||0),0);
+ const paid=(k.payments||[]).reduce((s,x)=>s+(+x.amount||0),0);
+ const outstanding=Math.max(0,(invoiced||k.feeAgreed||0)-paid);
+ return{agreed:k.feeAgreed||0,invoiced,paid,outstanding,
+  pct:(invoiced||k.feeAgreed)?Math.min(100,Math.round(paid/(invoiced||k.feeAgreed)*100)):0}}
+function caseDue(k){return billTotals(k).outstanding}
+function billingSection(k){if(!canFees())return `<h3>Billing (owner-private)</h3>
+ <div class="empty">Quotations, invoices and payments are visible to the Owner only.</div>`;
+ const b=billTotals(k);
+ return `<h3>Billing — quotation, invoice &amp; partial payments</h3>
+ <div class="fee-bar"><i style="width:${b.pct}%"></i></div>
+ <p class="mut">Fee agreed <b>${money(b.agreed)}</b> · Invoiced <b>${money(b.invoiced)}</b> ·
+ Paid <b>${money(b.paid)}</b> · Outstanding <b>${money(b.outstanding)}</b> (${b.pct}% paid)</p>
+ <div class="row"><button class="btn ghost small" onclick="billingForm('quotation','${k.id}')">+ Create quotation</button>
+ <button class="btn ghost small" onclick="billingForm('invoice','${k.id}')">+ Create invoice</button>
+ <button class="btn small" onclick="billingForm('payment','${k.id}')">Record partial payment</button>
+ <button class="btn ghost small" onclick="notifyComposer('${k.client}','${k.id}','payment')">Payment reminder</button></div>
+ ${(k.quotations||[]).length?`<h4>Quotations</h4><div class="list">${k.quotations.map(q=>`<div class="item">
+  <div><b>${esc(q.number)}</b> · ${money(q.amount)}<div class="mut">${fmt(q.date)} · valid till ${fmt(q.due)}</div></div>
+  <span class="sp"></span><span class="pill ${q.status==='converted'?'ok':q.status==='accepted'?'':'grey'}">${esc(q.status)}</span>
+  ${q.status!=='converted'?`<button class="btn ghost small" onclick="convertQuotation('${k.id}','${q.id}')">Convert to invoice</button>`:''}
+  <button class="btn ghost small" onclick="printQuotation('${k.id}','${q.id}')">Print</button></div>`).join('')}</div>`:''}
+ ${(k.invoices||[]).length?`<h4>Invoices</h4><div class="list">${k.invoices.map(inv=>{const paid=invoicePaid(k,inv.id),st=invoiceStatus(k,inv);
+  return `<div class="item"><div><b>${esc(inv.number)}</b> · ${money(inv.amount)}
+  <div class="mut">Issued ${fmt(inv.date)} · Due ${fmt(inv.due)} · Paid ${money(paid)} · Outstanding ${money(Math.max(0,inv.amount-paid))}</div></div>
+  <span class="sp"></span><span class="pill ${st==='paid'?'ok':st.includes('overdue')?'bad':'warn'}">${esc(st)}</span>
+  ${paid<inv.amount?`<button class="btn small" onclick="billingForm('payment','${k.id}','${inv.id}')">Record payment</button>`:''}
+  <button class="btn ghost small" onclick="printInvoice('${k.id}','${inv.id}')">Print invoice</button></div>`}).join('')}</div>`:''}
+ ${(k.payments||[]).length?`<h4>Payment history</h4><div class="list">${k.payments.slice().reverse().map(x=>`<div class="item">
+  <div><b>${money(x.amount)}</b> · ${esc(x.method)}<div class="mut">${fmt(x.date)}${x.ref?' · Ref '+esc(x.ref):''}</div></div>
+  <span class="sp"></span><button class="btn ghost small" onclick="printReceipt('${k.id}','${x.id}')">Print receipt</button></div>`).join('')}</div>`:''}`}
+function clientBillingSection(c){if(!canFees())return `<h3>Billing (owner-private)</h3>
+ <div class="empty">Invoices and payments are visible to the Owner only.</div>`;
+ const ks=DB.cases.filter(k=>k.client===c.id);ks.forEach(ensureBillingCase);
+ const agreed=ks.reduce((s,k)=>s+billTotals(k).agreed,0),invoiced=ks.reduce((s,k)=>s+billTotals(k).invoiced,0),
+  paid=ks.reduce((s,k)=>s+billTotals(k).paid,0),out=ks.reduce((s,k)=>s+billTotals(k).outstanding,0);
+ const invs=ks.flatMap(k=>(k.invoices||[]).map(inv=>({k,inv})));
+ return `<h3>Billing summary</h3>
+ <p class="mut">Agreed <b>${money(agreed)}</b> · Invoiced <b>${money(invoiced)}</b> · Paid <b>${money(paid)}</b> · Outstanding <b>${money(out)}</b></p>
+ ${invs.length?`<div class="list">${invs.map(({k,inv})=>{const p=invoicePaid(k,inv.id),st=invoiceStatus(k,inv);
+  return `<div class="item"><div><b>${esc(inv.number)}</b> · ${esc(caseLabel(k))}
+  <div class="mut">${money(inv.amount)} · Paid ${money(p)} · Outstanding ${money(Math.max(0,inv.amount-p))} · Due ${fmt(inv.due)}</div></div>
+  <span class="sp"></span><span class="pill ${st==='paid'?'ok':st.includes('overdue')?'bad':'warn'}">${esc(st)}</span>
+  ${p<inv.amount?`<button class="btn small" onclick="billingForm('payment','${k.id}','${inv.id}')">Record payment</button>`:''}
+  <button class="btn ghost small" onclick="printInvoice('${k.id}','${inv.id}')">Print</button></div>`}).join('')}</div>`
+  :'<div class="empty">No invoices yet — open a case to create a quotation or invoice.</div>'}`}
+function billingForm(kind,caseId,invoiceId){if(!canFees()){toast('Billing is owner-only');return}
+ const k=caseById(caseId);if(!k)return;ensureBillingCase(k);const b=billTotals(k);
+ const inv=invoiceId?(k.invoices||[]).find(x=>x.id===invoiceId):null;
+ const outstanding=inv?Math.max(0,inv.amount-invoicePaid(k,inv.id)):b.outstanding;
+ const title=kind==='quotation'?'Create quotation':kind==='invoice'?'Create invoice':'Record partial payment';
+ $('#dlg2body').innerHTML=`<h2>${title}</h2><p class="mut">${esc(caseLabel(k))} · ${esc(clientName(k.client))}</p>
+ <form id="billform" style="padding:0">
+ <label class="full">Amount (৳)<input id="bill-amount" type="number" min="1" required
+   value="${kind==='payment'?outstanding:(kind==='quotation'?(b.agreed||''):Math.max(0,b.agreed-b.invoiced)||b.agreed||'')}"></label>
+ ${kind==='payment'?`<label>Method<select id="bill-method"><option>cash</option><option>bank</option><option>bKash</option></select></label>
+ <label>Date<input id="bill-date" type="date" value="${todayISO()}"></label>
+ <label class="full">Reference<input id="bill-ref" placeholder="Receipt / transaction ref"></label>
+ <p class="mut full">Outstanding: <b>${money(outstanding)}</b>${inv?' on '+esc(inv.number):''}. Partial payments are welcome — pay any amount up to outstanding.</p>`
+ :`<label>Date<input id="bill-date" type="date" value="${todayISO()}"></label>
+ <label>${kind==='quotation'?'Valid till':'Due date'}<input id="bill-due" type="date" value="${addDays(todayISO(),kind==='quotation'?14:30)}"></label>`}
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
+ <button class="btn">Save</button></div></form>`;
+ $('#billform').onsubmit=e=>{e.preventDefault();
+  const amount=+$('#bill-amount').value,date=$('#bill-date').value||todayISO();
+  if(!(amount>0)){toast('Enter an amount above zero');return}
+  if(kind==='quotation'){const q={id:'q'+Date.now(),number:billSeq('QT'),date,due:$('#bill-due').value||addDays(date,14),amount,status:'sent'};
+   k.quotations.push(q);logActivity('Created quotation '+q.number+' for '+money(amount),k.id,k.client);toast('Quotation '+q.number+' created')}
+  else if(kind==='invoice'){const inv2={id:'inv'+Date.now(),number:billSeq('INV'),date,due:$('#bill-due').value||addDays(date,30),amount,status:'unpaid'};
+   k.invoices.push(inv2);logActivity('Created invoice '+inv2.number+' for '+money(amount),k.id,k.client);toast('Invoice '+inv2.number+' created')}
+  else{if(amount>outstanding){toast('Overpayment blocked — outstanding is '+money(outstanding));return}
+   const target=inv||(k.invoices||[]).find(x=>invoicePaid(k,x.id)<x.amount);
+   const pay={id:'pay'+Date.now(),date,amount,method:$('#bill-method').value,ref:$('#bill-ref').value.trim(),invoiceId:target?target.id:''};
+   k.payments.push(pay);k.feeReceived=billTotals(k).paid;
+   logActivity('Recorded partial payment '+money(amount)+' via '+pay.method,k.id,k.client);
+   toast('Payment recorded — outstanding '+money(billTotals(k).outstanding))}
+  save();$('#dlg2').close();render();caseDetail(k.id)};
+ $('#dlg2').showModal()}
+function convertQuotation(caseId,quoteId){if(!canFees()){toast('Billing is owner-only');return}
+ const k=caseById(caseId);if(!k)return;ensureBillingCase(k);
+ const q=k.quotations.find(x=>x.id===quoteId);if(!q||q.status==='converted')return;
+ const inv={id:'inv'+Date.now(),number:billSeq('INV'),date:todayISO(),due:addDays(todayISO(),30),amount:q.amount,status:'unpaid',quotationId:q.id};
+ k.invoices.push(inv);q.status='converted';
+ logActivity('Converted quotation '+q.number+' to invoice '+inv.number,k.id,k.client);
+ save();render();caseDetail(k.id);toast('Invoice '+inv.number+' created from '+q.number)}
+function printQuotation(caseId,quoteId){const k=caseById(caseId),q=(k.quotations||[]).find(x=>x.id===quoteId);if(!q)return;
+ printSection(printHead('Quotation '+q.number,caseLabel(k))+
+ `<p>Client: <b>${esc(clientName(k.client))}</b><br>Case: ${esc(k.petitioner)} vs ${esc(k.respondent)} (${esc(COURTS[k.court]||'')})<br>
+ Date: ${fmt(q.date)} · Valid till: ${fmt(q.due)}</p>
+ <table><tr><th>Description</th><th>Amount</th></tr>
+ <tr><td>Professional fee — ${esc(caseLabel(k))}</td><td>${money(q.amount)}</td></tr></table>
+ <p>Partial payments accepted. This quotation is valid till ${fmt(q.due)}.</p>`)}
+function printInvoice(caseId,invoiceId){const k=caseById(caseId),inv=(k.invoices||[]).find(x=>x.id===invoiceId);if(!inv)return;
+ const paid=invoicePaid(k,inv.id),b=billTotals(k);
+ printSection(printHead('Invoice '+inv.number,caseLabel(k))+
+ `<p>Client: <b>${esc(clientName(k.client))}</b><br>Case: ${esc(k.petitioner)} vs ${esc(k.respondent)} (${esc(COURTS[k.court]||'')})<br>
+ Issued: ${fmt(inv.date)} · Due: ${fmt(inv.due)} · Status: ${esc(invoiceStatus(k,inv))}</p>
+ <table><tr><th>Description</th><th>Amount</th></tr>
+ <tr><td>Professional fee — ${esc(caseLabel(k))}</td><td>${money(inv.amount)}</td></tr>
+ <tr><td>Paid (partial payments)</td><td>${money(paid)}</td></tr>
+ <tr><td><b>Outstanding on this invoice</b></td><td><b>${money(Math.max(0,inv.amount-paid))}</b></td></tr></table>
+ <p>Fee agreed ${money(b.agreed)} · Total invoiced ${money(b.invoiced)} · Total paid ${money(b.paid)} · Total outstanding ${money(b.outstanding)}.</p>
+ ${(k.payments||[]).filter(x=>x.invoiceId===inv.id).length?'<h3>Payments received</h3>'+k.payments.filter(x=>x.invoiceId===inv.id)
+  .map(x=>`<div class="print-row">${fmt(x.date)} — ${money(x.amount)} via ${esc(x.method)}${x.ref?' · Ref '+esc(x.ref):''}</div>`).join(''):''}`)}
+function printReceipt(caseId,paymentId){const k=caseById(caseId),x=(k.payments||[]).find(p=>p.id===paymentId);if(!x)return;
+ const inv=(k.invoices||[]).find(i=>i.id===x.invoiceId),b=billTotals(k);
+ printSection(printHead('Payment receipt',caseLabel(k))+
+ `<p>Received from: <b>${esc(clientName(k.client))}</b><br>Case: ${esc(k.petitioner)} vs ${esc(k.respondent)}<br>
+ Date: ${fmt(x.date)} · Method: ${esc(x.method)}${x.ref?' · Ref: '+esc(x.ref):''}${inv?'<br>Against invoice: '+esc(inv.number):''}</p>
+ <table><tr><th>Amount received</th><th>Total paid</th><th>Outstanding</th></tr>
+ <tr><td><b>${money(x.amount)}</b></td><td>${money(b.paid)}</td><td>${money(b.outstanding)}</td></tr></table>
+ <p>Thank you. Partial payments are recorded against your case fee.</p>`)}
 
 applyTheme();
 

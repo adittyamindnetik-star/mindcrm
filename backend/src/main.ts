@@ -34,6 +34,7 @@ import * as legal from './legal';
 import * as causeList from './cause-list';
 import * as chamber from './chamber';
 import * as legalReports from './legal-reports';
+import * as legalBilling from './legal-billing';
 import {mfaPolicy} from './mfa';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -153,6 +154,12 @@ class Api{
  @Get('legal/reports') legalReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.generateReport(c,q));}
  @Get('legal/file-register') legalFileRegister(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.clientFileRegister(c,q));}
  @Get('legal/cause-list/parity') legalCauseParity(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.causeListParity(c,q));}
+ @Post('legal/cases/:id/quotations') legalCaseQuotation(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legalBilling.createCaseQuotation(c,parse(uuid,id),b));}
+ @Post('legal/cases/:id/invoices') legalCaseInvoice(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legalBilling.createCaseInvoice(c,parse(uuid,id),b));}
+ @Post('legal/cases/:id/payments') legalCasePayment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Headers('idempotency-key') k:string,@Body() b:unknown){return transaction(a,t,c=>legalBilling.recordCasePayment(c,parse(uuid,id),b));}
+ @Get('legal/cases/:id/billing') legalCaseBilling(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalBilling.caseBilling(c,parse(uuid,id)));}
+ @Get('legal/clients/:id/billing') legalClientBilling(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalBilling.clientBilling(c,parse(uuid,id)));}
+ @Get('legal/payments/:id/receipt') legalFeeReceipt(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalBilling.feeReceiptData(c,parse(uuid,id)));}
  @Get('legal/:resource') legalList(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.listEntity(c,r,q));}
  @Post('legal/:resource') legalCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>legal.createEntity(c,r,b));}
  @Patch('legal/:resource/:id') legalUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.updateEntity(c,r,parse(uuid,id),b));}
