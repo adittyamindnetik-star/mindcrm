@@ -1,0 +1,16 @@
+{
+  "id": "../legal.html?edition=legal",
+  "name": "MindCRM Legal Chamber",
+  "short_name": "MindCRM Legal",
+  "description": "Chamber workspace shell",
+  "start_url": "../legal.html?source=pwa",
+  "scope": "../",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f6fa",
+  "theme_color": "#111a31",
+  "lang": "en",
+  "icons": [
+    {"src":"icons/mindcrm-legal-v2.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  ]
+}

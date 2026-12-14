@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const {execFileSync}=require('node:child_process');
+const dir=path.join(__dirname,'../trial/pwa-v2');
+test('v2 manifest parses and points to a standalone shell and vector icon',()=>{const m=JSON.parse(fs.readFileSync(path.join(dir,'manifest.webmanifest')));assert.equal(m.display,'standalone');assert.equal(m.start_url,'../legal.html?source=pwa');assert.ok(m.icons.some(x=>x.src.endsWith('.svg')));});
+test('service worker syntax is valid and cache is limited to exact shell assets',()=>{execFileSync(process.execPath,['--check',path.join(dir,'service-worker.js')]);const sw=fs.readFileSync(path.join(dir,'service-worker.js'),'utf8');assert.match(sw,/const VERSION = 'mindcrm-legal-shell-v2'/);assert.match(sw,/if\(url\.origin!==self\.location\.origin\|\|!ALLOW\.has\(url\.href\)\) return/);assert.match(sw,/request\.method!=='GET'/);assert.doesNotMatch(sw,/sync'|sync"/);});
+test('push payload design keeps client and case data off lock screens',()=>{const doc=fs.readFileSync(path.join(dir,'PWA_V2.md'),'utf8');assert.match(doc,/Exclude party names,\s*case numbers,\s*fee figures/);assert.match(doc,/not implemented/);});
