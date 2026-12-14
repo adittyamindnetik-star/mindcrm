@@ -1,0 +1,220 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MindCRM Legal — Chamber</title>
+<style>
+:root{--navy:#10182e;--violet:#6d4bd8;--violet2:#8b6ff0;--bg:#f4f5fa;--card:#fff;--ink:#182036;--mut:#68708a;--line:#e3e6f0;--ok:#0e8a5f;--warn:#b7791f;--bad:#c0392b;--radius:14px}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--violet);text-decoration:none}button{font:inherit;cursor:pointer}
+.app{display:flex;min-height:100vh}
+.side{width:228px;background:var(--navy);color:#cfd6ee;padding:18px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{color:#fff;font-weight:800;font-size:19px;padding:4px 8px 2px}.brand span{color:var(--violet2)}
+.sub{color:#8d97ba;font-size:12px;padding:0 8px 16px}
+.nav button{display:flex;width:100%;gap:10px;align-items:center;background:none;border:0;color:#cfd6ee;padding:10px;border-radius:10px;text-align:left}
+.nav button:hover{background:#1a2342}.nav button.on{background:var(--violet);color:#fff}
+.side .foot{margin-top:auto;font-size:12px;color:#8d97ba;padding:8px}
+.main{flex:1;min-width:0;padding:20px 26px 60px}
+.top{display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.top h1{font-size:24px;margin:0;flex:1}
+.search{flex:0 1 340px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.btn{background:var(--violet);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:6px 10px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.kpi b{font-size:28px;display:block}.kpi span{color:var(--mut)}
+h2{font-size:17px;margin:18px 0 10px}h3{margin:0 0 8px;font-size:15px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{background:#fafbff;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:#eeeafd;color:var(--violet)}
+.pill.ok{background:#e2f4ec;color:var(--ok)}.pill.warn{background:#fdf0d8;color:var(--warn)}.pill.bad{background:#fbe7e4;color:var(--bad)}.pill.grey{background:#eef0f6;color:var(--mut)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 14px}.tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.mut{color:var(--mut)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.list{display:grid;gap:10px}.item{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:var(--radius);padding:28px;text-align:center;color:var(--mut)}
+dialog{border:0;border-radius:16px;padding:0;width:min(620px,94vw)}dialog::backdrop{background:rgba(10,14,30,.45)}
+form{padding:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}form h2{grid-column:1/-1;margin:0}
+label{font-size:13px;color:var(--mut);display:grid;gap:5px}label.full{grid-column:1/-1}
+input,select,textarea{padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;color:var(--ink);background:#fff;width:100%}
+.formfoot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:11px;display:none;z-index:9}
+@media(max-width:820px){.side{width:64px}.side .lbl,.sub,.foot{display:none}.main{padding:16px}form{grid-template-columns:1fr}}
+@media print{.side,.top .btn,.top .search,.tabs{display:none}.main{padding:0}body{background:#fff}}
+</style></head><body>
+<div class="app">
+<aside class="side"><div class="brand">Mind<span>CRM</span> Legal</div><div class="sub">Chamber workspace</div>
+<nav class="nav" id="nav"></nav>
+<div class="foot">Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
+<main class="main">
+<div class="top"><h1 id="title">Today</h1><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" oninput="render()">
+<button class="btn ghost" onclick="connectApi()">Connect API</button><button class="btn ghost" onclick="window.print()">Print</button><button class="btn" onclick="openForm('case')">+ Add case</button></div>
+<div id="view"></div>
+</main></div>
+<dialog id="dlg"><form id="form" method="dialog"></form></dialog>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayISO=()=>new Date().toISOString().slice(0,10);
+const addDays=(iso,n)=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
+const money=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+const COURTS={appellate:'Appellate Division',high_court:'High Court Division',judge_court:'Judge Court',tribunal:'Tribunals'};
+const PARTIES={appellate:['Appellant','Respondent'],high_court:['Petitioner','Respondent'],judge_court:['Plaintiff / Complainant','Defendant / Accused'],tribunal:['Applicant','Opposite party']};
+function seed(){const t=todayISO();return {
+clients:[
+{id:'c1',name:'Arif Rahman',type:'Individual',phone:'017••• •••01',email:'arif@example.com',referred:'Senior chamber',pref:'WhatsApp',notes:''},
+{id:'c2',name:'Delta Textiles Ltd',type:'Company',phone:'018••• •••02',email:'legal@delta.example',referred:'Existing client',pref:'Email',notes:''},
+{id:'c3',name:'Nasrin Akter',type:'Individual',phone:'019••• •••03',email:'',referred:'Walk-in',pref:'Phone call',notes:''}],
+cases:[
+{id:'k1',court:'high_court',type:'Writ Petition',no:'4521',year:2026,petitioner:'Arif Rahman',respondent:'Government of Bangladesh',side:'Petitioner',client:'c1',instructed:'',section:'Article 102',district:'Dhaka',bench:'Court No. 12',filed:addDays(t,-40),next:t,purpose:'For Hearing',status:'Running',feeAgreed:150000,feeReceived:100000,tell:true,own:true,oppAdv:'DAG office'},
+{id:'k2',court:'judge_court',type:'Money Suit',no:'118',year:2025,petitioner:'Delta Textiles Ltd',respondent:'Green Traders',side:'Plaintiff',client:'c2',instructed:'',section:'CPC',district:'Gazipur',bench:'Joint District Judge',filed:addDays(t,-120),next:addDays(t,1),purpose:'For Evidence',status:'Running',feeAgreed:300000,feeReceived:120000,tell:true,own:true,oppAdv:'Adv. Karim'},
+{id:'k3',court:'appellate',type:'Civil Appeal',no:'88',year:2026,petitioner:'Nasrin Akter',respondent:'City Corporation',side:'Appellant',client:'c3',instructed:'Senior Adv. Chowdhury',section:'',district:'Dhaka',bench:'Appellate Division',filed:addDays(t,-15),next:'',purpose:'',status:'Running',feeAgreed:200000,feeReceived:200000,tell:false,own:true,oppAdv:''},
+{id:'k4',court:'tribunal',type:'Artha Rin Suit',no:'640',year:2024,petitioner:'Delta Textiles Ltd',respondent:'Metro Bank',side:'Defendant',client:'c2',instructed:'',section:'Artha Rin Adalat Ain',district:'Dhaka',bench:'Artha Rin Adalat 3',filed:addDays(t,-300),next:addDays(t,6),purpose:'For Argument',status:'Running',feeAgreed:250000,feeReceived:80000,tell:true,own:true,oppAdv:'Adv. Sultana'}],
+matters:[
+{id:'m1',title:'Land mutation dispute — Uttara plot',client:'c1',opposite:'Rahim Uddin',nature:'Property / mutation',status:'In progress',opened:addDays(t,-9)},
+{id:'m2',title:'Cheque dishonour notice',client:'c3',opposite:'Green Traders',nature:'NI Act — notice stage',status:'Waiting',opened:addDays(t,-3)}],
+orders:[
+{id:'o1',case:'k1',type:'Stay',granted:addDays(t,-12),expires:addDays(t,2),note:'Stay of impugned order'},
+{id:'o2',case:'k4',type:'Injunction',granted:addDays(t,-20),expires:addDays(t,9),note:'Status quo'}],
+tasks:[
+{id:'t1',title:'Prepare paper book for Writ Petition 4521',case:'k1',assignee:'Junior — Tanvir',due:t,status:'For review'},
+{id:'t2',title:'Collect certified copy of order',case:'k2',assignee:'Clerk — Mamun',due:addDays(t,-1),status:'Open'},
+{id:'t3',title:'Draft legal notice',case:'',assignee:'Junior — Tanvir',due:addDays(t,1),status:'Open'}],
+docs:[
+{id:'d1',title:'Writ petition with annexures',type:'Petition',case:'k1',client:'c1',link:'',place:'Chamber shelf A-3',date:addDays(t,-40),priv:false},
+{id:'d2',title:'Vakalatnama — Delta Textiles',type:'Vakalatnama',case:'k2',client:'c2',link:'',place:'File room',date:addDays(t,-100),priv:true}],
+files:[
+{id:'f1',no:'MF-001',case:'k1',place:'Shelf A-3',status:'In place'},
+{id:'f2',no:'MF-002',case:'k2',place:'Court bag',status:'Out'},
+{id:'f3',no:'MF-003',case:'k4',place:'Shelf B-1',status:'In place'}],
+team:[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior — Tanvir',role:'Junior'},{name:'Clerk — Mamun',role:'Clerk'}]
+}}
+let DB;try{DB=JSON.parse(localStorage.getItem('mindlegal'))||seed()}catch(e){DB=seed()}
+const save=()=>localStorage.setItem('mindlegal',JSON.stringify(DB));
+function resetData(){if(confirm('Reset workspace to starting data?')){DB=seed();save();render();toast('Workspace reset')}}
+let page='today',courtTab='all',statusTab='Running';
+const PAGES=[['today','◉','Today'],['diary','▦','Diary'],['cases','⚖','Cases'],['matters','✎','Matters'],['work','✓','Work'],['clients','◎','Clients'],['chamber','▣','Chamber'],['reports','▤','Reports']];
+const clientName=id=>DB.clients.find(c=>c.id===id)?.name||'—';
+const caseLabel=k=>k?`${k.type} ${k.no}/${k.year}`:'—';
+const caseById=id=>DB.cases.find(k=>k.id===id);
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
+document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();$('#q').focus()}});
+function nav(){$('#nav').innerHTML=PAGES.map(([id,ic,l])=>`<button class="${page===id?'on':''}" onclick="page='${id}';render()">${ic}<span class="lbl">${l}</span></button>`).join('')}
+function matchQ(s){const q=$('#q').value.trim().toLowerCase();return !q||String(s).toLowerCase().includes(q)}
+function caseRow(k){return `<tr><td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</div></td>
+<td>${esc(COURTS[k.court])}<div class="mut">${esc(k.bench||'')} ${k.district?'· '+esc(k.district):''}</div></td>
+<td>${esc(clientName(k.client))}<div class="mut">For ${esc(k.side)}</div></td>
+<td>${k.next?fmt(k.next):'<span class="pill warn">Needs a date</span>'}<div class="mut">${esc(k.purpose||'')}</div></td>
+<td><span class="pill ${k.status==='Running'?'ok':'grey'}">${k.status}</span><div class="mut">Due ${money(k.feeAgreed-k.feeReceived)}</div></td>
+<td><button class="btn ghost small" onclick="setNext('${k.id}')">Set date</button> ${k.status==='Running'?`<button class="btn ghost small" onclick="disposeCase('${k.id}')">Dispose</button>`:''}</td></tr>`}
+function setNext(id){const k=caseById(id);const d=prompt('Next date (YYYY-MM-DD)',k.next||todayISO());if(!d)return;const p=prompt('What happens next? (purpose)',k.purpose||'For Hearing');k.next=d;k.purpose=p||k.purpose;save();render();toast('Diary updated')}
+function disposeCase(id){const k=caseById(id);if(confirm('Mark '+caseLabel(k)+' disposed?')){k.status='Disposed';save();render();toast('Case disposed')}}
+const VIEWS={
+today(){const t=todayISO(),tm=addDays(t,1);
+ const listed=DB.cases.filter(k=>k.status==='Running'&&k.next===t);
+ const tomorrow=DB.cases.filter(k=>k.status==='Running'&&k.next===tm);
+ const exp=DB.orders.filter(o=>o.expires<=addDays(t,3));
+ const due=DB.tasks.filter(x=>x.status!=='Done'&&x.due<=t);
+ const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
+ const feeDue=DB.cases.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
+ return `<div class="grid">
+ <div class="card kpi"><b>${listed.length}</b><span>Listed / diary today</span></div>
+ <div class="card kpi"><b>${exp.length}</b><span>Orders running out (3 days)</span></div>
+ <div class="card kpi"><b>${due.length}</b><span>Work due / overdue</span></div>
+ <div class="card kpi"><b>${needs.length}</b><span>Cases need a date</span></div>
+ <div class="card kpi"><b>${money(feeDue)}</b><span>Fees due (owner-private)</span></div></div>
+ <h2>Today — ${fmt(t)}</h2><div class="list">${listed.length?listed.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">${esc(k.bench)}</span></div>`).join(''):'<div class="empty">Nothing listed today.</div>'}</div>
+ <h2>Tomorrow</h2><div class="list">${tomorrow.length?tomorrow.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">Pull file tonight</span></div>`).join(''):'<div class="empty">Nothing tomorrow yet.</div>'}</div>
+ <h2>Needs you</h2><div class="list">
+ ${exp.map(o=>`<div class="item"><span class="pill bad">Order expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span><span class="mut">${esc(o.note)}</span></div>`).join('')}
+ ${due.map(x=>`<div class="item"><span class="pill ${x.due<t?'bad':'warn'}">${x.due<t?'Overdue':'Due today'}</span><b>${esc(x.title)}</b><span class="mut">${esc(x.assignee)} · ${esc(x.status)}</span></div>`).join('')}
+ ${needs.map(k=>`<div class="item"><span class="pill warn">Needs a date</span><b>${esc(caseLabel(k))}</b><button class="btn ghost small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')}
+ ${(!exp.length&&!due.length&&!needs.length)?'<div class="empty">All clear.</div>':''}</div>`},
+diary(){const t=todayISO();const days=[...Array(7)].map((_,i)=>addDays(t,i));
+ const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
+ return `<div class="row"><h2 style="margin:0">Next 7 days</h2><span class="sp"></span><span class="mut">Supreme Court listings sync in Phase 2 — manual diary works now.</span></div>
+ ${days.map(d=>{const ks=DB.cases.filter(k=>k.status==='Running'&&k.next===d);const os=DB.orders.filter(o=>o.expires===d);
+  return `<h2>${fmt(d)}${d===t?' · Today':''}</h2><div class="list">${ks.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">${esc(COURTS[k.court])} · ${esc(k.bench)}</span></div>`).join('')}${os.map(o=>`<div class="item"><span class="pill bad">Order runs out</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span></div>`).join('')}${(!ks.length&&!os.length)?'<div class="empty">No dates.</div>':''}</div>`}).join('')}
+ <h2>Needs a date (${needs.length})</h2><div class="list">${needs.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="sp"></span><button class="btn small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')||'<div class="empty">Every running case has a date. </div>'}</div>`},
+cases(){let ks=DB.cases.filter(k=>(courtTab==='all'||k.court===courtTab)&&(statusTab==='All'||k.status===statusTab)&&matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.oppAdv||'')));
+ return `<div class="tabs">${['all',...Object.keys(COURTS)].map(c=>`<button class="${courtTab===c?'on':''}" onclick="courtTab='${c}';render()">${c==='all'?'All':COURTS[c]} (${DB.cases.filter(k=>c==='all'||k.court===c).length})</button>`).join('')}
+ <span class="sp"></span>${['Running','Disposed','All'].map(s=>`<button class="${statusTab===s?'on':''}" onclick="statusTab='${s}';render()">${s}</button>`).join('')}
+ <button class="btn small" onclick="openForm('case')">+ Add case</button></div>
+ ${ks.length?`<table><tr><th>Case</th><th>Court / Bench</th><th>Client</th><th>Next date</th><th>Status</th><th></th></tr>${ks.map(caseRow).join('')}</table>`:'<div class="empty">No cases here. Add your first case or import the register.</div>'}`},
+matters(){return `<div class="row"><h2 style="margin:0">Matters — before filing</h2><span class="sp"></span><button class="btn small" onclick="openForm('matter')">+ New matter</button></div>
+ <div class="list" style="margin-top:14px">${DB.matters.filter(m=>matchQ(m.title+' '+m.opposite)).map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} · Opposite: ${esc(m.opposite)} · Client: ${esc(clientName(m.client))} · Opened ${fmt(m.opened)}</div></div><span class="sp"></span><span class="pill ${m.status==='Filed'?'ok':m.status==='Waiting'?'warn':''}">${esc(m.status)}</span>${m.status!=='Filed'?`<button class="btn small" onclick="fileMatter('${m.id}')">File as case</button>`:''}</div>`).join('')||'<div class="empty">No matters.</div>'}</div>
+ <div class="card" style="margin-top:16px"><h3>Conflict check</h3><p class="mut">Search a name across clients, parties and opposite parties before accepting a brief.</p>
+ <div class="row"><input id="confq" placeholder="Name to check…" style="flex:1"><button class="btn" onclick="conflict()">Check</button></div><div id="confout" style="margin-top:12px"></div></div>`},
+work(){const t=todayISO();const groups=[['For your review',x=>x.status==='For review'],['Overdue',x=>x.status==='Open'&&x.due<t],['Due today',x=>x.status==='Open'&&x.due===t],['Coming up',x=>x.status==='Open'&&x.due>t],['Done',x=>x.status==='Done']];
+ return `<div class="row"><h2 style="margin:0">Desk</h2><span class="sp"></span><button class="btn small" onclick="openForm('task')">+ Assign task</button><button class="btn ghost small" onclick="openForm('order')">+ Order</button></div>
+ ${groups.map(([g,f])=>{const xs=DB.tasks.filter(f);return xs.length?`<h2>${g}</h2><div class="list">${xs.map(x=>`<div class="item"><div><b>${esc(x.title)}</b><div class="mut">${esc(x.assignee)} · Due ${fmt(x.due)}${x.case?' · '+esc(caseLabel(caseById(x.case))):''}</div></div><span class="sp"></span><span class="pill ${x.status==='For review'?'warn':x.status==='Done'?'ok':'grey'}">${esc(x.status)}</span>${x.status==='Open'?`<button class="btn ghost small" onclick="taskStatus('${x.id}','For review')">Send for review</button>`:''}${x.status==='For review'?`<button class="btn small" onclick="taskStatus('${x.id}','Done')">Approve</button><button class="btn ghost small" onclick="taskStatus('${x.id}','Open')">Send back</button>`:''}</div>`).join('')}</div>`:''}).join('')}
+ <h2>Orders running out</h2><div class="list">${DB.orders.slice().sort((a,b)=>a.expires.localeCompare(b.expires)).map(o=>`<div class="item"><span class="pill ${o.expires<=addDays(t,3)?'bad':'warn'}">Expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span><span class="mut">Granted ${fmt(o.granted)} · ${esc(o.note)}</span></div>`).join('')||'<div class="empty">No orders tracked.</div>'}</div>`},
+clients(){return `<div class="row"><h2 style="margin:0">Clients</h2><span class="sp"></span><button class="btn small" onclick="openForm('client')">+ Add client</button></div>
+ <table style="margin-top:14px"><tr><th>Client</th><th>Type</th><th>Contact</th><th>Cases</th><th>Fee due</th><th>Prefers</th></tr>
+ ${DB.clients.filter(c=>matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
+ return `<tr><td><b>${esc(c.name)}</b><div class="mut">Referred by ${esc(c.referred||'—')}</div></td><td>${esc(c.type)}</td><td>${esc(c.phone)}<div class="mut">${esc(c.email)}</div></td><td>${ks.length}</td><td><b>${money(due)}</b></td><td><span class="pill">${esc(c.pref)}</span></td></tr>`}).join('')}</table>
+ <p class="mut">Client pages: revocable link per client showing their cases, next dates and fee due — Phase 2 with portal tokens in the API.</p>`},
+chamber(){const t=todayISO(),tm=addDays(t,1);const pull=DB.files.filter(f=>{const k=caseById(f.case);return k&&k.next===tm});
+ return `<div class="grid">${DB.team.map(m=>{const xs=DB.tasks.filter(x=>x.assignee===m.name);return `<div class="card"><h3>${esc(m.name)}</h3><div class="mut">${esc(m.role)}</div><p>${xs.filter(x=>x.status==='Done').length} done · ${xs.filter(x=>x.status!=='Done').length} open · ${xs.filter(x=>x.status==='For review').length} for review</p></div>`}).join('')}</div>
+ <h2>Paper files — pull list for tomorrow (${fmt(tm)})</h2><div class="list">${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} · ${esc(f.status)}</span></div>`).join('')||'<div class="empty">No files to pull for tomorrow.</div>'}</div>
+ <h2>All paper files</h2><div class="list">${DB.files.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)}</span><span class="sp"></span><span class="pill ${f.status==='In place'?'ok':'warn'}">${esc(f.status)}</span></div>`).join('')}</div>
+ <h2>Documents</h2><div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn small" onclick="openForm('doc')">+ Add document</button></div>
+ <div class="list">${DB.docs.map(d=>`<div class="item"><div><b>${esc(d.title)}</b><div class="mut">${esc(d.type)} · ${esc(caseLabel(caseById(d.case)))} · ${esc(d.place||d.link||'')} · ${fmt(d.date)}</div></div><span class="sp"></span>${d.priv?'<span class="pill grey">Only me</span>':''}</div>`).join('')}</div>`},
+reports(){const byCourt=Object.keys(COURTS).map(c=>[COURTS[c],DB.cases.filter(k=>k.court===c&&k.status==='Running').length]);
+ const due=DB.clients.map(c=>[c.name,DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ return `<div class="grid"><div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running').length}</b><span>Running cases</span></div>
+ <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Disposed').length}</b><span>Disposed</span></div>
+ <div class="card kpi"><b>${DB.matters.filter(m=>m.status!=='Filed').length}</b><span>Open matters</span></div>
+ <div class="card kpi"><b>${money(due.reduce((s,x)=>s+x[1],0))}</b><span>Total fees due</span></div></div>
+ <h2>Running cases by court</h2><div class="list">${byCourt.map(([c,n])=>`<div class="item"><b>${c}</b><span class="sp"></span><span class="pill">${n}</span></div>`).join('')}</div>
+ <h2>Fees due by client</h2><div class="list">${due.map(([n,v])=>`<div class="item"><b>${esc(n)}</b><span class="sp"></span><b>${money(v)}</b></div>`).join('')||'<div class="empty">No fees due.</div>'}</div>`}
+};
+function taskStatus(id,s){DB.tasks.find(x=>x.id===id).status=s;save();render();toast('Task '+s)}
+function fileMatter(id){const m=DB.matters.find(x=>x.id===id);m.status='Filed';
+ DB.cases.unshift({id:'k'+Date.now(),court:'judge_court',type:'Case',no:'—',year:new Date().getFullYear(),petitioner:clientName(m.client),respondent:m.opposite,side:'Plaintiff',client:m.client,instructed:'',section:'',district:'',bench:'',filed:todayISO(),next:'',purpose:'',status:'Running',feeAgreed:0,feeReceived:0,tell:true,own:true,oppAdv:''});
+ save();page='cases';render();toast('Matter filed — complete the case details and set a date')}
+function conflict(){const q=$('#confq').value.trim().toLowerCase();const out=$('#confout');if(!q){out.innerHTML='';return}
+ const hits=[];
+ DB.clients.forEach(c=>{if(c.name.toLowerCase().includes(q))hits.push(['Client',c.name,'Existing client — check side before accepting'])});
+ DB.cases.forEach(k=>{if((k.petitioner+' '+k.respondent).toLowerCase().includes(q))hits.push(['Case party',caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent,'Appears in a running/disposed case'])});
+ DB.matters.forEach(m=>{if(m.opposite.toLowerCase().includes(q))hits.push(['Opposite party',m.title,'Opposite party in an open matter — HIGH RISK'])});
+ out.innerHTML=hits.length?`<div class="list">${hits.map(h=>`<div class="item"><span class="pill ${h[0]==='Opposite party'?'bad':'warn'}">${h[0]}</span><div><b>${esc(h[1])}</b><div class="mut">${esc(h[2])}</div></div></div>`).join('')}</div>`:'<div class="empty">No matches found. Still confirm verbally before accepting the brief.</div>'}
+function render(){nav();$('#title').textContent=PAGES.find(p=>p[0]===page)[2];$('#view').innerHTML=VIEWS[page]()}
+const F=(n,l,inner,full)=>`<label class="${full?'full':''}">${l}${inner}</label>`;
+const inp=(n,ph='',type='text',req='')=>`<input name="${n}" type="${type}" placeholder="${ph}" ${req}>`;
+const sel=(n,opts)=>`<select name="${n}">${opts.map(o=>Array.isArray(o)?`<option value="${o[0]}">${o[1]}</option>`:`<option>${o}</option>`).join('')}</select>`;
+const clientSel=()=>sel('client',DB.clients.map(c=>[c.id,c.name]));
+const caseSel=()=>sel('case',DB.cases.filter(k=>k.status==='Running').map(k=>[k.id,caseLabel(k)]));
+const FORMS={
+case:{title:'Add case',fields:()=>F('court','Court',sel('court',Object.entries(COURTS)))+F('type','Case type',inp('type','Writ Petition / Money Suit…','text','required'))+F('no','Case no.',inp('no','','text','required'))+F('year','Year',inp('year',new Date().getFullYear(),'number'))+F('petitioner','Petitioner / Plaintiff',inp('petitioner','','text','required'))+F('respondent','Respondent / Defendant',inp('respondent','','text','required'))+F('side','I appear for',inp('side','Petitioner'))+F('client','Client',clientSel())+F('bench','Court / Bench',inp('bench'))+F('district','District',inp('district'))+F('section','Section / law',inp('section'))+F('instructed','Instructed by',inp('instructed'))+F('next','Next date',inp('next','','date'))+F('purpose','What happens next',inp('purpose','For Hearing'))+F('feeAgreed','Fee agreed (৳)',inp('feeAgreed','0','number'))+F('feeReceived','Fee received (৳)',inp('feeReceived','0','number')),
+ save:d=>DB.cases.unshift({id:'k'+Date.now(),status:'Running',filed:todayISO(),tell:true,own:true,oppAdv:'',...d,year:+d.year||new Date().getFullYear(),feeAgreed:+d.feeAgreed||0,feeReceived:+d.feeReceived||0}),go:'cases'},
+client:{title:'Add client',fields:()=>F('name','Full name',inp('name','','text','required'),1)+F('type','Type',sel('type',['Individual','Company','Other']))+F('pref','Prefers',sel('pref',['WhatsApp','Phone call','Email']))+F('phone','Phone',inp('phone'))+F('email','Email',inp('email','','email'))+F('referred','Referred by',inp('referred'),1),
+ save:d=>DB.clients.unshift({id:'c'+Date.now(),notes:'',...d}),go:'clients'},
+matter:{title:'New matter',fields:()=>F('title','Matter title',inp('title','','text','required'),1)+F('client','Client',clientSel())+F('opposite','Opposite party',inp('opposite'))+F('nature','Nature of the matter',inp('nature'),1),
+ save:d=>DB.matters.unshift({id:'m'+Date.now(),status:'In progress',opened:todayISO(),...d}),go:'matters'},
+task:{title:'Assign task',fields:()=>F('title','Task',inp('title','','text','required'),1)+F('assignee','Assign to',sel('assignee',DB.team.map(m=>m.name)))+F('due','Due',inp('due','','date'))+F('case','Case (optional)',sel('case',[['','—'],...DB.cases.map(k=>[k.id,caseLabel(k)])]),1),
+ save:d=>DB.tasks.unshift({id:'t'+Date.now(),status:'Open',due:d.due||todayISO(),...d}),go:'work'},
+order:{title:'Track order',fields:()=>F('case','Case',caseSel(),1)+F('type','Order type',sel('type',['Stay','Bail','Injunction','Status quo','Other']))+F('granted','Granted',inp('granted','','date'))+F('expires','Runs out',inp('expires','','date'))+F('note','Note',inp('note'),1),
+ save:d=>DB.orders.unshift({id:'o'+Date.now(),granted:d.granted||todayISO(),expires:d.expires||addDays(todayISO(),14),...d}),go:'work'},
+doc:{title:'Add document',fields:()=>F('title','Title',inp('title','','text','required'),1)+F('type','Type',sel('type',['Petition','Affidavit','Order','Judgment','Vakalatnama','Deed','Agreement','Notice','Other']))+F('case','Case',caseSel())+F('place','Where it is / link',inp('place','Shelf, file room, or Drive link'),1),
+ save:d=>DB.docs.unshift({id:'d'+Date.now(),client:'',link:'',date:todayISO(),priv:false,...d}),go:'chamber'}
+};
+function openForm(kind){const f=FORMS[kind];$('#form').innerHTML=`<h2>${f.title}</h2>${f.fields()}<div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg').close()">Cancel</button><button class="btn">Save</button></div>`;
+ $('#form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));f.save(d);save();$('#dlg').close();page=f.go;render();toast(f.title+' saved')};
+ $('#dlg').showModal()}
+async function connectApi(){
+ const ws=prompt('Workspace ID (tenant UUID)');if(!ws)return;
+ const tok=prompt('Access token (kept in this tab only, never saved)');if(!tok)return;
+ const H={Authorization:'Bearer '+tok,'X-Workspace':ws};
+ const get=async p=>{const r=await fetch('/v1/legal/'+p,{headers:H});if(!r.ok)throw new Error(p+' '+r.status);return r.json()};
+ try{
+  const [clients,cases,matters,orders]=await Promise.all([get('clients?limit=100'),get('cases?limit=100'),get('matters?limit=100'),get('orders?limit=100')]);
+  const rows=x=>Array.isArray(x)?x:(x.rows||x.items||[]);
+  DB.clients=rows(clients).map(c=>({id:c.id,name:c.legal_name||c.name,type:c.client_type||'Individual',phone:c.phone||'',email:c.email||'',referred:c.referred_by||'',pref:c.contact_pref||'WhatsApp',notes:c.notes||''}));
+  DB.cases=rows(cases).map(k=>({id:k.id,court:k.court_system,type:k.case_type,no:k.case_no,year:k.case_year,petitioner:k.party_a,respondent:k.party_b,side:k.appear_for,client:k.party_id,instructed:k.instructing_advocate||'',section:k.section_law||'',district:k.district||'',bench:k.court_name||'',filed:k.filing_date,next:k.next_date,purpose:k.next_purpose||'',status:k.status==='disposed'?'Disposed':'Running',feeAgreed:+k.fee_agreed||0,feeReceived:+k.fee_received||0,tell:k.tell_client,own:k.is_own_case,oppAdv:k.opposite_advocate||''}));
+  DB.matters=rows(matters).map(m=>({id:m.id,title:m.title,client:m.party_id,opposite:m.opposite_party||'',nature:m.nature||'',status:{new:'New',in_progress:'In progress',waiting:'Waiting',filed:'Filed',closed:'Closed'}[m.status]||m.status,opened:m.opened_on}));
+  DB.orders=rows(orders).map(o=>({id:o.id,case:o.case_id,type:o.order_type,granted:o.granted_on,expires:o.expires_on,note:o.note||''}));
+  save();render();toast('Connected — live workspace loaded');
+ }catch(e){toast('API connect failed: '+e.message+' (local workspace unchanged)')}
+}
+render();
+</script>
+</body></html>

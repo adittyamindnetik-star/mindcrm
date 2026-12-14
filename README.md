@@ -48,3 +48,12 @@ See [V8 release notes](backend/V8_RELEASE_NOTES.md) and [trial handoff](backend/
 V9: see [V9 release notes](backend/V9_RELEASE_NOTES.md). Apply migrations 001–030. Redesigned authenticated login and official Mindnetik logo URL reference; verify real provider login, recovery, and logo rendering during integration. No new hosting or external credentials configured.
 
 V10: see [V10 release notes](backend/V10_RELEASE_NOTES.md). Apply numbered migrations 001–030. MindAdmin's separate local operator process, private storage, invitations and MFA options require explicit configuration. Check latest CI before trial; no authenticated server has been provisioned.
+
+## Legal / chamber edition (in progress, branch legal/mvp-tonight)
+
+Bangladesh advocate chamber layer on MindCRM: court-aware cases, matters,
+diary, expiring orders, conflict check, fee privacy, client portal links,
+paper files, and Supreme Court cause-list ingest. See `backend/LEGAL.md`,
+`backend/CAUSE_LIST.md`, migrations `032_legal.sql` / `033_cause_list.sql`,
+and the working UI at `backend/trial/legal.html`. Not deployed; migrations
+must be smoke-tested on a disposable PostgreSQL before any real chamber data.

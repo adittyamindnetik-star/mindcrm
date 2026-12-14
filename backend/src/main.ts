@@ -30,6 +30,7 @@ import * as templates from './templates';
 import {recommendations} from './recommendations';
 import {reconcile} from './reconciliation';
 import * as invitations from './invitations';
+import * as legal from './legal';
 import {mfaPolicy} from './mfa';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -111,6 +112,23 @@ class Api{
  @Get('documents/:id/attachments/:attachment') downloadAttachment(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Param('attachment') file:string){return transaction(a,t,c=>attachments.download(c,parse(uuid,id),parse(uuid,file)));}
  @Post('leads/auto-assign') autoAssign(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>operations.autoAssign(c,b));}
  @Get('reminders') reminders(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>operations.reminders(c));}
+ @Get('legal/today') legalToday(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.today(c,q));}
+ @Get('legal/needs-date') legalNeedsDate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.needsDate(c,q));}
+ @Get('legal/conflicts') legalConflicts(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('q') q:string){return transaction(a,t,c=>legal.conflicts(c,q));}
+ @Get('legal/fees') legalFees(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>legal.fees(c));}
+ @Get('legal/pull-list') legalPullList(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.pullList(c,q));}
+ @Get('legal/clients') legalClients(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.listClients(c,q));}
+ @Post('legal/clients') legalClientCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>legal.createClient(c,b));}
+ @Patch('legal/clients/:id') legalClientUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.updateClient(c,parse(uuid,id),b));}
+ @Get('legal/clients/:id/portal-links') legalPortalLinks(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legal.listPortalLinks(c,parse(uuid,id)));}
+ @Post('legal/clients/:id/portal-links') legalPortalLinkCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.createPortalLink(c,parse(uuid,id),b));}
+ @Post('legal/portal-links/:id/revoke') legalPortalLinkRevoke(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legal.revokePortalLink(c,parse(uuid,id)));}
+ @Get('legal/portal/:token') legalPortalView(@Param('token') token:string){return legal.portalView(token);}
+ @Post('legal/matters/:id/file') legalFileMatter(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.fileMatter(c,parse(uuid,id),b));}
+ @Post('legal/cases/:id/dispose') legalDisposeCase(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.disposeCase(c,parse(uuid,id),b));}
+ @Get('legal/:resource') legalList(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.listEntity(c,r,q));}
+ @Post('legal/:resource') legalCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>legal.createEntity(c,r,b));}
+ @Patch('legal/:resource/:id') legalUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.updateEntity(c,r,parse(uuid,id),b));}
  @Post('admin/roles/:id') updateRole(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>admin.updateRole(c,parse(uuid,id),b));}
  @Get('reports') report(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query('from') from:string,@Query('to') to:string){return transaction(a,t,c=>reports.report(c,{from,to}));}
  @Post('targets') target(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>reports.target(c,b));}
