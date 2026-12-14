@@ -50,10 +50,12 @@ test('navigation config filters by edition and permission without elevating acce
   assert.ok(!both.some(item => item.key === 'legal-billing'));
 });
 
-test('migration draft backfills both, scopes by tenant, and grants no new permissions', () => {
-  assert.match(migration, /CREATE TABLE mindcrm\.workspace_editions/);
+test('migration draft backfills by tenant edition, scopes by tenant, and grants no new permissions', () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS mindcrm\.workspace_editions/);
   assert.match(migration, /CHECK \(edition IN \('chamber','trading','both'\)\)/);
-  assert.match(migration, /SELECT id,'both' FROM mindcrm\.tenants/);
+  assert.match(migration, /THEN 'both' ELSE 'chamber' END/);
+  assert.match(migration, /ON CONFLICT \(tenant_id\) DO UPDATE/);
+  assert.match(migration, /edition_source='migration_backfill'/);
   assert.match(migration, /tenant_id=mindcrm\.current_tenant\(\)/);
   assert.match(migration, /FORCE ROW LEVEL SECURITY/);
   assert.match(migration, /GRANT SELECT,INSERT,UPDATE ON mindcrm\.workspace_editions TO mindcrm_runtime/);

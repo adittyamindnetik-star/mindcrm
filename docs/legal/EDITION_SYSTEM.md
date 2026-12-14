@@ -18,54 +18,60 @@ permission.
 | Legal billing | ✓ | — | ✓ | `legal:fees` |
 | Leads, deals, quotations, invoices, catalog, suppliers, warehouses | — | ✓ | ✓ | Existing read permission for each module |
 
-The matrix is an edition-level product/navigation description. It does not
-claim all UI screens are integrated with the edition selector. Shared clients
-use different existing read permissions in the two product areas.
+The matrix is a product/navigation description. It does not claim all UI
+screens are integrated with the edition selector. Shared clients use different
+existing read permissions in the two product areas.
 
 ## Permission bundles
 
-- Trading member baseline mirrors the existing `031_default_member_role.sql`
-  permission list. It is a reference bundle only; the module does not write
-  `role_permissions`.
-- Chamber member bundle contains `dashboard:read`, `legal:read` and
-  `legal:write`. `legal:fees` is deliberately listed as an optional privileged
-  capability and is not included in the member bundle. Existing server fee
-  gates remain authoritative.
-- `both` is the union of the member baselines. It does not automatically
-  combine a user's roles, grant permissions, or override existing scoping.
+- Trading member baseline mirrors `031_default_member_role.sql`; this module
+  does not write `role_permissions`.
+- Chamber member baseline contains `dashboard:read`, `legal:read` and
+  `legal:write`. `legal:fees` remains a separate privileged permission.
+- `both` is the union of the baseline capabilities. It grants no permissions
+  and does not override existing route authorization.
 
-Before adoption, product/security owners must define Admin behavior, custom
-roles, existing tenant migration policy and role provisioning for new
-tenants. No policy is invented in this draft for those decisions.
+## Migration draft 036 — not applied
 
-## Migration draft 036
+`backend/db/036_edition.sql` remains a draft and is not applied in this task.
+It creates `workspace_editions` with tenant-scoped forced RLS, a check-constrained
+edition, and an `edition_source` marker. Backfill classifies a tenant as
+`chamber` if legal client/matter/case/diary/order/file/document/portal,
+cause-list, checklist, notification or legal billing-link data exists; tenants
+without those records become `both`. Backfill rows are marked
+`migration_backfill`. A future reviewed admin edit must set `edition_source` to
+`admin`, which the idempotent backfill preserves. The migration makes no role
+permission changes and grants runtime only select/insert/update on the table.
 
-`backend/db/036_edition.sql` is a one-time additive **draft**. It creates a
-tenant-scoped edition preference and backfills all existing tenants as `both`
-to preserve current module availability. It adds RLS and runtime grants but
-does not grant feature permissions or change existing role rows.
+The script uses `CREATE TABLE IF NOT EXISTS`, adds the marker column safely for
+the earlier draft shape, checks the marker constraint, replaces the tenant
+policy deterministically, and upserts inferred rows. Rerunning it will refresh
+only rows still marked as migration-derived. It does not make the migration
+safe to apply to an unreviewed production database: test against the exact
+schema and verify every referenced legal table exists after 035.
 
-Safety requirements before application:
+### Review and rollback notes
 
-1. Confirm the migration owner/runtime roles, exact migration ordering and
-   whether this new table fits the repository's migration process.
-2. Apply to a disposable PostgreSQL database with current migrations 001–035
-   and verify forced RLS, insert/update actor FK, tenant isolation and a
-   same-tenant default row for every existing workspace.
-3. Take and verify a restorable backup. Confirm all existing tenant editions
-   are `both`; no records or existing permissions are deleted or rewritten.
-4. Add an authenticated admin-only edition update route with audit/version
-   checks before any UI writes to this table. Add tenant provisioning logic
-   for new workspaces. Do not assume default privileges provide either.
-5. Do not run the draft in the Phase 14 deployment runner by default. The
-   current deployment pack intentionally applies only the established
-   001–035 migration set until Muse reviews and marks 036 approved.
+1. Review as a database owner and check prerequisites 001–035, runtime role,
+   RLS helper, policy names, and every union source table against the target
+   schema. The deployment pack skips 036 by default.
+2. On a disposable PostgreSQL database, apply 036 twice and verify the second
+   run leaves rows/permissions intact; inspect tenant A/B visibility as
+   `mindcrm_runtime`; verify legal tenants are `chamber`, empty tenants `both`,
+   and a row marked `admin` remains unchanged after rerun.
+3. Back up and test restore before any approved live application. Review
+   production tenant classification with the chamber owner.
+4. No automatic down migration is supplied. Rollback after writes requires
+   an approved data export and impact review. Only while no edition changes or
+   dependent consumers exist may an owner take a verified backup and manually
+   drop the table/policy; dropping loses the workspace settings. Do not roll
+   back by deleting rows while application consumers are active.
+5. Add a permission-checked, audited admin update route and tenant provisioning
+   default before exposing a UI control. The route must set `edition_source`
+   to `admin`, update version/timestamp, and reject stale versions.
 
 ## Verification limits
 
-Pure helper tests validate edition normalization, matrix membership, bundle
-contents, navigation filtering and static migration invariants. No route,
-permission guard, UI, PostgreSQL migration, RLS policy or tenant-provisioning
-integration was changed or exercised. Permission names in the Trading bundle
-are sourced from the current default Member migration; any future permission
-catalog additions need explicit review.
+Tests check helper behavior and static migration safeguards only. No migration
+was applied, and tenant classification, RLS policy, cross-tenant access,
+rollback, route integration and new-tenant provisioning remain unverified.
