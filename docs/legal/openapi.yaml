@@ -3,7 +3,7 @@
   "info": {
     "title": "MindCRM Legal API",
     "version": "0.1.0-reference",
-    "description": "Reference generated from backend/LEGAL.md, CHAMBER_OPS.md, CAUSE_LIST.md, LEGAL_BILLING.md, LEGAL_REPORTS.md and route decorators in backend/src/main.ts. No API source files were changed. Verify against the exact deployed build; undocumented payload details remain flexible."
+    "description": "Reference generated from backend/LEGAL.md, CHAMBER_OPS.md, CAUSE_LIST.md, LEGAL_BILLING.md, LEGAL_REPORTS.md and route decorators in backend/src/main.ts. No API source files were changed. Verify against the exact deployed build; undocumented payload details remain flexible. Includes 64 legal route handlers present in backend/src/main.ts at the source commit. English and Bangla examples are illustrative; replace placeholders and confirm route-specific schemas against module documentation."
   },
   "servers": [
     {
@@ -476,6 +476,26 @@
                 },
                 "additionalProperties": false,
                 "description": "Provide legal_name for a new client or party_id to convert an existing organization; field combinations are validated by the API."
+              },
+              "examples": {
+                "english": {
+                  "summary": "Create client (English)",
+                  "value": {
+                    "legal_name": "{{client_legal_name}}",
+                    "client_type": "individual",
+                    "contact_pref": "whatsapp",
+                    "phone": "{{client_phone}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "ক্লায়েন্ট তৈরি (বাংলা)",
+                  "value": {
+                    "legal_name": "{{client_legal_name_bn}}",
+                    "client_type": "individual",
+                    "contact_pref": "whatsapp",
+                    "phone": "{{client_phone}}"
+                  }
+                }
               }
             }
           }
@@ -1057,6 +1077,30 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "Create a case (English)",
+                  "value": {
+                    "court_system": "high_court",
+                    "case_type": "writ petition",
+                    "case_no": "{{case_number}}",
+                    "case_year": 2026,
+                    "party_a": "{{petitioner_name}}",
+                    "appear_for": "party_a"
+                  }
+                },
+                "bangla": {
+                  "summary": "মামলা তৈরি (বাংলা)",
+                  "value": {
+                    "court_system": "high_court",
+                    "case_type": "writ petition",
+                    "case_no": "{{case_number}}",
+                    "case_year": 2026,
+                    "party_a": "{{petitioner_name_bn}}",
+                    "appear_for": "party_a"
+                  }
+                }
               }
             }
           }
@@ -2738,6 +2782,28 @@
                     }
                   }
                 ]
+              },
+              "examples": {
+                "english": {
+                  "summary": "Draft a hearing reminder (English)",
+                  "value": {
+                    "channel": "whatsapp",
+                    "kind": "hearing",
+                    "lang": "en",
+                    "recipient": "{{consented_phone}}",
+                    "body": "{{approved_message_text}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "শুনানির স্মারক খসড়া (বাংলা)",
+                  "value": {
+                    "channel": "whatsapp",
+                    "kind": "hearing",
+                    "lang": "bn",
+                    "recipient": "{{consented_phone}}",
+                    "body": "{{approved_message_text_bn}}"
+                  }
+                }
               }
             }
           }
@@ -3577,6 +3643,24 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              "examples": {
+                "english": {
+                  "summary": "Record a bank payment (English)",
+                  "value": {
+                    "amount": "{{amount_decimal}}",
+                    "method": "bank",
+                    "idempotency_key": "{{unique_key}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "ব্যাংক পেমেন্ট নথিভুক্ত (বাংলা)",
+                  "value": {
+                    "amount": "{{amount_decimal}}",
+                    "method": "bank",
+                    "idempotency_key": "{{unique_key}}"
+                  }
+                }
               }
             }
           }
@@ -3836,6 +3920,802 @@
           }
         }
       }
+    },
+    "/legal/clients/{id}/retainer/deposit": {
+      "post": {
+        "operationId": "postLegalClientsIdRetainerDeposit",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Retainer Deposit",
+        "description": "Handler legalRetainerDeposit is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalRetainerDeposit",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}/retainer/refund": {
+      "post": {
+        "operationId": "postLegalClientsIdRetainerRefund",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Retainer Refund",
+        "description": "Handler legalRetainerRefund is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalRetainerRefund",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}/retainer/apply": {
+      "post": {
+        "operationId": "postLegalClientsIdRetainerApply",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Retainer Apply",
+        "description": "Handler legalRetainerApply is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalRetainerApply",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}/retainer": {
+      "get": {
+        "operationId": "getLegalClientsIdRetainer",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Retainer",
+        "description": "Handler legalRetainer is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalRetainer",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
+    },
+    "/legal/deadline-templates": {
+      "get": {
+        "operationId": "getLegalDeadlineTemplates",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Deadline Templates",
+        "description": "Handler legalDeadlineTemplates is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [],
+        "x-controller-handler": "legalDeadlineTemplates",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      },
+      "post": {
+        "operationId": "postLegalDeadlineTemplates",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Deadline Template Create",
+        "description": "Handler legalDeadlineTemplateCreate is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [],
+        "x-controller-handler": "legalDeadlineTemplateCreate",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/deadlines/generate": {
+      "post": {
+        "operationId": "postLegalCasesIdDeadlinesGenerate",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Deadlines Generate",
+        "description": "Handler legalDeadlinesGenerate is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalDeadlinesGenerate",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/deadlines": {
+      "post": {
+        "operationId": "postLegalCasesIdDeadlines",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Deadline Create",
+        "description": "Handler legalDeadlineCreate is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalDeadlineCreate",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getLegalCasesIdDeadlines",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Case Deadlines",
+        "description": "Handler legalCaseDeadlines is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalCaseDeadlines",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
+    },
+    "/legal/deadlines/{id}": {
+      "patch": {
+        "operationId": "patchLegalDeadlinesId",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Deadline Update",
+        "description": "Handler legalDeadlineUpdate is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalDeadlineUpdate",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/deadlines/attention": {
+      "get": {
+        "operationId": "getLegalDeadlinesAttention",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Deadlines Attention",
+        "description": "Handler legalDeadlinesAttention is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [],
+        "x-controller-handler": "legalDeadlinesAttention",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/hearing-outcome": {
+      "post": {
+        "operationId": "postLegalCasesIdHearingOutcome",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Hearing Outcome",
+        "description": "Handler legalHearingOutcome is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalHearingOutcome",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "english": {
+                  "summary": "English example (replace identifiers)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                },
+                "bangla": {
+                  "summary": "বাংলা উদাহরণ (পরিচয়গুলো বদলান)",
+                  "value": {
+                    "id": "{{record_id}}",
+                    "amount": "{{amount_decimal}}"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/hearing-outcomes": {
+      "get": {
+        "operationId": "getLegalCasesIdHearingOutcomes",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Hearing Outcomes",
+        "description": "Handler legalHearingOutcomes is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalHearingOutcomes",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/health": {
+      "get": {
+        "operationId": "getLegalCasesIdHealth",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Case Health",
+        "description": "Handler legalCaseHealth is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalCaseHealth",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
+    },
+    "/legal/case-health": {
+      "get": {
+        "operationId": "getLegalCaseHealth",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Chamber Health",
+        "description": "Handler legalChamberHealth is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [],
+        "x-controller-handler": "legalChamberHealth",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/brief": {
+      "get": {
+        "operationId": "getLegalCasesIdBrief",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "Case Brief",
+        "description": "Handler legalCaseBrief is registered in backend/src/main.ts. Consult backend/LEGAL.md and related module notes for request and permission details. বাংলা: নির্দিষ্ট ক্ষেত্র ও অনুমতি ব্যবহারের আগে সংশ্লিষ্ট নথি দেখুন।",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path identifier: id."
+          }
+        ],
+        "x-controller-handler": "legalCaseBrief",
+        "responses": {
+          "200": {
+            "description": "Successful response; exact shape depends on the legal route handler."
+          },
+          "400": {
+            "description": "Invalid request."
+          },
+          "401": {
+            "description": "Authentication required."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "409": {
+            "description": "Conflict or stale version."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3872,5 +4752,6 @@
         "description": "YYYY-MM-DD."
       }
     }
-  }
+  },
+  "x-route-source": "backend/src/main.ts route decorators at f200c13; application base path /v1."
 }
