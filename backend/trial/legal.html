@@ -38,14 +38,14 @@ input,select,textarea{padding:10px;border:1px solid var(--line);border-radius:9p
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:11px;display:none;z-index:9}
 @media(max-width:820px){.side{width:64px}.side .lbl,.sub,.foot{display:none}.main{padding:16px}form{grid-template-columns:1fr}}
 @media print{.side,.top .btn,.top .search,.tabs{display:none}.main{padding:0}body{background:#fff}}
-</style></head><body>
+</style><link rel="stylesheet" href="legal-ui.css"></head><body>
 <div class="app">
 <aside class="side"><div class="brand">Mind<span>CRM</span> Legal</div><div class="sub">Chamber workspace</div>
-<nav class="nav" id="nav"></nav>
-<div class="foot">Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
+<nav class="nav" id="nav" aria-label="Legal workspace"></nav>
+<div class="foot">Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="resetData()" style="margin-top:8px" aria-label="Reset workspace data">Reset workspace</button></div></aside>
 <main class="main">
-<div class="top"><h1 id="title">Today</h1><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" oninput="render()">
-<button class="btn ghost" onclick="connectApi()">Connect API</button><button class="btn ghost" onclick="window.print()">Print</button><button class="btn" onclick="openForm('case')">+ Add case</button></div>
+<div class="top"><h1 id="title">Today</h1><input class="search" id="q" type="search" aria-label="Search cases, clients, and matters" placeholder="Find a case, client, matter…  ( / )" oninput="render()">
+<button class="btn ghost" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Switch to dark mode" title="Switch theme">◐ <span>Dark mode</span></button><button class="btn ghost" onclick="connectApi()" aria-label="Connect to legal API">Connect API</button><button class="btn ghost" onclick="window.print()" aria-label="Print this view">Print</button><button class="btn" onclick="openForm('case')" aria-label="Add a case">+ Add case</button></div>
 <div id="view"></div>
 </main></div>
 <dialog id="dlg"><form id="form" method="dialog"></form></dialog>
@@ -97,7 +97,7 @@ const caseLabel=k=>k?`${k.type} ${k.no}/${k.year}`:'—';
 const caseById=id=>DB.cases.find(k=>k.id===id);
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
 document.addEventListener('keydown',e=>{if(e.key==='/'&&document.activeElement.tagName!=='INPUT'){e.preventDefault();$('#q').focus()}});
-function nav(){$('#nav').innerHTML=PAGES.map(([id,ic,l])=>`<button class="${page===id?'on':''}" onclick="page='${id}';render()">${ic}<span class="lbl">${l}</span></button>`).join('')}
+function nav(){$('#nav').innerHTML=PAGES.map(([id,ic,l])=>`<button type="button" class="${page===id?'on':''}" aria-label="${l}" aria-current="${page===id?'page':'false'}" title="${l}" onclick="page='${id}';render()"><span class="nav-icon" aria-hidden="true">${ic}</span><span class="lbl">${l}</span></button>`).join('')}
 function matchQ(s){const q=$('#q').value.trim().toLowerCase();return !q||String(s).toLowerCase().includes(q)}
 function caseRow(k){return `<tr><td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</div></td>
 <td>${esc(COURTS[k.court])}<div class="mut">${esc(k.bench||'')} ${k.district?'· '+esc(k.district):''}</div></td>
@@ -130,19 +130,19 @@ today(){const t=todayISO(),tm=addDays(t,1);
  ${(!exp.length&&!due.length&&!needs.length)?'<div class="empty">All clear.</div>':''}</div>`},
 diary(){const t=todayISO();const days=[...Array(7)].map((_,i)=>addDays(t,i));
  const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
- return `<div class="row"><h2 style="margin:0">Next 7 days</h2><span class="sp"></span><span class="mut">Supreme Court listings sync in Phase 2 — manual diary works now.</span></div>
- ${days.map(d=>{const ks=DB.cases.filter(k=>k.status==='Running'&&k.next===d);const os=DB.orders.filter(o=>o.expires===d);
-  return `<h2>${fmt(d)}${d===t?' · Today':''}</h2><div class="list">${ks.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">${esc(COURTS[k.court])} · ${esc(k.bench)}</span></div>`).join('')}${os.map(o=>`<div class="item"><span class="pill bad">Order runs out</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span></div>`).join('')}${(!ks.length&&!os.length)?'<div class="empty">No dates.</div>':''}</div>`}).join('')}
+ return `<div class="row diary-toolbar"><h2 style="margin:0">Next 7 days</h2><span class="sp"></span><span class="mut">Manual diary entries. Confirm court dates against the official cause list.</span></div>
+ <section class="print-sheet print-day-list" aria-label="Diary day list"><div class="print-heading"><strong>MindNetik Legal — Chamber</strong><span>Chamber name / address / phone: ______________________________</span><span>Diary · Next 7 days · Printed ${new Date().toLocaleDateString('en-GB')}</span></div>${days.map(d=>{const ks=DB.cases.filter(k=>k.status==='Running'&&k.next===d);const os=DB.orders.filter(o=>o.expires===d);
+  return `<section class="diary-day"><h2>${fmt(d)}${d===t?' · Today':''}</h2><div class="list">${ks.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">${esc(COURTS[k.court])} · ${esc(k.bench)}</span></div>`).join('')}${os.map(o=>`<div class="item"><span class="pill bad">Order runs out</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span></div>`).join('')}${(!ks.length&&!os.length)?'<div class="empty">No dates.</div>':''}</div></section>`}).join('')}</section>
  <h2>Needs a date (${needs.length})</h2><div class="list">${needs.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="sp"></span><button class="btn small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')||'<div class="empty">Every running case has a date. </div>'}</div>`},
 cases(){let ks=DB.cases.filter(k=>(courtTab==='all'||k.court===courtTab)&&(statusTab==='All'||k.status===statusTab)&&matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.oppAdv||'')));
- return `<div class="tabs">${['all',...Object.keys(COURTS)].map(c=>`<button class="${courtTab===c?'on':''}" onclick="courtTab='${c}';render()">${c==='all'?'All':COURTS[c]} (${DB.cases.filter(k=>c==='all'||k.court===c).length})</button>`).join('')}
- <span class="sp"></span>${['Running','Disposed','All'].map(s=>`<button class="${statusTab===s?'on':''}" onclick="statusTab='${s}';render()">${s}</button>`).join('')}
+ return `<div class="tabs">${['all',...Object.keys(COURTS)].map(c=>`<button class="${courtTab===c?'on':''}" aria-pressed="${courtTab===c}" onclick="courtTab='${c}';render()">${c==='all'?'All':COURTS[c]} (${DB.cases.filter(k=>c==='all'||k.court===c).length})</button>`).join('')}
+ <span class="sp"></span>${['Running','Disposed','All'].map(s=>`<button class="${statusTab===s?'on':''}" aria-pressed="${statusTab===s}" onclick="statusTab='${s}';render()">${s}</button>`).join('')}
  <button class="btn small" onclick="openForm('case')">+ Add case</button></div>
- ${ks.length?`<table><tr><th>Case</th><th>Court / Bench</th><th>Client</th><th>Next date</th><th>Status</th><th></th></tr>${ks.map(caseRow).join('')}</table>`:'<div class="empty">No cases here. Add your first case or import the register.</div>'}`},
+ ${ks.length?`<section class="print-sheet print-case-register" aria-label="Case register"><div class="print-heading"><strong>MindNetik Legal — Chamber</strong><span>Chamber name / address / phone: ______________________________</span><span>Case Register · Printed ${new Date().toLocaleDateString('en-GB')}</span></div><div class="table-wrap"><table aria-label="Case register"><thead><tr><th scope="col">Case</th><th scope="col">Court / Bench</th><th scope="col">Client</th><th scope="col">Next date</th><th scope="col">Status</th><th class="no-print" scope="col">Actions</th></tr></thead><tbody>${ks.map(caseRow).join('')}</tbody></table></div></section>`:'<div class="empty"><strong>No cases match these filters.</strong><span>Add a case or adjust the search and filters.</span></div>'}`},
 matters(){return `<div class="row"><h2 style="margin:0">Matters — before filing</h2><span class="sp"></span><button class="btn small" onclick="openForm('matter')">+ New matter</button></div>
  <div class="list" style="margin-top:14px">${DB.matters.filter(m=>matchQ(m.title+' '+m.opposite)).map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} · Opposite: ${esc(m.opposite)} · Client: ${esc(clientName(m.client))} · Opened ${fmt(m.opened)}</div></div><span class="sp"></span><span class="pill ${m.status==='Filed'?'ok':m.status==='Waiting'?'warn':''}">${esc(m.status)}</span>${m.status!=='Filed'?`<button class="btn small" onclick="fileMatter('${m.id}')">File as case</button>`:''}</div>`).join('')||'<div class="empty">No matters.</div>'}</div>
  <div class="card" style="margin-top:16px"><h3>Conflict check</h3><p class="mut">Search a name across clients, parties and opposite parties before accepting a brief.</p>
- <div class="row"><input id="confq" placeholder="Name to check…" style="flex:1"><button class="btn" onclick="conflict()">Check</button></div><div id="confout" style="margin-top:12px"></div></div>`},
+ <div class="row"><input id="confq" aria-label="Name to check for conflicts" placeholder="Name to check…" style="flex:1"><button class="btn" onclick="conflict()" aria-controls="confout">Check</button></div><div id="confout" style="margin-top:12px" aria-live="polite"></div></div>`},
 work(){const t=todayISO();const groups=[['For your review',x=>x.status==='For review'],['Overdue',x=>x.status==='Open'&&x.due<t],['Due today',x=>x.status==='Open'&&x.due===t],['Coming up',x=>x.status==='Open'&&x.due>t],['Done',x=>x.status==='Done']];
  return `<div class="row"><h2 style="margin:0">Desk</h2><span class="sp"></span><button class="btn small" onclick="openForm('task')">+ Assign task</button><button class="btn ghost small" onclick="openForm('order')">+ Order</button></div>
  ${groups.map(([g,f])=>{const xs=DB.tasks.filter(f);return xs.length?`<h2>${g}</h2><div class="list">${xs.map(x=>`<div class="item"><div><b>${esc(x.title)}</b><div class="mut">${esc(x.assignee)} · Due ${fmt(x.due)}${x.case?' · '+esc(caseLabel(caseById(x.case))):''}</div></div><span class="sp"></span><span class="pill ${x.status==='For review'?'warn':x.status==='Done'?'ok':'grey'}">${esc(x.status)}</span>${x.status==='Open'?`<button class="btn ghost small" onclick="taskStatus('${x.id}','For review')">Send for review</button>`:''}${x.status==='For review'?`<button class="btn small" onclick="taskStatus('${x.id}','Done')">Approve</button><button class="btn ghost small" onclick="taskStatus('${x.id}','Open')">Send back</button>`:''}</div>`).join('')}</div>`:''}).join('')}
@@ -151,10 +151,10 @@ clients(){return `<div class="row"><h2 style="margin:0">Clients</h2><span class=
  <table style="margin-top:14px"><tr><th>Client</th><th>Type</th><th>Contact</th><th>Cases</th><th>Fee due</th><th>Prefers</th></tr>
  ${DB.clients.filter(c=>matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+Math.max(0,k.feeAgreed-k.feeReceived),0);
  return `<tr><td><b>${esc(c.name)}</b><div class="mut">Referred by ${esc(c.referred||'—')}</div></td><td>${esc(c.type)}</td><td>${esc(c.phone)}<div class="mut">${esc(c.email)}</div></td><td>${ks.length}</td><td><b>${money(due)}</b></td><td><span class="pill">${esc(c.pref)}</span></td></tr>`}).join('')}</table>
- <p class="mut">Client pages: revocable link per client showing their cases, next dates and fee due — Phase 2 with portal tokens in the API.</p>`},
+ <p class="mut">Client portal links are available through the legal API. A client-facing portal view is not shown here.</p>`},
 chamber(){const t=todayISO(),tm=addDays(t,1);const pull=DB.files.filter(f=>{const k=caseById(f.case);return k&&k.next===tm});
  return `<div class="grid">${DB.team.map(m=>{const xs=DB.tasks.filter(x=>x.assignee===m.name);return `<div class="card"><h3>${esc(m.name)}</h3><div class="mut">${esc(m.role)}</div><p>${xs.filter(x=>x.status==='Done').length} done · ${xs.filter(x=>x.status!=='Done').length} open · ${xs.filter(x=>x.status==='For review').length} for review</p></div>`}).join('')}</div>
- <h2>Paper files — pull list for tomorrow (${fmt(tm)})</h2><div class="list">${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} · ${esc(f.status)}</span></div>`).join('')||'<div class="empty">No files to pull for tomorrow.</div>'}</div>
+ <section class="print-sheet print-pull-list" aria-label="Paper file pull list"><div class="print-heading"><strong>MindNetik Legal — Chamber</strong><span>Chamber name / address / phone: ______________________________</span><span>Paper Pull List · ${fmt(tm)} · Printed ${new Date().toLocaleDateString('en-GB')}</span></div><h2>Paper files — pull list for tomorrow (${fmt(tm)})</h2><div class="list">${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} · ${esc(f.status)}</span></div>`).join('')||'<div class="empty">No files to pull for tomorrow.</div>'}</div></section>
  <h2>All paper files</h2><div class="list">${DB.files.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)}</span><span class="sp"></span><span class="pill ${f.status==='In place'?'ok':'warn'}">${esc(f.status)}</span></div>`).join('')}</div>
  <h2>Documents</h2><div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn small" onclick="openForm('doc')">+ Add document</button></div>
  <div class="list">${DB.docs.map(d=>`<div class="item"><div><b>${esc(d.title)}</b><div class="mut">${esc(d.type)} · ${esc(caseLabel(caseById(d.case)))} · ${esc(d.place||d.link||'')} · ${fmt(d.date)}</div></div><span class="sp"></span>${d.priv?'<span class="pill grey">Only me</span>':''}</div>`).join('')}</div>`},
@@ -177,7 +177,9 @@ function conflict(){const q=$('#confq').value.trim().toLowerCase();const out=$('
  DB.cases.forEach(k=>{if((k.petitioner+' '+k.respondent).toLowerCase().includes(q))hits.push(['Case party',caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent,'Appears in a running/disposed case'])});
  DB.matters.forEach(m=>{if(m.opposite.toLowerCase().includes(q))hits.push(['Opposite party',m.title,'Opposite party in an open matter — HIGH RISK'])});
  out.innerHTML=hits.length?`<div class="list">${hits.map(h=>`<div class="item"><span class="pill ${h[0]==='Opposite party'?'bad':'warn'}">${h[0]}</span><div><b>${esc(h[1])}</b><div class="mut">${esc(h[2])}</div></div></div>`).join('')}</div>`:'<div class="empty">No matches found. Still confirm verbally before accepting the brief.</div>'}
-function render(){nav();$('#title').textContent=PAGES.find(p=>p[0]===page)[2];$('#view').innerHTML=VIEWS[page]()}
+function applyTheme(theme){document.documentElement.dataset.theme=theme;const b=$('#themeToggle');if(b){const dark=theme==='dark';b.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');b.innerHTML=dark?'☼ <span>Light mode</span>':'◐ <span>Dark mode</span>'}}
+function toggleTheme(){const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem('mindlegal-theme',theme);applyTheme(theme)}
+function render(){nav();document.body.dataset.page=page;$('#title').textContent=PAGES.find(p=>p[0]===page)[2];$('#view').innerHTML=VIEWS[page]()}
 const F=(n,l,inner,full)=>`<label class="${full?'full':''}">${l}${inner}</label>`;
 const inp=(n,ph='',type='text',req='')=>`<input name="${n}" type="${type}" placeholder="${ph}" ${req}>`;
 const sel=(n,opts)=>`<select name="${n}">${opts.map(o=>Array.isArray(o)?`<option value="${o[0]}">${o[1]}</option>`:`<option>${o}</option>`).join('')}</select>`;
@@ -215,6 +217,6 @@ async function connectApi(){
   save();render();toast('Connected — live workspace loaded');
  }catch(e){toast('API connect failed: '+e.message+' (local workspace unchanged)')}
 }
-render();
+applyTheme(localStorage.getItem('mindlegal-theme')==='dark'?'dark':'light');render();
 </script>
 </body></html>
