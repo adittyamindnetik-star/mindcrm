@@ -1,0 +1,3876 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MindCRM Legal API",
+    "version": "0.1.0-reference",
+    "description": "Reference generated from backend/LEGAL.md, CHAMBER_OPS.md, CAUSE_LIST.md, LEGAL_BILLING.md, LEGAL_REPORTS.md and route decorators in backend/src/main.ts. No API source files were changed. Verify against the exact deployed build; undocumented payload details remain flexible."
+  },
+  "servers": [
+    {
+      "url": "/v1",
+      "description": "MindCRM API base path"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Legal core"
+    },
+    {
+      "name": "Portal & privacy"
+    },
+    {
+      "name": "Cause list"
+    },
+    {
+      "name": "Chamber operations"
+    },
+    {
+      "name": "Reports"
+    },
+    {
+      "name": "Billing"
+    },
+    {
+      "name": "Operations"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": [],
+      "WorkspaceHeader": []
+    }
+  ],
+  "paths": {
+    "/legal/today": {
+      "get": {
+        "operationId": "getLegalToday",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Today dashboard",
+        "description": "Date defaults to tenant-local today.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Date in YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/needs-date": {
+      "get": {
+        "operationId": "getLegalNeedsDate",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Running cases needing a date",
+        "description": "Returns cases with no next date or an overdue next date.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size 1–100.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/conflicts": {
+      "get": {
+        "operationId": "getLegalConflicts",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Name-based conflict search",
+        "description": "Searches clients, other parties, opposite parties and advocates. Results require human review.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Name or phrase to search; required by server.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/fees": {
+      "get": {
+        "operationId": "getLegalFees",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Fee summary",
+        "description": "Totals and aging; fee access is separately permission-gated.",
+        "x-required-permission": "legal:fees",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/pull-list": {
+      "get": {
+        "operationId": "getLegalPullList",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Paper-file pull list",
+        "description": "Files needed for the selected date, grouped by physical location.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Date in YYYY-MM-DD; defaults to tomorrow.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/clients": {
+      "get": {
+        "operationId": "getLegalClients",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "List legal clients",
+        "description": "Returns clients and related counts; fee fields are omitted without legal:fees.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Substring search.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_type",
+            "in": "query",
+            "required": false,
+            "description": "individual, company or other.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "description": "Optional active filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size 1–100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      },
+      "post": {
+        "operationId": "postLegalClients",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Create or convert a client",
+        "description": "Response may include conflict_warnings for opposite-party matches.",
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "legal_name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "phone": {
+                    "type": "string"
+                  },
+                  "client_type": {
+                    "type": "string",
+                    "enum": [
+                      "individual",
+                      "company",
+                      "other"
+                    ]
+                  },
+                  "referred_by": {
+                    "type": "string"
+                  },
+                  "contact_pref": {
+                    "type": "string",
+                    "enum": [
+                      "whatsapp",
+                      "phone",
+                      "email"
+                    ]
+                  },
+                  "address": {
+                    "type": "string"
+                  },
+                  "notes": {
+                    "type": "string"
+                  },
+                  "party_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Provide legal_name for a new client or party_id to convert an existing organization; field combinations are validated by the API."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}": {
+      "patch": {
+        "operationId": "patchLegalClientsId",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Update client",
+        "description": "Accepts party/profile fields and optional version; stale version returns 409.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "changes": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}/portal-links": {
+      "get": {
+        "operationId": "getLegalClientsIdPortalLinks",
+        "tags": [
+          "Portal & privacy"
+        ],
+        "summary": "List client portal links",
+        "description": "Metadata only; token hashes are never returned.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      },
+      "post": {
+        "operationId": "postLegalClientsIdPortalLinks",
+        "tags": [
+          "Portal & privacy"
+        ],
+        "summary": "Create client portal link",
+        "description": "Raw bearer token is returned once; store and share securely.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "expires_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/portal-links/{id}/revoke": {
+      "post": {
+        "operationId": "postLegalPortalLinksIdRevoke",
+        "tags": [
+          "Portal & privacy"
+        ],
+        "summary": "Revoke portal link",
+        "description": "Revocation is immediate and irreversible.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/portal/{token}": {
+      "get": {
+        "operationId": "getLegalPortalToken",
+        "tags": [
+          "Portal & privacy"
+        ],
+        "summary": "Read client portal view",
+        "description": "Public bearer-link route. Expired, revoked, unknown tokens return the same not-found response.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bearer token returned once at portal-link creation."
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/{resource}": {
+      "get": {
+        "operationId": "getLegalResource",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "List register resources",
+        "description": "Supported resources: matters, cases, diary, orders, paper-files, documents. Filter names depend on resource.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size 1–100.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Substring search.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Resource status.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "court_system",
+            "in": "query",
+            "required": false,
+            "description": "appellate, high_court, judge_court or tribunal.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": false,
+            "description": "Client/party ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "responsible_id",
+            "in": "query",
+            "required": false,
+            "description": "Handler/member ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "query",
+            "required": false,
+            "description": "Case ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "matter_id",
+            "in": "query",
+            "required": false,
+            "description": "Matter ID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "description": "manual or listed.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "End date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "matters",
+                "cases",
+                "diary",
+                "orders",
+                "paper-files",
+                "documents"
+              ]
+            },
+            "description": "Legal register resource."
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      },
+      "post": {
+        "operationId": "postLegalResource",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Create a register resource",
+        "description": "Supported resources: matters, cases, diary, orders, paper-files, documents. Resource-specific validations apply.",
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "matters",
+                "cases",
+                "diary",
+                "orders",
+                "paper-files",
+                "documents"
+              ]
+            },
+            "description": "Legal register resource."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/{resource}/{id}": {
+      "patch": {
+        "operationId": "patchLegalResourceId",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Update a register resource",
+        "description": "Accepts flat partial body or {version,changes}; resource-specific validations apply.",
+        "parameters": [
+          {
+            "name": "resource",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "matters",
+                "cases",
+                "diary",
+                "orders",
+                "paper-files",
+                "documents"
+              ]
+            },
+            "description": "Legal register resource."
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer"
+                  },
+                  "changes": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/matters/{id}/file": {
+      "post": {
+        "operationId": "postLegalMattersIdFile",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "File a matter as a case",
+        "description": "Creates a linked case and changes matter status to filed; 409 for filed/closed or duplicate identity.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "court_system",
+                  "case_type",
+                  "case_no",
+                  "case_year",
+                  "party_a"
+                ],
+                "properties": {
+                  "court_system": {
+                    "type": "string",
+                    "enum": [
+                      "appellate",
+                      "high_court",
+                      "judge_court",
+                      "tribunal"
+                    ]
+                  },
+                  "case_type": {
+                    "type": "string"
+                  },
+                  "case_no": {
+                    "type": "string"
+                  },
+                  "case_year": {
+                    "type": "integer"
+                  },
+                  "party_a": {
+                    "type": "string"
+                  },
+                  "party_b": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/dispose": {
+      "post": {
+        "operationId": "postLegalCasesIdDispose",
+        "tags": [
+          "Legal core"
+        ],
+        "summary": "Dispose a case",
+        "description": "A disposed case must have a disposition date.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "disposed_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cause-list/confirm": {
+      "get": {
+        "operationId": "getLegalCauseListConfirm",
+        "tags": [
+          "Cause list"
+        ],
+        "summary": "Pending cause-list confirmation queue",
+        "description": "Fuzzy matches remain pending for human decision.",
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cause-list/confirm/{id}": {
+      "post": {
+        "operationId": "postLegalCauseListConfirmId",
+        "tags": [
+          "Cause list"
+        ],
+        "summary": "Confirm or reject a match",
+        "description": "Confirm creates a listed diary entry and only moves next_date forward.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "confirm",
+                      "reject"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cause-list/today": {
+      "get": {
+        "operationId": "getLegalCauseListToday",
+        "tags": [
+          "Cause list"
+        ],
+        "summary": "Listed cases for a date",
+        "description": "Shows matched/confirmed cases and pending count. Verify against official court source.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Date in YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cause-list/run": {
+      "post": {
+        "operationId": "postLegalCauseListRun",
+        "tags": [
+          "Cause list"
+        ],
+        "summary": "Run cause-list ingest",
+        "description": "Admin only. Fetches official source outside the DB transaction; not an official court notification.",
+        "x-required-permission": "Admin",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "division": {
+                    "type": "string",
+                    "enum": [
+                      "appellate",
+                      "high_court"
+                    ]
+                  },
+                  "court_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "delay_ms": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/board": {
+      "get": {
+        "operationId": "getLegalBoard",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Case board",
+        "description": "Fee fields stripped without legal:fees.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Case status.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "court_system",
+            "in": "query",
+            "required": false,
+            "description": "Court system.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "handler_id",
+            "in": "query",
+            "required": false,
+            "description": "Handler UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "description": "Client UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search cases, parties, client, file and handler.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size 1–100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/clients-board": {
+      "get": {
+        "operationId": "getLegalClientsBoard",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Client board",
+        "description": "Clients with nested cases; fee fields stripped without legal:fees.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size 1–100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search term.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/reminders": {
+      "get": {
+        "operationId": "getLegalReminders",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Due reminders and work",
+        "description": "Returns hearings, expiring orders, missing documents and due actions; fee-related data is permission-gated.",
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/reminders/hearings": {
+      "post": {
+        "operationId": "postLegalRemindersHearings",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Queue hearing reminders",
+        "description": "Idempotent per day and case; drafts/queues only, not proof of delivery.",
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "bn"
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "whatsapp",
+                      "email",
+                      "sms"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/handlers": {
+      "get": {
+        "operationId": "getLegalHandlers",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Handler workload",
+        "description": "Fee fields gated by legal:fees.",
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/next-action": {
+      "patch": {
+        "operationId": "patchLegalCasesIdNextAction",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Set next action",
+        "description": "Updates case next_action and optional due date.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "next_action": {
+                    "type": "string"
+                  },
+                  "next_action_due": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/handover": {
+      "post": {
+        "operationId": "postLegalCasesIdHandover",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Hand over case",
+        "description": "Reassigns handler, audits the event and optionally drafts a client message; no message is sent automatically.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "to_member_id"
+                ],
+                "properties": {
+                  "to_member_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "notify_client": {
+                    "type": "boolean"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "bn"
+                    ]
+                  },
+                  "next_action": {
+                    "type": "string"
+                  },
+                  "next_action_due": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/timeline": {
+      "get": {
+        "operationId": "getLegalCasesIdTimeline",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Case timeline",
+        "description": "Merged audit, notification, diary and checklist events; private documents remain access-limited.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/checklist": {
+      "get": {
+        "operationId": "getLegalCasesIdChecklist",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "List case checklist",
+        "description": "See backend legal API documentation for validation and permission details.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      },
+      "post": {
+        "operationId": "postLegalCasesIdChecklist",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Add checklist item",
+        "description": "Body schema follows legal document checklist fields.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/checklist/seed": {
+      "post": {
+        "operationId": "postLegalCasesIdChecklistSeed",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Seed default checklist",
+        "description": "Creates default checklist items if absent; optional labels.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "labels": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/checklist/{id}": {
+      "patch": {
+        "operationId": "patchLegalChecklistId",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Update checklist item",
+        "description": "Changing status to received stamps received_at.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "missing",
+                      "received",
+                      "na"
+                    ]
+                  },
+                  "document_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/notifications": {
+      "get": {
+        "operationId": "getLegalNotifications",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "List notifications",
+        "description": "See backend legal API documentation for validation and permission details.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "draft, queued, sent or failed.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "whatsapp, email or sms.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "hearing, payment, document, general or handover.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "case_id",
+            "in": "query",
+            "required": false,
+            "description": "Case UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "party_id",
+            "in": "query",
+            "required": false,
+            "description": "Client UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      },
+      "post": {
+        "operationId": "postLegalNotifications",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Create notification draft",
+        "description": "Returns a row and a manual send-link where supported. External sending is not implied.",
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "lang"
+                ],
+                "properties": {
+                  "case_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "party_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "whatsapp",
+                      "email",
+                      "sms"
+                    ]
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "hearing",
+                      "payment",
+                      "document",
+                      "general",
+                      "handover"
+                    ]
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "bn"
+                    ]
+                  },
+                  "recipient": {
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "scheduled_for": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "additionalProperties": false,
+                "examples": [
+                  {
+                    "summary": "English hearing reminder draft",
+                    "value": {
+                      "kind": "hearing",
+                      "lang": "en",
+                      "channel": "whatsapp",
+                      "case_id": "00000000-0000-4000-8000-000000000001",
+                      "body": "Fictional reminder: your hearing is scheduled for {{date}}."
+                    }
+                  },
+                  {
+                    "summary": "বাংলা শুনানির স্মারক খসড়া",
+                    "value": {
+                      "kind": "hearing",
+                      "lang": "bn",
+                      "channel": "sms",
+                      "case_id": "00000000-0000-4000-8000-000000000001",
+                      "body": "কাল্পনিক স্মারক: আপনার শুনানির তারিখ {{date}}।"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/notifications/{id}": {
+      "patch": {
+        "operationId": "patchLegalNotificationsId",
+        "tags": [
+          "Chamber operations"
+        ],
+        "summary": "Mark notification status",
+        "description": "Mark queued, sent or failed; status does not establish external delivery.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "queued",
+                      "sent",
+                      "failed"
+                    ]
+                  },
+                  "provider_ref": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "type": "string"
+                  },
+                  "attempt_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/diary": {
+      "get": {
+        "operationId": "getLegalDiary",
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Court diary",
+        "description": "Date range defaults to tenant-local today; week is Sunday–Saturday.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Anchor date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "day, week or month.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ]
+            }
+          },
+          {
+            "name": "court_system",
+            "in": "query",
+            "required": false,
+            "description": "Court system.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "handler_id",
+            "in": "query",
+            "required": false,
+            "description": "Handler UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "description": "Client UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}/history": {
+      "get": {
+        "operationId": "getLegalClientsIdHistory",
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Client history summary",
+        "description": "Deterministic record summary; fee fields appear only with legal:fees.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/reports": {
+      "get": {
+        "operationId": "getLegalReports",
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Generate report",
+        "description": "Returns columns, rows, totals and CSV. fees_aging requires legal:fees; fee fields are omitted otherwise.",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "description": "Report kind.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "register",
+                "hearings",
+                "fees_aging",
+                "handler_workload",
+                "orders_expiring",
+                "docs_missing",
+                "monthly_practice"
+              ]
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Start date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "End date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "court_system",
+            "in": "query",
+            "required": false,
+            "description": "Court system.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "handler_id",
+            "in": "query",
+            "required": false,
+            "description": "Handler UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "description": "Client UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/file-register": {
+      "get": {
+        "operationId": "getLegalFileRegister",
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Client file register",
+        "description": "Returns file locations, place totals and a paper pull list.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search term.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "in_place, out or missing.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "place",
+            "in": "query",
+            "required": false,
+            "description": "Shelf/almari value.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "description": "Client UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "handler_id",
+            "in": "query",
+            "required": false,
+            "description": "Handler UUID.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Pull-list date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Page size 1–100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "description": "Zero-based offset.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cause-list/parity": {
+      "get": {
+        "operationId": "getLegalCauseListParity",
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Cause-list parity report",
+        "description": "Operational snapshot; verify entries against official publication.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "description": "Date YYYY-MM-DD.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-required-permission": "legal:read",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/quotations": {
+      "post": {
+        "operationId": "postLegalCasesIdQuotations",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Create fee quotation",
+        "description": "Case must be linked to a client. Amounts are decimal strings; billing permission required.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:fees + legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "due_date": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "expires_on": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "draft",
+                      "sent",
+                      "accepted"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/invoices": {
+      "post": {
+        "operationId": "postLegalCasesIdInvoices",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Create fee invoice",
+        "description": "Create from quotation or from direct amount/lines; server validation controls the resulting invoice.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:fees + legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "quotation_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "due_date": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/payments": {
+      "post": {
+        "operationId": "postLegalCasesIdPayments",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Record partial payment",
+        "description": "Only cash, bank and cheque are valid methods. Overpayment is rejected. Payment reversal/cache reconciliation follows the billing module.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Correlation header accepted by route; verify server-side idempotency behavior before relying on it."
+          }
+        ],
+        "x-required-permission": "legal:fees + legal:write",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "amount"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "string",
+                    "pattern": "^[0-9]+(\\.[0-9]{1,2})?$"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "bank",
+                      "cheque"
+                    ]
+                  },
+                  "invoice_id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "external_reference": {
+                    "type": "string"
+                  },
+                  "idempotency_key": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/cases/{id}/billing": {
+      "get": {
+        "operationId": "getLegalCasesIdBilling",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Case billing summary",
+        "description": "See backend legal API documentation for validation and permission details.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:fees",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/clients/{id}/billing": {
+      "get": {
+        "operationId": "getLegalClientsIdBilling",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Client billing summary",
+        "description": "See backend legal API documentation for validation and permission details.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:fees",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/payments/{id}/receipt": {
+      "get": {
+        "operationId": "getLegalPaymentsIdReceipt",
+        "tags": [
+          "Billing"
+        ],
+        "summary": "Fee receipt details",
+        "description": "Use receipt data only in an authorized chamber workflow.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Resource identifier."
+          }
+        ],
+        "x-required-permission": "legal:fees",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    },
+    "/legal/health": {
+      "get": {
+        "operationId": "getLegalHealth",
+        "tags": [
+          "Operations"
+        ],
+        "summary": "Legal module health",
+        "description": "Tenant-scoped module, migration marker, cause-list and notification queue summary. Route-level legal:read/Admin authorization is described in comments but is not visibly enforced in the current main.ts handler; confirm/fix before relying on this endpoint.",
+        "responses": {
+          "200": {
+            "description": "Successful response; response shape depends on operation and is documented in the operation description.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or validation failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required or invalid."
+          },
+          "403": {
+            "description": "Permission denied."
+          },
+          "404": {
+            "description": "Resource not found."
+          },
+          "409": {
+            "description": "Stale version or business constraint conflict."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "WorkspaceHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-workspace",
+        "description": "Tenant/workspace UUID."
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Money": {
+        "type": "string",
+        "pattern": "^[0-9]+(\\.[0-9]{1,2})?$",
+        "description": "Decimal string, for example 150000.00."
+      },
+      "Date": {
+        "type": "string",
+        "format": "date",
+        "description": "YYYY-MM-DD."
+      }
+    }
+  }
+}
