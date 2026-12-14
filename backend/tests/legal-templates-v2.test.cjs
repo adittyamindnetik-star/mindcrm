@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const dir=path.join(__dirname,'../templates/legal/v2');
+const pairs=[['engagement-letter-en.html','engagement-letter-bn.html'],['vakalatnama-checklist-en.html','vakalatnama-checklist-bn.html'],['ni-cheque-notice-en.html','ni-cheque-notice-bn.html'],['fee-receipt-en.html','fee-receipt-bn.html']];
+test('all template pairs are print-ready, bilingual, and counsel flagged',()=>{for(const pair of pairs){const [en,bn]=pair.map(f=>fs.readFileSync(path.join(dir,f),'utf8'));for(const html of [en,bn]){assert.match(html,/<!doctype html>/i);assert.match(html,/class="review"/);assert.match(html,/print\.css/);assert.ok((html.match(/\{\{[^{}]+\}\}/g)||[]).length>=5);}assert.deepEqual([...en.matchAll(/\{\{([^{}]+)\}\}/g)].map(x=>x[1]).sort(),[...bn.matchAll(/\{\{([^{}]+)\}\}/g)].map(x=>x[1]).sort());}});
+test('print CSS sets A4 and print margins',()=>{const css=fs.readFileSync(path.join(dir,'print.css'),'utf8');assert.match(css,/@page\{size:A4/);assert.match(css,/@media print/);});
+test('templates do not contain invented statutory section numbers or extra payment methods',()=>{const all=pairs.flat().map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');assert.doesNotMatch(all,/section\s+\d+|ধারা\s*\d+/i);assert.match(all,/cash, bank, or cheque/);assert.match(all,/নগদ, ব্যাংক অথবা চেক/);});
