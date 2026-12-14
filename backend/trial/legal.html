@@ -81,7 +81,7 @@ kbd{background:var(--line);border-radius:5px;padding:1px 7px;font:12px ui-monosp
 .rolechips button.on{background:var(--violet);color:#fff;border-color:var(--violet)}
 .loginerr{color:var(--bad);min-height:20px;margin-top:10px;font-size:13px}
 </style><link rel="stylesheet" href="legal-ui.css"></head><body>
-<div class="loginwrap" id="loginwrap"><div class="logincard">
+<div class="loginwrap" id="loginwrap"><div class="loginbrand" aria-hidden="true"><div class="lb-mark">⚖</div><h2>Your whole chamber,<br><span>one view.</span></h2><p>Clients, cases, hearings, files, fees and next actions — every handler, locker and due date in a single workspace.</p><ul><li>One View command table for the whole chamber</li><li>Court diary with cause-list matching</li><li>Quotation, invoice &amp; partial payments</li><li>WhatsApp, email &amp; SMS client reminders</li></ul></div><div class="logincard">
 <div class="brand2">MindCRM Legal</div><h1>Chamber sign in</h1>
 <div class="mut">One view of your clients, cases, hearings, files and fees.</div>
 <div class="rolechips" id="rolechips">
@@ -99,9 +99,10 @@ kbd{background:var(--line);border-radius:5px;padding:1px 7px;font:12px ui-monosp
 <nav class="nav" id="nav"></nav>
 <div class="foot"><div id="whoami"></div>Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="doLogout()" style="margin-top:8px">Sign out</button> <button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
 <main class="main">
-<div class="top"><h1 id="title">Today</h1>
+<div class="top"><div class="pagehead"><h1 id="title">Today</h1><div class="pagesub" id="pagesub"></div></div>
 <div class="searchwrap"><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" autocomplete="off" oninput="render();searchDrop()" onfocus="searchDrop()"><div id="sdrop"></div></div>
 <button class="btn ghost bell" id="bell" title="Alerts" aria-label="Alerts" onclick="alertCenter()">🔔<span class="badge" id="bellbadge" style="display:none">0</span></button>
+<button class="btn ghost" id="langbtn" title="বাংলায় দেখুন" aria-label="বাংলায় দেখুন" onclick="toggleLang()">বাংলা</button>
 <button class="btn ghost" id="themebtn" title="Toggle dark mode" aria-label="Toggle dark mode" onclick="toggleTheme()">🌙</button>
 <button class="btn ghost" onclick="connectApi()">Connect API</button><button class="btn ghost" onclick="window.print()">Print</button><button class="btn" onclick="openForm('case')">+ Add case</button></div>
 <div id="view"></div>
@@ -364,7 +365,11 @@ function conflict(){const q=$('#confq').value.trim().toLowerCase();const out=$('
  DB.cases.forEach(k=>{if((k.petitioner+' '+k.respondent).toLowerCase().includes(q))hits.push(['Case party',caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent,'Appears in a running/disposed case'])});
  DB.matters.forEach(m=>{if(m.opposite.toLowerCase().includes(q))hits.push(['Opposite party',m.title,'Opposite party in an open matter — HIGH RISK'])});
  out.innerHTML=hits.length?`<div class="list">${hits.map(h=>`<div class="item"><span class="pill ${h[0]==='Opposite party'?'bad':'warn'}">${h[0]}</span><div><b>${esc(h[1])}</b><div class="mut">${esc(h[2])}</div></div></div>`).join('')}</div>`:'<div class="empty">No matches found. Still confirm verbally before accepting the brief.</div>'}
-function render(){nav();$('#title').textContent=PAGES.find(p=>p[0]===page)[2];$('#view').innerHTML=VIEWS[page]();updateBell()}
+const PAGE_SUB={command:'Every client, case, handler, locker, due and next action',today:'Listed today, tomorrow brief and orders running out',diary:'Day, week and month court diary',courtlists:'Supreme Court cause lists and confirm queue',cases:'Case register across all court systems',matters:'Pre-filing matters and conflict check',work:'Chamber tasks, review and assignment',clients:'Client files, history and balances',files:'Physical file register, lockers and pull list',chamber:'Team, supervision and chamber settings',reminders:'Hearing and payment reminders to send',activity:'Who did what — take charge from the log',reports:'Registers, aging, workload and exports'};
+function render(){nav();const pg=PAGES.find(p=>p[0]===page);$('#title').textContent=pg[2];
+ const grp=(NAV_GROUPS.find(g=>g[2].includes(page))||[])[1];const sub=$('#pagesub');
+ if(sub)sub.innerHTML=(grp?'<b>'+esc(grp)+'</b> › ':'')+esc(PAGE_SUB[page]||'');
+ $('#view').innerHTML=VIEWS[page]();updateBell()}
 const F=(n,l,inner,full)=>`<label class="${full?'full':''}">${l}${inner}</label>`;
 const inp=(n,ph='',type='text',req='')=>`<input name="${n}" type="${type}" placeholder="${ph}" ${req}>`;
 const sel=(n,opts)=>`<select name="${n}">${opts.map(o=>Array.isArray(o)?`<option value="${o[0]}">${o[1]}</option>`:`<option>${o}</option>`).join('')}</select>`;
@@ -1021,6 +1026,796 @@ function printReceipt(caseId,paymentId){const k=caseById(caseId),x=(k.payments||
  <table><tr><th>Amount received</th><th>Total paid</th><th>Outstanding</th></tr>
  <tr><td><b>${money(x.amount)}</b></td><td>${money(b.paid)}</td><td>${money(b.outstanding)}</td></tr></table>
  <p>Thank you. Partial payments are recorded against your case fee.</p>`)}
+
+
+/* ===== UX flow upgrades: command palette, onboarding, hearing outcome, bulk select ===== */
+(function(){
+const css=document.createElement('style');css.textContent=`
+.cmdk-wrap{position:fixed;inset:0;background:rgba(10,14,30,.5);z-index:90;display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
+.cmdk{background:var(--card);color:var(--ink);width:min(620px,96vw);border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden;border:1px solid var(--line)}
+.cmdk input{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 18px;font-size:16px}
+.cmdk-list{max-height:52vh;overflow:auto;padding:8px}
+.cmdk-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:10px 12px;border-radius:10px}
+.cmdk-item.on{background:rgba(109,75,216,.12)}
+.cmdk-kind{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);min-width:64px}
+.cmdk-foot{padding:9px 14px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
+.onboard{margin-bottom:16px}
+.onboard .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.onboard .step{border:1px solid var(--line);border-radius:12px;padding:12px}
+.onboard .step.done{border-color:rgba(14,138,95,.45)}
+.bulkbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.bulkbar select{flex:0 1 220px}
+td.bulkcell,th.bulkcell{width:38px;text-align:center}
+td.bulkcell input,th.bulkcell input{width:auto}`;
+document.head.appendChild(css);
+
+/* ---------- 1. Command palette (Ctrl/Cmd+K) ---------- */
+let cmdkItems=[],cmdkIdx=0;
+const wrap=document.createElement('div');wrap.className='cmdk-wrap';wrap.id='cmdk-wrap';
+wrap.innerHTML=`<div class="cmdk" role="dialog" aria-label="Command palette">
+<input id="cmdk-input" placeholder="Search pages, cases, clients, actions…" autocomplete="off">
+<div class="cmdk-list" id="cmdk-list"></div>
+<div class="cmdk-foot">↑↓ navigate · Enter open · Esc close · Ctrl/⌘ K anywhere</div></div>`;
+document.body.appendChild(wrap);
+wrap.addEventListener('click',e=>{if(e.target===wrap)closeCmdk()});
+function cmdkAll(){
+ const items=[];
+ PAGES.forEach(p=>items.push({kind:'Page',label:p[2],hint:'Go to '+p[2],run:()=>{page=p[0];render()}}));
+ items.push({kind:'Action',label:'New case',hint:'Add a case',run:()=>openForm('case')});
+ items.push({kind:'Action',label:'New client',hint:'Add a client',run:()=>openForm('client')});
+ items.push({kind:'Action',label:'New matter',hint:'Before filing',run:()=>openForm('matter')});
+ items.push({kind:'Action',label:'Assign task',hint:'Chamber work',run:()=>openForm('task')});
+ DB.cases.forEach(k=>{
+  items.push({kind:'Case',label:caseLabel(k),hint:k.petitioner+' vs '+k.respondent+' · '+clientName(k.client),run:()=>caseDetail(k.id)});
+  if(k.status==='Running'){
+   items.push({kind:'Action',label:'Take charge — '+caseLabel(k),hint:'Handler: '+(k.handler||'—'),run:()=>takeCharge(k.id)});
+   items.push({kind:'Action',label:'Mark heard — '+caseLabel(k),hint:'Record hearing outcome',run:()=>hearingOutcome(k.id)});
+   if(canFees()&&caseDue(k)>0)items.push({kind:'Action',label:'Record payment — '+caseLabel(k),hint:'Due '+money(caseDue(k))+' · '+clientName(k.client),run:()=>billingForm('payment',k.id)});
+  }});
+ DB.clients.forEach(c=>{
+  items.push({kind:'Client',label:c.name,hint:(c.type||'')+' · '+(c.phone||''),run:()=>clientDetail(c.id)});
+  items.push({kind:'Action',label:'Notify — '+c.name,hint:'WhatsApp / email / SMS',run:()=>notifyComposer(c.id,'','general')});
+ });
+ return items;
+}
+function cmdkRender(){
+ const q=($('#cmdk-input').value||'').trim().toLowerCase();
+ cmdkItems=cmdkAll().filter(i=>!q||(i.kind+' '+i.label+' '+i.hint).toLowerCase().includes(q)).slice(0,40);
+ if(cmdkIdx>=cmdkItems.length)cmdkIdx=Math.max(0,cmdkItems.length-1);
+ $('#cmdk-list').innerHTML=cmdkItems.length?cmdkItems.map((i,n)=>
+  `<button type="button" class="cmdk-item ${n===cmdkIdx?'on':''}" data-n="${n}">
+   <span class="cmdk-kind">${esc(i.kind)}</span><span><b>${esc(i.label)}</b>
+   <span class="mut"> ${esc(i.hint||'')}</span></span></button>`).join('')
+  :'<div class="empty" style="border:0">No matches.</div>';
+ document.querySelectorAll('.cmdk-item').forEach(el=>{
+  el.addEventListener('click',()=>cmdkRun(+el.dataset.n));
+  el.addEventListener('mousemove',()=>{cmdkIdx=+el.dataset.n;cmdkPaint()});
+ });
+}
+function cmdkPaint(){document.querySelectorAll('.cmdk-item').forEach((el,n)=>el.classList.toggle('on',n===cmdkIdx));
+ const on=document.querySelector('.cmdk-item.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}
+function cmdkRun(n){const i=cmdkItems[n];if(!i)return;closeCmdk();i.run()}
+function openCmdk(){if(!SESSION){toast('Sign in first');return}
+ wrap.style.display='flex';const inp=$('#cmdk-input');inp.value='';cmdkIdx=0;cmdkRender();inp.focus()}
+function closeCmdk(){wrap.style.display='none'}
+window.openCmdk=openCmdk;window.closeCmdk=closeCmdk;
+$('#cmdk-input').addEventListener('input',()=>{cmdkIdx=0;cmdkRender()});
+$('#cmdk-input').addEventListener('keydown',e=>{
+ if(e.key==='ArrowDown'){e.preventDefault();cmdkIdx=Math.min(cmdkItems.length-1,cmdkIdx+1);cmdkPaint()}
+ else if(e.key==='ArrowUp'){e.preventDefault();cmdkIdx=Math.max(0,cmdkIdx-1);cmdkPaint()}
+ else if(e.key==='Enter'){e.preventDefault();cmdkRun(cmdkIdx)}
+ else if(e.key==='Escape'){e.preventDefault();closeCmdk()}
+});
+document.addEventListener('keydown',e=>{
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();wrap.style.display==='flex'?closeCmdk():openCmdk()}
+},true);
+
+/* ---------- 2. First-run onboarding checklist (One View) ---------- */
+function onboardSteps(){
+ return [
+  {label:'Add your first client',done:DB.clients.length>0,btn:'+ Add client',act:"openForm('client')"},
+  {label:'Add a case',done:DB.cases.length>0,btn:'+ Add case',act:"openForm('case')"},
+  {label:'Set a file locker',done:DB.cases.some(k=>k.locker&&!/Folder —/.test(k.locker)),btn:'Open files',act:"page='files';render()"},
+  {label:'Send a reminder',done:(DB.notifications||[]).length>0,btn:'Reminders queue',act:"page='reminders';render()"}
+ ];
+}
+function onboardCard(){
+ let dismissed=false;try{dismissed=localStorage.getItem('mindlegal-onboard-dismissed')==='1'}catch(e){}
+ if(dismissed)return '';
+ const steps=onboardSteps(),done=steps.filter(s=>s.done).length;
+ return `<div class="card onboard" id="onboard-card">
+  <div class="row"><h3 style="margin:0">Chamber setup — ${done}/${steps.length} done</h3>
+  <span class="mut">${done===steps.length?'All set. Your chamber is ready.':'Four quick steps to a working chamber.'}</span>
+  <span class="sp"></span><button class="btn ghost small" onclick="dismissOnboard()">Dismiss</button></div>
+  <div class="fee-bar" style="margin-top:12px"><i style="width:${steps.length?done/steps.length*100:0}%"></i></div>
+  <div class="steps">${steps.map(s=>`<div class="step ${s.done?'done':''}">
+   <div><b>${s.done?'✓':'○'} ${esc(s.label)}</b></div>
+   ${s.done?'<div class="mut">Done</div>':`<button class="btn ghost small" style="margin-top:8px" onclick="${s.act}">${esc(s.btn)}</button>`}
+  </div>`).join('')}</div></div>`;
+}
+window.dismissOnboard=function(){try{localStorage.setItem('mindlegal-onboard-dismissed','1')}catch(e){}
+ const el=$('#onboard-card');if(el)el.remove();toast('Setup checklist dismissed')};
+const _commandView=VIEWS.command;
+VIEWS.command=function(){return onboardCard()+_commandView()};
+
+/* ---------- 3. Hearing outcome quick action ---------- */
+window.hearingOutcome=function(id){const k=caseById(id);if(!k)return;
+ $('#dlg2body').innerHTML=`<div class="row"><h2 style="margin:0">Mark heard — ${esc(caseLabel(k))}</h2>
+ <span class="sp"></span><button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>
+ <p class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(clientName(k.client))} · was ${k.next?fmt(k.next):'no date'} ${esc(k.purpose||'')}</p>
+ <form id="outcome-form" style="padding:0">
+ <label>Outcome<select id="oc-outcome">
+  <option>Adjourned</option><option>Order passed</option><option>Part-heard</option>
+  <option>Disposed</option><option>Not reached</option></select></label>
+ <label>Next date<input id="oc-next" type="date" value="${k.next&&k.next>todayISO()?k.next:addDays(todayISO(),7)}"></label>
+ <label class="full">Next purpose<input id="oc-purpose" value="${esc(k.purpose||'For Hearing')}" placeholder="For Hearing / For Evidence / For Argument…"></label>
+ <label class="full">Order / hearing note<textarea id="oc-note" rows="3" placeholder="What happened in court today…"></textarea></label>
+ <label class="full" style="flex-direction:row;align-items:center;gap:8px">
+  <input type="checkbox" id="oc-notify" checked style="width:auto"> Notify client after saving</label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
+ <button class="btn">Save outcome</button></div></form>`;
+ $('#outcome-form').onsubmit=e=>{e.preventDefault();
+  const outcome=$('#oc-outcome').value,next=$('#oc-next').value,
+        purpose=$('#oc-purpose').value.trim(),note=$('#oc-note').value.trim(),
+        notify=$('#oc-notify').checked;
+  if(outcome!=='Disposed'&&!next){toast('Pick the next date');return}
+  const prev=k.next;
+  k.lastOutcome={at:todayISO(),outcome,note,prevNext:prev||''};
+  if(outcome==='Disposed'){k.status='Disposed';k.next='';k.purpose=''}
+  else{k.next=next;k.purpose=purpose||k.purpose}
+  if(note)k.nextAction=note;
+  logActivity('Hearing outcome: '+outcome+(note?' — '+note:'')+
+   (outcome==='Disposed'?'':'; next '+fmt(k.next)+' '+(k.purpose||'')),k.id,k.client);
+  save();$('#dlg2').close();render();
+  toast(isHoliday(k.next)?'⚠ '+fmt(k.next)+' is '+holidayName(k.next)+' — check this date':'Outcome saved — diary updated');
+  if(notify&&k.client)notifyComposer(k.client,k.id,outcome==='Disposed'?'general':'hearing');
+  else caseDetail(k.id);
+ };
+ $('#dlg2').showModal();
+};
+/* Drawer: append Mark heard card (caseDetail is a function declaration, rebindable) */
+const _caseDetailBase=caseDetail;
+caseDetail=function(id){_caseDetailBase(id);const k=caseById(id);if(!k||k.status!=='Running')return;
+ const d=$('#drawer');if(!d||d.querySelector('#mark-heard-card'))return;
+ const card=document.createElement('div');card.className='card';card.id='mark-heard-card';
+ card.style.cssText='box-shadow:none;margin-top:16px';
+ card.innerHTML=`<h3>Hearing today?</h3>
+  <p class="mut" style="margin:4px 0 10px">Record the outcome, next date and order note in one step — diary, activity and client update follow.</p>
+  <button class="btn small" onclick="hearingOutcome('${k.id}')">✓ Mark heard</button>`;
+ const act=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Activity log');
+ if(act)d.insertBefore(card,act);else d.appendChild(card);
+};
+/* Diary day view: Mark heard beside Notify */
+const _diaryDayHtmlBase=diaryDayHtml;
+diaryDayHtml=function(d){return _diaryDayHtmlBase(d).replace(
+ /<button class="btn ghost small" onclick="event\.stopPropagation\(\);notifyComposer\('[^']*','([^']*)','hearing'\)">Notify<\/button>/g,
+ (m,id)=>`<button class="btn small" onclick="event.stopPropagation();hearingOutcome('${id}')">✓ Mark heard</button> `+m)};
+
+/* ---------- 4. Bulk select on Cases ---------- */
+const bulkSel=new Set();
+function bulkBarHtml(){
+ const names=[...new Set([...(DB.team||[]).map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
+ return `<div class="bulkbar" id="bulkbar">
+  <b><span id="bulk-count">${bulkSel.size}</span> selected</b>
+  <select id="bulk-handler" aria-label="Assign handler">
+   <option value="">Assign handler…</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>
+  <button class="btn small" onclick="bulkAssign()">Assign</button>
+  <button class="btn ghost small" onclick="bulkExport()">Export selected CSV</button>
+  <button class="btn ghost small" onclick="bulkClear()">Clear</button>
+  <span class="mut">Tick cases below, then assign or export.</span></div>`;
+}
+function bulkPaint(){const c=$('#bulk-count');if(c)c.textContent=bulkSel.size;
+ document.querySelectorAll('.bulk-check').forEach(cb=>cb.checked=bulkSel.has(cb.dataset.id));
+ const all=$('#bulk-all');
+ if(all){const boxes=[...document.querySelectorAll('.bulk-check')];
+  all.checked=boxes.length>0&&boxes.every(b=>b.checked)}}
+window.bulkToggle=function(cb){cb.checked?bulkSel.add(cb.dataset.id):bulkSel.delete(cb.dataset.id);bulkPaint()};
+window.bulkToggleAll=function(cb){document.querySelectorAll('.bulk-check').forEach(b=>{
+  cb.checked?bulkSel.add(b.dataset.id):bulkSel.delete(b.dataset.id)});bulkPaint()};
+window.bulkClear=function(){bulkSel.clear();bulkPaint()};
+window.bulkAssign=function(){const who=($('#bulk-handler')||{}).value;
+ if(!bulkSel.size){toast('Select at least one case');return}
+ if(!who){toast('Choose a handler');return}
+ let n=0;bulkSel.forEach(id=>{const k=caseById(id);if(!k)return;
+  const prev=k.handler;k.handler=who;n++;
+  logActivity('Bulk assigned handler to '+who+' (was: '+(prev||'unassigned')+')',id,k.client)});
+ save();bulkSel.clear();render();toast(n+' case(s) assigned to '+who)};
+window.bulkExport=function(){if(!bulkSel.size){toast('Select at least one case');return}
+ const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const rows=[['Case','Court','Client','Handler','Next date','Purpose','Locker','Status','Payment due']];
+ bulkSel.forEach(id=>{const k=caseById(id);if(!k)return;
+  rows.push([caseLabel(k),COURTS[k.court]||k.court,clientName(k.client),k.handler||'',
+   k.next||'',k.purpose||'',k.locker||'',k.status,canFees()?caseDue(k):''])});
+ const csv=rows.map(r=>r.map(cell).join(',')).join('\n');
+ window.__lastBulkCsv=csv;
+ try{const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='mindcrm-cases-selected.csv';a.click()}catch(e){}
+ toast((rows.length-1)+' case(s) exported to CSV')};
+const _casesViewBulk=VIEWS.cases;
+VIEWS.cases=function(){
+ let html=_casesViewBulk();
+ html=html.replace('<tr><th>Case</th>',
+  '<tr><th class="bulkcell"><input type="checkbox" id="bulk-all" aria-label="Select all cases" onchange="bulkToggleAll(this)"></th><th>Case</th>');
+ html=html.replace(/<tr class="clickable" onclick="caseDetail\('([^']+)'\)">/g,
+  (m,id)=>`<tr class="clickable" onclick="caseDetail('${id}')"><td class="bulkcell" onclick="event.stopPropagation()">`+
+   `<input type="checkbox" class="bulk-check" data-id="${id}" aria-label="Select case" ${bulkSel.has(id)?'checked':''} onchange="bulkToggle(this)"></td>`);
+ /* toolbar above the table (or above empty state) */
+ const anchor=html.indexOf('<table>');
+ html=anchor>=0?html.slice(0,anchor)+bulkBarHtml()+html.slice(anchor)
+               :html+bulkBarHtml();
+ setTimeout(bulkPaint,0);
+ return html;
+};
+})();
+
+
+/* ===== EN/BN language toggle (subset of backend/data/i18n-bn.json, 233 strings; billing terms added) ===== */
+const BN_MAP={"Refund":"ফেরত","Deposit":"জমা","Deadlines":"সময়সীমা","Deadline":"সময়সীমা","Retainer":"অগ্রিম ফি (রিটেইনার)","Health":"মামলার অবস্থা","MindCRM Legal — Chamber": "মাইন্ডসিআরএম লিগ্যাল — চেম্বার", "MindCRM Legal": "মাইন্ডসিআরএম লিগ্যাল", "Chamber workspace": "চেম্বার ওয়ার্কস্পেস", "Chamber sign in": "চেম্বারে সাইন ইন", "One view of your clients, cases, hearings, files and fees.": "আপনার মক্কেল, মামলা, শুনানি, ফাইল ও ফি—সব এক জায়গায়।", "Email": "ইমেইল", "Password": "পাসওয়ার্ড", "Sign in": "সাইন ইন", "Sign out": "সাইন আউট", "Reset workspace": "ওয়ার্কস্পেস রিসেট করুন", "Owner": "মালিক", "Junior": "জুনিয়র আইনজীবী", "Clerk": "মুহুরি", "Fees & notes stay owner-private.": "ফি ও নোট মালিকের জন্য ব্যক্তিগত থাকবে।", "Today": "আজ", "One View": "এক নজরে", "Cases": "মামলা", "Matters": "প্রাক্‌-মামলা বিষয়", "Work": "কাজ", "Clients": "মক্কেল", "Chamber": "চেম্বার", "Court diary": "আদালত ডায়েরি", "Court lists": "আদালতের কার্যতালিকা", "Reports": "প্রতিবেদন", "Find a case, client, matter…": "মামলা, মক্কেল বা বিষয় খুঁজুন…", "Alerts": "সতর্কবার্তা", "Toggle dark mode": "ডার্ক মোড চালু বা বন্ধ করুন", "Connect API": "API সংযোগ করুন", "Print": "প্রিন্ট", "Add case": "মামলা যোগ করুন", "Add client": "মক্কেল যোগ করুন", "New matter": "নতুন বিষয়", "Save": "সংরক্ষণ করুন", "Cancel": "বাতিল", "Close": "বন্ধ করুন", "Delete": "মুছুন", "Edit": "সম্পাদনা", "Confirm": "নিশ্চিত করুন", "Reject": "বাতিল করুন", "Open case": "মামলা খুলুন", "Everything, one view": "সব তথ্য, এক নজরে", "Click any row for full case detail. Search above filters client, case, handler, locker…": "মামলার বিস্তারিত দেখতে যেকোনো সারিতে নির্বাচন করুন। ওপরের অনুসন্ধানে মক্কেল, মামলা, দায়িত্বপ্রাপ্ত ব্যক্তি বা ফাইলের স্থান দিয়ে ফিল্টার করুন…", "Running cases": "চলমান মামলা", "Hearings today": "আজকের শুনানি", "Payment due": "বকেয়া ফি", "Alerts needing action": "করণীয় সতর্কবার্তা", "Reminders queue": "স্মরণবার্তার সারি", "Activity log": "কার্যক্রমের লগ", "All clear.": "এ মুহূর্তে কোনো করণীয় নেই।", "Needs you": "আপনার করণীয়", "Order expires": "আদেশের মেয়াদ শেষ", "Work due / overdue": "কাজের সময়সীমা আজ / পেরিয়ে গেছে", "Cases need a date": "তারিখ নির্ধারণ প্রয়োজন এমন মামলা", "No matches.": "কোনো মিল পাওয়া যায়নি।", "No matches found. Still confirm verbally before accepting the brief.": "কোনো মিল পাওয়া যায়নি। মামলা গ্রহণের আগে সংশ্লিষ্ট ব্যক্তির সঙ্গে সরাসরি যাচাই করুন।", "Case register": "মামলা রেজিস্টার", "Running": "চলমান", "Disposed": "নিষ্পত্তিকৃত", "All cases": "সব মামলা", "Court / Bench": "আদালত / বেঞ্চ", "Next date": "পরবর্তী তারিখ", "Status": "অবস্থা", "Handler": "দায়িত্বপ্রাপ্ত", "Party A": "পক্ষ ক", "Party B": "পক্ষ খ", "Petitioner / Appellant": "আবেদনকারী / আপিলকারী", "Respondent": "প্রতিবাদী", "Plaintiff / Complainant": "বাদী / অভিযোগকারী", "Defendant / Accused": "বিবাদী / আসামি", "We appear for": "আমরা যে পক্ষের আইনজীবী", "Section / law": "ধারা / আইন", "Filed": "দায়েরের তারিখ", "Opposite advocate": "বিপক্ষের আইনজীবী", "Instructed by": "নির্দেশনাদাতা", "Payment due (owner-private)": "বকেয়া ফি (শুধু মালিকের জন্য)", "Needs a date": "তারিখ প্রয়োজন", "Set date": "তারিখ নির্ধারণ করুন", "Dispose": "নিষ্পত্তি হিসেবে চিহ্নিত করুন", "Import register (CSV)": "রেজিস্টার আমদানি (CSV)", "Sample CSV": "নমুনা CSV", "No cases here. Add your first case or import the register.": "এখানে কোনো মামলা নেই। প্রথম মামলা যোগ করুন অথবা রেজিস্টার আমদানি করুন।", "Matters — before filing": "মামলা দায়েরের আগের বিষয়সমূহ", "Conflict check": "স্বার্থের সংঘাত যাচাই", "Search a name across clients, parties and opposite parties before accepting a brief.": "মামলা গ্রহণের আগে মক্কেল, পক্ষসমূহ ও বিপক্ষের নামে অনুসন্ধান করুন।", "Check": "যাচাই করুন", "Opened": "শুরুর তারিখ", "Opposite party": "বিপক্ষ", "File as case": "মামলা হিসেবে নথিভুক্ত করুন", "No matters.": "কোনো বিষয় নথিভুক্ত নেই।", "Hearings tomorrow": "আগামীকালের শুনানি", "Tomorrow brief": "আগামীকালের সারসংক্ষেপ", "Remind client": "মক্কেলকে স্মরণ করান", "Pull these files tonight": "আজ রাতে এই ফাইলগুলো প্রস্তুত করুন", "Print day list": "দিনের তালিকা প্রিন্ট করুন", "Previous": "আগের", "Next": "পরের", "Purpose": "কার্যক্রম", "File locker": "ফাইলের আলমারি / স্থান", "No hearings this day.": "এই দিনে কোনো শুনানি নথিভুক্ত নেই।", "Add holiday": "ছুটি যোগ করুন", "Holiday name (e.g. Court vacation)": "ছুটির নাম (যেমন: আদালতের অবকাশ)", "Holiday": "ছুটির দিন", "Manual diary date": "ম্যানুয়ালি লেখা ডায়েরির তারিখ", "Verify the latest official list and order sheet.": "সর্বশেষ সরকারি কার্যতালিকা ও আদেশপত্র যাচাই করুন।", "Desk": "কাজের ডেস্ক", "Assign task": "কাজ বরাদ্দ করুন", "Send for review": "পর্যালোচনার জন্য পাঠান", "Approve": "অনুমোদন করুন", "Send back": "সংশোধনের জন্য ফেরত দিন", "Due": "সময়সীমা", "Orders running out": "মেয়াদ শেষ হচ্ছে এমন আদেশ", "No orders tracked.": "কোনো আদেশের তথ্য রাখা হয়নি।", "Type": "ধরন", "Contact": "যোগাযোগ", "Fee due": "বকেয়া ফি", "Prefers": "পছন্দের যোগাযোগমাধ্যম", "Referred by": "রেফার করেছেন", "Client pages": "মক্কেল পোর্টাল পৃষ্ঠা", "Revoke": "প্রবেশাধিকার বাতিল করুন", "Copy": "কপি করুন", "History summary": "মামলার ইতিহাসের সারাংশ", "Client timeline": "মক্কেলের কার্যক্রমের ধারাবাহিকতা", "No history yet.": "এখনও কোনো ইতিহাস নেই।", "Client file management": "মক্কেলের ফাইল ব্যবস্থাপনা", "Add file": "ফাইল যোগ করুন", "Physical files": "কাগজের ফাইল", "Files out": "বাইরে নেওয়া ফাইল", "Files missing": "নিখোঁজ ফাইল", "Documents missing": "অনুপস্থিত নথি", "Pull list": "ফাইল প্রস্তুতির তালিকা", "Places — folders & lockers": "ফাইলের স্থান — ফোল্ডার ও আলমারি", "File no.": "ফাইল নম্বর", "Folder / locker": "ফোল্ডার / আলমারি", "Out to / since": "যাঁর কাছে / নেওয়ার তারিখ", "Physical file register": "কাগজের ফাইল রেজিস্টার", "Document register": "নথি রেজিস্টার", "Document": "নথি", "Link / place": "লিংক / সংরক্ষণের স্থান", "Visibility": "দৃশ্যমানতা", "Team": "দল", "Only me": "শুধু আমি", "Document checklist": "নথির যাচাইতালিকা", "Missing": "অনুপস্থিত", "Received": "পাওয়া গেছে", "Not applicable": "প্রযোজ্য নয়", "Ask client": "মক্কেলের কাছে চাইুন", "No missing documents. 🎉": "কোনো নথি বাকি নেই। 🎉", "Next course of action": "পরবর্তী করণীয়", "Edit next action": "পরবর্তী করণীয় সম্পাদনা করুন", "Take charge": "দায়িত্ব গ্রহণ করুন", "No activity yet.": "এখনও কোনো কার্যক্রম নেই।", "Hearing reminder": "শুনানির স্মরণবার্তা", "Payment reminder": "ফি পরিশোধের স্মরণবার্তা", "Document needed": "প্রয়োজনীয় নথির অনুরোধ", "Notify client": "মক্কেলকে বার্তা দিন", "WhatsApp": "হোয়াটসঅ্যাপ", "SMS": "এসএমএস", "Send": "পাঠান", "Outbox": "আউটবক্স", "Sent": "পাঠানো হয়েছে", "Queued": "সারিতে আছে", "Failed": "ব্যর্থ", "Draft": "খসড়া", "No hearings in the next 2 days.": "আগামী ২ দিনে কোনো শুনানি নথিভুক্ত নেই।", "No payments due.": "কোনো ফি বকেয়া নেই।", "Nothing sent yet.": "এখনও কোনো বার্তা পাঠানোর তথ্য নেই।", "From": "শুরুর তারিখ", "To": "শেষের তারিখ", "All handlers": "সব দায়িত্বপ্রাপ্ত ব্যক্তি", "Print / Save PDF": "প্রিন্ট / PDF সংরক্ষণ", "Export CSV": "CSV এক্সপোর্ট", "Running cases by court": "আদালত অনুযায়ী চলমান মামলা", "Fees due by client": "মক্কেল অনুযায়ী বকেয়া ফি", "Fees due (owner-private)": "বকেয়া ফি (শুধু মালিকের জন্য)", "No rows for these filters.": "এই ফিল্টারে কোনো সারি নেই।", "Court lists — matched matters": "আদালতের কার্যতালিকা — মিলে যাওয়া মামলা", "Supreme Court cause lists matched to your cases. Verify on the official list before court.": "সুপ্রিম কোর্টের কার্যতালিকার সঙ্গে আপনার মামলার মিল দেখানো হয়েছে। আদালতে যাওয়ার আগে সরকারি তালিকায় যাচাই করুন।", "No Supreme Court listings matched today. Judge Court dates stay in the diary.": "আজ সুপ্রিম কোর্টের তালিকায় কোনো মিল পাওয়া যায়নি। জজ আদালতের তারিখ ডায়েরিতে দেখুন।", "Fuzzy matches never auto-alert. Confirm only if this is truly your case.": "অনিশ্চিত মিল থেকে স্বয়ংক্রিয় সতর্কবার্তা যায় না। এটি আপনার মামলা নিশ্চিত হলেই মিলটি গ্রহণ করুন।", "Confirm uncertain matches": "অনিশ্চিত মিল যাচাই করুন", "Phone": "ফোন", "Address": "ঠিকানা", "Client type": "মক্কেলের ধরন", "Contact preference": "পছন্দের যোগাযোগমাধ্যম", "Case type": "মামলার ধরন", "Case number": "মামলা নম্বর", "Case year": "মামলার সাল", "District": "জেলা", "Next hearing date": "পরবর্তী শুনানির তারিখ", "Hearing purpose": "শুনানির কার্যক্রম", "File number": "ফাইল নম্বর", "Due date": "সময়সীমা", "Notes": "নোট", "Day list": "দিনের কার্যতালিকা", "Paper pull list": "কাগজের ফাইল প্রস্তুতির তালিকা", "Client history summary": "মক্কেলের মামলার ইতিহাসের সারাংশ", "Nothing listed today.": "আজ কোনো শুনানি তালিকাভুক্ত নেই।", "Nothing tomorrow yet.": "আগামীকালের জন্য এখনো কিছু তালিকাভুক্ত নেই।", "No files to pull for tomorrow.": "আগামীকালের জন্য প্রস্তুত করার ফাইল নেই।", "No places yet.": "এখনো কোনো সংরক্ষণস্থল নথিভুক্ত নেই।", "No documents registered.": "কোনো নথি রেজিস্টারে যোগ করা হয়নি।", "Overview": "সারসংক্ষেপ", "Practice": "মামলা পরিচালনা", "Clients & Files": "মক্কেল ও ফাইল", "Chamber Ops": "চেম্বার পরিচালনা", "Insights": "বিশ্লেষণ", "Diary": "ডায়েরি", "Files": "ফাইল", "Reminders": "স্মরণবার্তা", "Activity": "কার্যক্রম", "Every client, case, handler, locker, due and next action": "সব মক্কেল, মামলা, দায়িত্বপ্রাপ্ত, ফাইলের স্থান, বকেয়া ও পরবর্তী করণীয়", "Listed today, tomorrow brief and orders running out": "আজকের তালিকা, আগামীকালের সারসংক্ষেপ ও মেয়াদ শেষ হওয়া আদেশ", "Day, week and month court diary": "দিন, সপ্তাহ ও মাসের আদালত ডায়েরি", "Supreme Court cause lists and confirm queue": "সুপ্রিম কোর্টের কার্যতালিকা ও যাচাইয়ের সারি", "Case register across all court systems": "সব আদালত ব্যবস্থার মামলা রেজিস্টার", "Pre-filing matters and conflict check": "দায়েরের আগের বিষয় ও স্বার্থের সংঘাত যাচাই", "Chamber tasks, review and assignment": "চেম্বারের কাজ, পর্যালোচনা ও বরাদ্দ", "Client files, history and balances": "মক্কেলের ফাইল, ইতিহাস ও বকেয়া", "Physical file register, lockers and pull list": "কাগজের ফাইল রেজিস্টার, আলমারি ও প্রস্তুতির তালিকা", "Team, supervision and chamber settings": "দল, তত্ত্বাবধান ও চেম্বার সেটিংস", "Hearing and payment reminders to send": "পাঠানোর জন্য শুনানি ও ফি পরিশোধের স্মরণবার্তা", "Who did what — take charge from the log": "কে কী করেছেন — লগ থেকে দায়িত্ব নিন", "Registers, aging, workload and exports": "রেজিস্টার, বকেয়ার বয়স, কাজের চাপ ও এক্সপোর্ট", "Client": "মক্কেল", "Case": "মামলা", "Next hearing": "পরবর্তী শুনানি", "File folder / locker": "ফোল্ডার / আলমারি", "Next action": "পরবর্তী করণীয়", "Notify": "বার্তা দিন", "Parties": "পক্ষসমূহ", "Description": "বিবরণ", "Amount": "পরিমাণ", "Date": "তারিখ", "In file": "ফাইলে আছে", "Tomorrow": "আগামীকাল", "Billing": "বিলিং", "Quotation": "কোটেশন", "Quotations": "কোটেশন", "Invoice": "ইনভয়েস", "Invoices": "ইনভয়েস", "Outstanding": "বকেয়া", "Paid": "পরিশোধিত", "Invoiced": "ইনভয়েস করা", "Fee agreed": "সম্মত ফি", "Partial payment": "আংশিক পরিশোধ", "Record partial payment": "আংশিক পরিশোধ লিখুন", "Create quotation": "কোটেশন তৈরি করুন", "Create invoice": "ইনভয়েস তৈরি করুন", "Convert to invoice": "ইনভয়েসে রূপান্তর করুন", "Payment history": "পরিশোধের ইতিহাস", "Cash": "নগদ", "Bank": "ব্যাংক", "Cheque": "চেক", "Amount received": "প্রাপ্ত পরিমাণ", "Total paid": "মোট পরিশোধিত", "Print invoice": "ইনভয়েস প্রিন্ট", "Print receipt": "রসিদ প্রিন্ট", "Send payment reminder": "ফি পরিশোধের স্মরণবার্তা পাঠান", "Mark heard": "শুনানি সম্পন্ন", "Search": "অনুসন্ধান", "New case": "নতুন মামলা", "View client": "মক্কেল দেখুন", "Day": "দিন", "Week": "সপ্তাহ", "Month": "মাস", "Hearing": "শুনানি", "Adjourned": "মুলতবি"};
+const EN_MAP={};Object.entries(BN_MAP).forEach(([en,b])=>{if(!(b in EN_MAP))EN_MAP[b]=en});
+let LANG='en';try{LANG=localStorage.getItem('mindlegal-lang')==='bn'?'bn':'en'}catch(e){}
+function trText(s){
+ const map=LANG==='bn'?BN_MAP:EN_MAP;
+ const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!m[2])return s;
+ const core=m[2];
+ if(map[core])return m[1]+map[core]+m[3];
+ const pm=core.match(/^([^A-Za-z\u0980-\u09FF]+)([A-Za-z][\s\S]*)$/);
+ if(pm&&map[pm[2].trim()])return m[1]+pm[1]+map[pm[2].trim()]+m[3];
+ return s}
+let _applyingLang=false;
+function applyLang(root){
+ if(_applyingLang)return;_applyingLang=true;
+ try{
+  const scope=root||document.body;if(!scope)return;
+  const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(n=>{
+   const p=n.parentElement;if(!p||['SCRIPT','STYLE','TEXTAREA'].includes(p.tagName))return;
+   if(p.closest&&p.closest('#langbtn'))return;
+   const v=trText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v});
+  scope.querySelectorAll&&scope.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
+   if(el.id==='langbtn')return;
+   ['placeholder','title','aria-label'].forEach(a=>{const v=el.getAttribute(a);if(v){const t=trText(v);if(t!==v)el.setAttribute(a,t)}})});
+  const b=document.querySelector('#langbtn');
+  if(b){const bt=LANG==='bn'?'EN':'বাংলা';if(b.textContent!==bt)b.textContent=bt;
+   b.title=LANG==='bn'?'Switch to English':'বাংলায় দেখুন';
+   b.setAttribute('aria-label',b.title)}
+  document.documentElement.lang=LANG==='bn'?'bn':'en';
+ }finally{_applyingLang=false}}
+function toggleLang(){
+ LANG=LANG==='bn'?'en':'bn';
+ try{localStorage.setItem('mindlegal-lang',LANG)}catch(e){}
+ render();applyLang(document.body);
+ toast(LANG==='bn'?'বাংলা চালু হয়েছে':'English on')}
+const _renderLang=render;
+render=function(){_renderLang();applyLang(document.body)};
+new MutationObserver(ms=>{if(_applyingLang)return;if(ms.every(m=>m.target.closest&&m.target.closest('#langbtn')))return;applyLang(document.body)})
+ .observe(document.body,{childList:true,subtree:true});
+
+
+/* ===== Retainer ledger, case health, deadlines ===== */
+(function(){
+const css=document.createElement('style');css.textContent=`
+.pill.crit{background:#fde8d7;color:#9a4a00}
+[data-theme="dark"] .pill.crit{background:#4a2c10;color:#ffb26b}
+.health-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.health-dot.healthy{background:#0e8a5f}.health-dot.watch{background:#d99a06}
+.health-dot.atrisk{background:#e06c00}.health-dot.critical{background:#c92a2a}
+.rhd-score{font-size:26px;font-weight:800;line-height:1}
+.rhd-reasons{margin:8px 0 0;padding-left:18px}.rhd-reasons li{margin:3px 0}
+.rhd-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.rhd-form input{flex:1 1 150px}.rhd-form input[type="date"]{flex:0 1 165px}
+.ret-balance{font-size:24px;font-weight:800}`;
+document.head.appendChild(css);
+
+/* ---- migration defaults + seeded demo data ---- */
+function ensureRHD(){
+ const t=todayISO();
+ const seedRet={c1:25000,c2:60000,c3:10000};
+ DB.clients.forEach(c=>{
+  if(!c.retainer){
+   const opening=seedRet[c.id]||0;
+   c.retainer={balance:opening,entries:opening?[{id:'ret-open-'+c.id,date:addDays(t,-10),
+    type:'deposit',amount:opening,method:'bank',ref:'Opening retainer',caseId:'',invoiceId:''}]:[]};
+  }
+  if(!Array.isArray(c.retainer.entries))c.retainer.entries=[];
+  if(typeof c.retainer.balance!=='number')
+   c.retainer.balance=Math.max(0,c.retainer.entries.reduce((s,e)=>
+    s+(e.type==='deposit'?+e.amount||0:-(+e.amount||0)),0));
+ });
+ const seedDl={
+  k1:[{id:'dl-k1-1',label:'Prepare paper book copies',date:addDays(t,1),done:false}],
+  k2:[{id:'dl-k2-1',label:'File witness list',date:addDays(t,-2),done:false}],
+  k3:[{id:'dl-k3-1',label:'Mention for fixing a date',date:addDays(t,14),done:false}],
+  k4:[{id:'dl-k4-1',label:'Collect bank statement',date:addDays(t,5),done:false}]};
+ DB.cases.forEach(k=>{if(!Array.isArray(k.deadlines))k.deadlines=seedDl[k.id]||[]});
+}
+const _ensureDataRHD=ensureData;
+ensureData=function(){_ensureDataRHD();ensureRHD()};
+ensureRHD();
+
+/* ---- case health (client-side mirror of backend legal-logic) ---- */
+function caseHealth(k){
+ if(!k)return{score:0,grade:'Critical',cls:'critical',reasons:['Case not found']};
+ if(k.status==='Disposed')return{score:100,grade:'Healthy',cls:'healthy',reasons:['Disposed — closed']};
+ const t=todayISO();let score=100;const reasons=[];
+ const missing=(k.checklist||[]).filter(d=>!d.done);
+ if(missing.length){score-=Math.min(32,missing.length*8);
+  reasons.push(missing.length+' document(s) missing: '+missing.map(d=>d.name).join(', '))}
+ if(!k.next){score-=25;reasons.push('No next hearing date')}
+ else if(k.next<t){score-=20;reasons.push('Next date '+fmt(k.next)+' is in the past')}
+ if(canFees()){const due=caseDue(k);
+  if(due>0){const share=k.feeAgreed?due/k.feeAgreed:1;
+   score-=Math.max(4,Math.min(20,Math.round(share*20)));
+   reasons.push('Fee due '+money(due)+' of '+money(k.feeAgreed))}}
+ const last=(DB.activity||[]).filter(a=>a.case===k.id).map(a=>a.at).sort().pop();
+ const staleDays=last?Math.floor((new Date(t)-new Date(last))/864e5):999;
+ if(staleDays>14){score-=15;reasons.push(last?'No activity for '+staleDays+' days':'No activity logged yet')}
+ else if(staleDays>7){score-=8;reasons.push('Last activity '+staleDays+' days ago')}
+ if(!k.handler){score-=15;reasons.push('No handler assigned')}
+ const overdue=(k.deadlines||[]).filter(d=>!d.done&&d.date<t);
+ if(overdue.length){score-=Math.min(20,overdue.length*10);
+  reasons.push(overdue.length+' deadline(s) overdue: '+overdue.map(d=>d.label).join(', '))}
+ score=Math.max(0,Math.min(100,Math.round(score)));
+ const grade=score>=85?'Healthy':score>=65?'Watch':score>=40?'At risk':'Critical';
+ const cls=score>=85?'healthy':score>=65?'watch':score>=40?'atrisk':'critical';
+ return{score,grade,cls,reasons:reasons.length?reasons:['All clear — documents, date, fee and activity in order']};
+}
+window.caseHealth=caseHealth;
+const healthDot=k=>{const h=caseHealth(k);
+ return `<span class="health-dot ${h.cls}" title="Health ${h.score}/100 — ${esc(h.grade)}"></span><b>${h.score}</b>`};
+
+/* ---- deadlines ---- */
+function deadlineLevel(d){
+ if(d.done)return['done','grey'];
+ const t=todayISO();
+ if(d.date<t)return['overdue','bad'];
+ if(d.date<=addDays(t,2))return['critical','crit'];
+ if(d.date<=addDays(t,7))return['warn','warn'];
+ return['ok','ok'];
+}
+window.deadlineLevel=deadlineLevel;
+function deadlinesCard(k){
+ const list=(k.deadlines||[]).slice().sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
+ return `<div class="card" id="case-deadlines" style="box-shadow:none;margin-top:16px">
+ <h3>Deadlines</h3>
+ <div class="list" style="margin-top:10px">${list.map(d=>{const[lvl,cls]=deadlineLevel(d);
+  return `<div class="item"><div><b style="${d.done?'text-decoration:line-through':''}">${esc(d.label)}</b>
+  <div class="mut">${fmt(d.date)}${d.done&&d.doneAt?' · done '+fmt(d.doneAt):''}</div></div>
+  <span class="sp"></span><span class="pill ${cls}">${lvl}</span>
+  ${d.done?'':`<button class="btn ghost small" onclick="deadlineDone('${k.id}','${d.id}')">Mark done</button>`}</div>`}).join('')
+  ||'<div class="empty">No deadlines yet — add limitation / filing dates below.</div>'}</div>
+ <div class="rhd-form">
+  <input id="dl-label" placeholder="Deadline — e.g. File written statement" aria-label="Deadline label">
+  <input id="dl-date" type="date" value="${addDays(todayISO(),7)}" aria-label="Deadline date">
+  <button class="btn small" onclick="deadlineAdd('${k.id}')">+ Add deadline</button></div></div>`;
+}
+window.deadlineAdd=function(caseId){const k=caseById(caseId);if(!k)return;ensureRHD();
+ const label=($('#dl-label')||{}).value?.trim(),date=($('#dl-date')||{}).value;
+ if(!label){toast('Write the deadline label');return}
+ if(!date){toast('Pick the deadline date');return}
+ k.deadlines.push({id:'dl'+Date.now(),label,date,done:false});
+ logActivity('Added deadline: '+label+' — '+fmt(date),k.id,k.client);
+ save();render();caseDetail(k.id);toast('Deadline added — '+fmt(date))};
+window.deadlineDone=function(caseId,dlId){const k=caseById(caseId);if(!k)return;ensureRHD();
+ const d=(k.deadlines||[]).find(x=>x.id===dlId);if(!d||d.done)return;
+ d.done=true;d.doneAt=todayISO();
+ logActivity('Deadline done: '+d.label,k.id,k.client);
+ save();render();
+ if($('#drawerwrap').style.display==='block')caseDetail(k.id);
+ toast('Deadline marked done')};
+
+/* ---- health card in case drawer ---- */
+function healthCard(k){const h=caseHealth(k);
+ return `<div class="card" id="case-health" style="box-shadow:none;margin-top:16px">
+ <div class="row"><h3 style="margin:0">Case health</h3><span class="sp"></span>
+ <span class="pill ${h.cls==='healthy'?'ok':h.cls==='watch'?'warn':h.cls==='atrisk'?'crit':'bad'}">${esc(h.grade)}</span></div>
+ <div class="row" style="margin-top:10px;align-items:center">
+ <span class="health-dot ${h.cls}"></span><span class="rhd-score">${h.score}</span>
+ <span class="mut">/ 100</span></div>
+ <div class="fee-bar" style="margin-top:10px"><i style="width:${h.score}%"></i></div>
+ <ul class="rhd-reasons">${h.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`;
+}
+const _caseDetailRHD=caseDetail;
+caseDetail=function(id){_caseDetailRHD(id);const k=caseById(id);if(!k)return;ensureRHD();
+ const d=$('#drawer');if(!d)return;
+ if(!d.querySelector('#case-health')){
+  const wrap=document.createElement('div');wrap.innerHTML=healthCard(k);
+  const chk=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Document checklist');
+  if(chk)d.insertBefore(wrap.firstElementChild,chk);else d.appendChild(wrap.firstElementChild);
+ }
+ if(!d.querySelector('#case-deadlines')){
+  const wrap=document.createElement('div');wrap.innerHTML=deadlinesCard(k);
+  const act=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Activity log');
+  if(act)d.insertBefore(wrap.firstElementChild,act);else d.appendChild(wrap.firstElementChild);
+ }
+};
+
+/* ---- One View health column ---- */
+const _commandRHD=VIEWS.command;
+VIEWS.command=function(){ensureRHD();let html=_commandRHD();
+ html=html.replace('<th>Notify</th>','<th>Health</th><th>Notify</th>');
+ html=html.replace('colspan="8"','colspan="9"');
+ html=html.replace(/<td><button class="btn ghost small" onclick="event\.stopPropagation\(\);notifyComposer\('[^']*','([^']*)'\)">Send<\/button><\/td>/g,
+  (m,id)=>{const k=caseById(id);return `<td class="health-cell">${k?healthDot(k):'—'}</td>`+m});
+ return html};
+
+/* ---- Today: deadlines needing attention ---- */
+const _todayRHD=VIEWS.today;
+VIEWS.today=function(){ensureRHD();const t=todayISO();
+ const items=[];
+ DB.cases.filter(k=>k.status==='Running').forEach(k=>(k.deadlines||[])
+  .filter(d=>!d.done&&d.date<=addDays(t,7))
+  .forEach(d=>items.push({k,d})));
+ items.sort((a,b)=>a.d.date.localeCompare(b.d.date));
+ const section=`<h2>Deadlines needing attention (${items.length})</h2>
+ <div class="list" id="deadlines-attention">${items.map(({k,d})=>{const[lvl,cls]=deadlineLevel(d);
+  return `<div class="item"><span class="pill ${cls}">${lvl} · ${fmt(d.date)}</span>
+  <div><b>${esc(d.label)}</b><div class="mut">${esc(caseLabel(k))} · ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</div></div>
+  <span class="sp"></span>
+  <button class="btn ghost small" onclick="caseDetail('${k.id}')">Open case</button>
+  <button class="btn small" onclick="deadlineDone('${k.id}','${d.id}')">Mark done</button></div>`}).join('')
+  ||'<div class="empty">No deadlines due in the next 7 days.</div>'}</div>`;
+ const html=_todayRHD();
+ return html.includes('<h2>Needs you</h2>')
+  ?html.replace('<h2>Needs you</h2>',section+'<h2>Needs you</h2>')
+  :html+section};
+
+/* ---- retainer ledger in client drawer (Owner-only) ---- */
+function retainerSection(c){
+ if(!canFees())return `<h3>Retainer (owner-private)</h3>
+ <div class="empty">Retainer balance and statement are visible to the Owner only.</div>`;
+ ensureRHD();const r=c.retainer;
+ const entries=r.entries.slice().reverse();
+ return `<div id="retainer-section"><h3>Retainer / client advance</h3>
+ <div class="row" style="align-items:center"><span class="mut">Balance held</span>
+ <span class="ret-balance" id="retainer-balance">${money(r.balance)}</span><span class="sp"></span>
+ <button class="btn small" onclick="retainerForm('${c.id}','deposit')">+ Deposit</button>
+ <button class="btn ghost small" onclick="retainerForm('${c.id}','apply')">Apply to invoice</button>
+ <button class="btn ghost small" onclick="retainerForm('${c.id}','refund')">Refund</button></div>
+ <h4>Statement</h4><div class="list" id="retainer-statement">${entries.map(e=>{
+  const sign=e.type==='deposit'?'+':'−';
+  const label=e.type==='deposit'?'Deposit':e.type==='apply'?'Applied to invoice':'Refund';
+  const k=e.caseId?caseById(e.caseId):null;
+  return `<div class="item"><div><b>${sign} ${money(e.amount)}</b> · ${label}
+  <div class="mut">${fmt(e.date)} · ${esc(e.method)}${e.ref?' · Ref '+esc(e.ref):''}${k?' · '+esc(caseLabel(k)):''}</div></div>
+  <span class="sp"></span><span class="pill ${e.type==='deposit'?'ok':e.type==='apply'?'':'warn'}">${esc(e.type)}</span></div>`}).join('')
+  ||'<div class="empty">No retainer movements yet.</div>'}</div></div>`;
+}
+const _clientDetailRHD=clientDetail;
+clientDetail=function(id){_clientDetailRHD(id);
+ const c=DB.clients.find(x=>x.id===id);if(!c)return;ensureRHD();
+ const d=$('#drawer');if(!d||d.querySelector('#retainer-section')||
+  [...d.querySelectorAll('h3')].some(h=>h.textContent.trim()==='Retainer (owner-private)'))return;
+ const wrap=document.createElement('div');wrap.innerHTML=retainerSection(c);
+ const tl=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Client timeline');
+ if(tl)d.insertBefore(wrap.firstElementChild,tl);else d.appendChild(wrap.firstElementChild);
+};
+window.retainerForm=function(clientId,kind){
+ if(!canFees()){toast('Retainer is owner-only');return}
+ const c=DB.clients.find(x=>x.id===clientId);if(!c)return;ensureRHD();
+ const r=c.retainer;
+ const openInvoices=[];
+ if(kind==='apply')DB.cases.filter(k=>k.client===clientId).forEach(k=>{
+  ensureBillingCase(k);
+  (k.invoices||[]).forEach(inv=>{const out=Math.max(0,inv.amount-invoicePaid(k,inv.id));
+   if(out>0)openInvoices.push({k,inv,out})})});
+ if(kind==='apply'&&!openInvoices.length){toast('No open invoice for this client — create one from a case first');return}
+ if(kind!=='deposit'&&r.balance<=0){toast('Retainer balance is zero');return}
+ const title=kind==='deposit'?'Retainer deposit':kind==='apply'?'Apply retainer to invoice':'Retainer refund';
+ const cap=kind==='apply'?Math.min(r.balance,openInvoices[0].out):kind==='refund'?r.balance:'';
+ $('#dlg2body').innerHTML=`<h2>${title}</h2>
+ <p class="mut">${esc(c.name)} · Balance held <b>${money(r.balance)}</b></p>
+ <form id="retform" style="padding:0">
+ ${kind==='apply'?`<label class="full">Invoice<select id="ret-invoice">
+  ${openInvoices.map(({k,inv,out})=>`<option value="${k.id}|${inv.id}" data-out="${out}">${esc(inv.number)} — ${esc(caseLabel(k))} · outstanding ${money(out)}</option>`).join('')}
+  </select></label>`:''}
+ <label class="full">Amount (৳)<input id="ret-amount" type="number" min="1" required value="${cap}"></label>
+ ${kind==='apply'?'':`<label>Method<select id="ret-method">
+  <option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></label>`}
+ <label>Date<input id="ret-date" type="date" value="${todayISO()}"></label>
+ <label class="full">Reference<input id="ret-ref" placeholder="Cheque no. / bank name / receipt ref"></label>
+ <p class="mut full">${kind==='deposit'?'Advance held for this client — apply it to invoices later.'
+  :kind==='apply'?'Creates a payment on the invoice from the retainer balance. Balance can never go below zero.'
+  :'Returns part of the advance to the client. Cannot exceed the balance held.'}</p>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
+ <button class="btn">Save</button></div></form>`;
+ if(kind==='apply'){const sel=$('#ret-invoice');
+  sel.onchange=()=>{$('#ret-amount').value=Math.min(r.balance,+sel.selectedOptions[0].dataset.out)}}
+ $('#retform').onsubmit=e=>{e.preventDefault();
+  const amount=Math.round(+$('#ret-amount').value),date=$('#ret-date').value||todayISO(),
+        ref=$('#ret-ref').value.trim();
+  if(!(amount>0)){toast('Enter an amount above zero');return}
+  if(kind==='deposit'){
+   const method=$('#ret-method').value;
+   r.balance+=amount;
+   r.entries.push({id:'ret'+Date.now(),date,type:'deposit',amount,method,ref,caseId:'',invoiceId:''});
+   logActivity('Retainer deposit recorded via '+method,'',c.id);
+   toast('Retainer deposit recorded — balance '+money(r.balance));
+  }else if(kind==='refund'){
+   if(amount>r.balance){toast('Refund blocked — balance held is '+money(r.balance));return}
+   const method=$('#ret-method').value;
+   r.balance-=amount;
+   r.entries.push({id:'ret'+Date.now(),date,type:'refund',amount,method,ref,caseId:'',invoiceId:''});
+   logActivity('Retainer refund recorded via '+method,'',c.id);
+   toast('Retainer refunded — balance '+money(r.balance));
+  }else{
+   const[caseId,invoiceId]=$('#ret-invoice').value.split('|');
+   const k=caseById(caseId);if(!k)return;ensureBillingCase(k);
+   const inv=(k.invoices||[]).find(x=>x.id===invoiceId);if(!inv)return;
+   const out=Math.max(0,inv.amount-invoicePaid(k,inv.id));
+   if(amount>r.balance){toast('Apply blocked — retainer balance is '+money(r.balance));return}
+   if(amount>out){toast('Apply blocked — invoice outstanding is '+money(out));return}
+   r.balance-=amount;
+   k.payments.push({id:'pay'+Date.now(),date,amount,method:'retainer',
+    ref:ref||'Retainer applied to '+inv.number,invoiceId:inv.id});
+   k.feeReceived=billTotals(k).paid;
+   r.entries.push({id:'ret'+Date.now(),date,type:'apply',amount,method:'retainer',
+    ref:ref||inv.number,caseId:k.id,invoiceId:inv.id});
+   logActivity('Retainer applied to invoice '+inv.number,k.id,c.id);
+   toast('Applied '+money(amount)+' to '+inv.number+' — retainer balance '+money(r.balance));
+  }
+  save();$('#dlg2').close();render();clientDetail(c.id)};
+ $('#dlg2').showModal();
+};
+})();
+
+
+/* ===== Real-chamber data readiness: backup/restore, entry QA, privacy lock, case brief ===== */
+(function(){
+const css=document.createElement('style');css.textContent=`
+.qa-req{border-left:3px solid var(--violet,#6d28d9)!important}
+.qa-invalid{border-color:#c92a2a!important;box-shadow:0 0 0 3px rgba(201,42,42,.18)!important}
+.qa-star{color:#c92a2a;font-weight:800}
+#qa-warn{display:none;margin:12px 0;padding:11px 13px;border:1px solid #e8b13c;background:#fff8e6;color:#6b4e00;border-radius:10px;font-size:13px;line-height:1.5}
+[data-theme="dark"] #qa-warn{background:#3a2d08;color:#ffd98a}
+#lockwrap{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(8,10,24,.88);backdrop-filter:blur(6px);padding:20px}
+.lockcard{background:var(--card,#fff);color:var(--ink,#111);border-radius:18px;padding:30px;width:min(400px,94vw);box-shadow:0 24px 70px rgba(0,0,0,.45);text-align:center}
+.lockcard h2{margin:8px 0 4px}.lockcard input{width:100%;margin:14px 0 8px;padding:12px}
+.brief-btn-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}`;
+document.head.appendChild(css);
+
+/* ---------- workspace backup / restore ---------- */
+const SETTING_PREFIX='mindlegal-';
+function collectSettings(){const out={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+ if(k&&k.startsWith(SETTING_PREFIX)&&k!=='mindlegal-autobackup')out[k]=localStorage.getItem(k)}}catch(e){}return out}
+function backupObject(){return{app:'MindCRM Legal',kind:'workspace-backup',version:1,
+ exportedAt:new Date().toISOString(),db:DB,settings:collectSettings()}}
+function downloadJson(name,obj){const text=typeof obj==='string'?obj:JSON.stringify(obj,null,2);
+ window.__lastBackupJson=text;
+ try{const a=document.createElement('a');
+  if(window.URL&&URL.createObjectURL){a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+   a.download=name;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>{try{URL.revokeObjectURL(a.href)}catch(e){}},800)}
+  else{a.href='data:application/json;charset=utf-8,'+encodeURIComponent(text);a.download=name;
+   document.body.appendChild(a);a.click();a.remove()}
+ }catch(e){/* download blocked: JSON still available via __lastBackupJson */}
+ return text}
+function stamp(){return new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}
+window.exportWorkspace=function(){const text=downloadJson('mindcrm-legal-backup-'+stamp()+'.json',backupObject());
+ try{localStorage.setItem('mindlegal-last-backup-at',new Date().toISOString())}catch(e){}
+ toast('Workspace backup downloaded — keep it somewhere safe');return text};
+const DB_ARRAYS=['clients','cases','matters','orders','tasks','docs','files','team','activity','notifications','holidays','confirmQueue','notices','clientLinks','savedViews'];
+function validateWorkspaceBackup(obj){const errors=[];
+ if(!obj||typeof obj!=='object'||Array.isArray(obj))return{ok:false,errors:['File is not a workspace backup object']};
+ const db=obj.db&&typeof obj.db==='object'?obj.db:obj;
+ if(obj.kind&&obj.kind!=='workspace-backup')errors.push('Unknown backup kind: '+obj.kind);
+ ['clients','cases'].forEach(k=>{if(!Array.isArray(db[k]))errors.push('Missing '+k+' list')});
+ DB_ARRAYS.forEach(k=>{if(db[k]!==undefined&&!Array.isArray(db[k]))errors.push(k+' must be a list')});
+ if(Array.isArray(db.clients))db.clients.forEach((c,i)=>{if(!c||typeof c!=='object'||!c.name)errors.push('Client #'+(i+1)+' has no name')});
+ if(Array.isArray(db.cases))db.cases.forEach((k,i)=>{if(!k||typeof k!=='object'||(!k.type&&!k.no))errors.push('Case #'+(i+1)+' has no type/number')});
+ const settings=(obj.settings&&typeof obj.settings==='object'&&!Array.isArray(obj.settings))?obj.settings:{};
+ return{ok:!errors.length,errors,db,settings}}
+window.validateWorkspaceBackup=validateWorkspaceBackup;
+function normalizeDb(db){DB_ARRAYS.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+ if(!db.team.length)db.team=[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior — Tanvir',role:'Junior'},{name:'Clerk — Mamun',role:'Clerk'}];
+ db.clients.forEach(c=>{c.id=c.id||'c'+Math.random().toString(36).slice(2,9);c.phone=c.phone||'';c.email=c.email||'';c.pref=c.pref||'WhatsApp';c.type=c.type||'Individual'});
+ db.cases.forEach(k=>{k.id=k.id||'k'+Math.random().toString(36).slice(2,9);k.status=k.status||'Running';
+  k.handler=k.handler||'Owner (Advocate)';k.locker=k.locker||'Locker A · Folder —';
+  k.nextAction=k.nextAction||'Review file and set next step';
+  k.feeAgreed=+k.feeAgreed||0;k.feeReceived=+k.feeReceived||0;
+  if(!Array.isArray(k.checklist))k.checklist=[['Vakalatnama',false],['Petition / Plaint',false],['Affidavit',false],['Order copy',false],['Judgment',false],['Fee receipt',k.feeReceived>0]].map(([name,done])=>({name,done}))});
+ return db}
+window.restoreWorkspaceData=function(obj,opts){opts=opts||{};
+ const v=validateWorkspaceBackup(obj);
+ if(!v.ok){toast('Restore blocked — invalid backup: '+v.errors[0]);return false}
+ const summary=v.db.clients.length+' client(s), '+v.db.cases.length+' case(s)';
+ if(!opts.skipConfirm&&!confirm('Restore this backup ('+summary+')?\n\nYour current workspace will be auto-backed-up first, then replaced.'))return false;
+ /* auto-backup current workspace first: download + local copy */
+ const auto=JSON.stringify(backupObject(),null,2);
+ try{localStorage.setItem('mindlegal-autobackup',auto)}catch(e){}
+ if(!opts.skipAutoDownload)downloadJson('mindcrm-legal-autobackup-before-restore-'+stamp()+'.json',auto);
+ DB=normalizeDb(JSON.parse(JSON.stringify(v.db)));
+ Object.entries(v.settings).forEach(([k,val])=>{if(k.startsWith(SETTING_PREFIX)&&typeof val==='string'){
+  try{localStorage.setItem(k,val)}catch(e){}}});
+ logActivity('Workspace restored from backup ('+summary+')','','');
+ save();closeDrawer();page='command';render();
+ toast('Workspace restored — '+summary+'. Previous data auto-backed-up.');
+ return true};
+window.importWorkspaceFile=function(input){const f=input&&input.files&&input.files[0];if(!f)return;
+ if(f.size>15*1024*1024){toast('Backup file too large (max 15 MB)');input.value='';return}
+ const reader=new FileReader();
+ reader.onload=()=>{try{window.restoreWorkspaceData(JSON.parse(String(reader.result)))}
+  catch(e){toast('Restore failed — not valid JSON: '+e.message)}input.value=''};
+ reader.onerror=()=>{toast('Could not read that file');input.value=''};
+ reader.readAsText(f)};
+
+/* ---------- data-entry QA: duplicates, required, BD phone ---------- */
+const normName=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
+function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+ let prev=Array.from({length:n+1},(_,i)=>i);
+ for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)
+  cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+ return prev[n]}
+function nameSimilar(a,b){const x=normName(a),y=normName(b);if(!x||!y)return false;
+ if(x===y||x.includes(y)||y.includes(x))return true;
+ const xt=new Set(x.split(' ')),yt=new Set(y.split(' '));
+ const shared=[...xt].filter(t=>yt.has(t)).length;
+ if(shared&&shared/Math.max(xt.size,yt.size)>=0.6)return true;
+ return lev(x,y)<=Math.max(1,Math.floor(Math.max(x.length,y.length)*0.18))}
+const phoneDigits=s=>String(s||'').replace(/\D/g,'');
+const phoneKey=s=>{const d=phoneDigits(s);return d.length>=10?d.slice(-10):d};
+window.validBdPhone=function(s){const d=String(s||'').replace(/[\s-]/g,'');
+ return /^(\+880|880|0)1[3-9]\d{8}$/.test(d)};
+window.qaWarningsClient=function(name,phone){const out=[];
+ DB.clients.forEach(c=>{if(name&&nameSimilar(name,c.name))out.push('Possible duplicate client: “'+c.name+'”'+(c.phone?' · '+c.phone:''));
+  else if(phone&&phoneKey(phone).length===10&&phoneKey(phone)===phoneKey(c.phone))
+   out.push('Phone already on file for client “'+c.name+'”')});
+ if(phone&&String(phone).trim()&&!window.validBdPhone(phone))
+  out.push('Phone does not look like a Bangladesh mobile (01XXXXXXXXX) — check digits before saving');
+ return out};
+window.qaWarningsCase=function(d){const out=[];d=d||{};
+ DB.cases.forEach(k=>{
+  const sameNo=normName(d.no)&&normName(d.no)===normName(k.no)&&String(d.year||'')===String(k.year||'');
+  if(sameNo&&(normName(d.type)===normName(k.type)||d.court===k.court))
+   out.push('Possible duplicate case: '+caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent+' ('+(COURTS[k.court]||k.court)+')');
+  else if(d.petitioner&&d.respondent&&nameSimilar(d.petitioner,k.petitioner)&&nameSimilar(d.respondent,k.respondent))
+   out.push('Same parties as existing case '+caseLabel(k)+' — check it is not already registered')});
+ return out};
+const _openFormQA=openForm;
+openForm=function(kind){_openFormQA(kind);
+ const form=$('#form');if(!form)return;
+ form.querySelectorAll('[required]').forEach(el=>{el.classList.add('qa-req');
+  const lab=el.closest('label');
+  if(lab&&!lab.querySelector('.qa-star')){const s=document.createElement('span');
+   s.className='qa-star';s.textContent=' *';lab.insertBefore(s,el)}});
+ const warn=document.createElement('div');warn.id='qa-warn';warn.setAttribute('role','alert');
+ const foot=form.querySelector('.formfoot');if(foot)form.insertBefore(warn,foot);else form.appendChild(warn);
+ const compute=()=>{const d=Object.fromEntries(new FormData(form));
+  if(kind==='client')return window.qaWarningsClient(d.name,d.phone);
+  if(kind==='case')return window.qaWarningsCase(d);
+  return[]};
+ const paint=()=>{const w=compute();
+  warn.style.display=w.length?'block':'none';
+  warn.innerHTML=w.length?'<b>⚠ Check before saving</b><br>'+w.map(esc).join('<br>'):'';
+  return w};
+ form.addEventListener('input',e=>{delete form.dataset.qaConfirmed;
+  if(e.target.classList)e.target.classList.remove('qa-invalid');paint()});
+ paint();
+ const origSubmit=form.onsubmit;
+ form.onsubmit=e=>{let bad=null;
+  form.querySelectorAll('[required]').forEach(el=>{const empty=!String(el.value||'').trim();
+   el.classList.toggle('qa-invalid',empty);if(empty&&!bad)bad=el});
+  if(bad){e.preventDefault();bad.focus();toast('Required field missing — highlighted in red');return}
+  const w=paint();
+  if(w.length&&form.dataset.qaConfirmed!=='1'){e.preventDefault();
+   form.dataset.qaConfirmed='1';
+   const btn=form.querySelector('.formfoot .btn:not(.ghost)');
+   if(btn)btn.textContent='Save anyway';
+   toast('Possible duplicate / phone issue — review, then Save anyway');return}
+  if(origSubmit)origSubmit(e)}};
+
+/* ---------- privacy lock + auto-lock ---------- */
+let locked=false,idleMs=15*60*1000,idleTimer=null;
+const hashPass=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'h'+h.toString(16)};
+const _doLoginLock=doLogin;
+doLogin=function(){const p=($('#loginpass')||{}).value||'';_doLoginLock();
+ if(SESSION){try{sessionStorage.setItem('mindlegal-lock-hash',hashPass(p))}catch(e){}resetIdle()}};
+function autoLockOn(){try{return localStorage.getItem('mindlegal-autolock')!=='0'}catch(e){return true}}
+window.setAutoLock=function(on){try{localStorage.setItem('mindlegal-autolock',on?'1':'0')}catch(e){}
+ resetIdle();toast(on?'Auto-lock on — locks after 15 minutes idle':'Auto-lock off')};
+window.setIdleLockMs=function(ms){idleMs=Math.max(200,ms|0);resetIdle()};
+function resetIdle(){if(idleTimer)clearTimeout(idleTimer);
+ if(SESSION&&!locked&&autoLockOn())idleTimer=setTimeout(()=>window.lockWorkspace(true),idleMs)}
+['pointerdown','keydown','touchstart'].forEach(ev=>
+ document.addEventListener(ev,()=>{if(!locked)resetIdle()},{passive:true}));
+const lockWrap=document.createElement('div');lockWrap.id='lockwrap';
+lockWrap.innerHTML=`<div class="lockcard"><div style="font-size:38px">🔒</div>
+ <h2>Workspace locked</h2><div class="mut" id="lock-who"></div>
+ <input id="lockpass" type="password" placeholder="Enter your password to unlock" autocomplete="current-password">
+ <div class="loginerr" id="lockerr"></div>
+ <button class="btn" id="unlockbtn" style="width:100%;padding:12px">Unlock</button>
+ <p class="mut" style="font-size:12px;margin:12px 0 0">Session kept — no data is lost. Sign out from the sidebar if someone else needs the chamber.</p></div>`;
+document.body.appendChild(lockWrap);
+window.lockWorkspace=function(auto){if(!SESSION||locked)return;locked=true;
+ closeDrawer();['#dlg','#dlg2'].forEach(s=>{const d=$(s);if(d&&d.open)d.close()});
+ const who=$('#lock-who');if(who)who.textContent=(SESSION.name||'')+' · '+(SESSION.role||'')+(auto?' · locked after idle':'');
+ $('#lockpass').value='';$('#lockerr').textContent='';
+ lockWrap.style.display='flex';setTimeout(()=>{try{$('#lockpass').focus()}catch(e){}},30)};
+window.unlockWorkspace=function(){const p=$('#lockpass').value||'';
+ let stored=null;try{stored=sessionStorage.getItem('mindlegal-lock-hash')}catch(e){}
+ const ok=stored?hashPass(p)===stored:p==='demo1234';
+ if(!ok){$('#lockerr').textContent='Wrong password — try again.';return false}
+ locked=false;lockWrap.style.display='none';$('#lockpass').value='';resetIdle();
+ toast('Welcome back, '+(SESSION?SESSION.name:''));return true};
+$('#unlockbtn').addEventListener('click',()=>window.unlockWorkspace());
+$('#lockpass').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.unlockWorkspace()}});
+document.addEventListener('keydown',e=>{if(locked&&!e.target.closest('#lockwrap')){
+ e.preventDefault();e.stopPropagation()}},true);
+/* header lock button */
+(function(){const top=document.querySelector('.top');if(!top||$('#lock-workspace'))return;
+ const b=document.createElement('button');b.className='btn ghost';b.id='lock-workspace';
+ b.title='Lock workspace';b.setAttribute('aria-label','Lock workspace');b.textContent='🔒 Lock';
+ b.onclick=()=>window.lockWorkspace(false);
+ const theme=$('#themebtn');if(theme)theme.parentNode.insertBefore(b,theme.nextSibling);else top.appendChild(b)})();
+
+/* ---------- Chamber page: backup + privacy card ---------- */
+const _chamberView=VIEWS.chamber;
+VIEWS.chamber=function(){let last='';try{last=localStorage.getItem('mindlegal-last-backup-at')||''}catch(e){}
+ const card=`<div class="card" id="data-safety" style="margin-bottom:16px">
+ <h3 style="margin-top:0">🛡 Data safety — backup, restore &amp; privacy</h3>
+ <p class="mut">Real chamber data lives in this browser. Export a backup after data entry, and before changing device or clearing browser data. Restore auto-backs-up the current workspace first.</p>
+ <div class="row" style="flex-wrap:wrap;gap:8px">
+  <button class="btn small" id="export-workspace" onclick="exportWorkspace()">⬇ Export backup (JSON)</button>
+  <label class="btn ghost small" style="cursor:pointer">⬆ Import / restore<input type="file" id="import-workspace-file" accept=".json,application/json" style="display:none" onchange="importWorkspaceFile(this)"></label>
+  <button class="btn ghost small" onclick="lockWorkspace(false)">🔒 Lock now</button>
+  <label style="display:flex;align-items:center;gap:7px;font-weight:600"><input type="checkbox" id="autolock-toggle" style="width:auto" ${autoLockOn()?'checked':''} onchange="setAutoLock(this.checked)"> Auto-lock after 15 min idle</label>
+ </div>
+ <p class="mut" style="margin-bottom:0">${last?'Last backup exported: '+esc(last.slice(0,16).replace('T',' ')):'No backup exported yet from this browser.'} · ${DB.clients.length} clients · ${DB.cases.length} cases in workspace</p></div>`;
+ return card+_chamberView()};
+
+/* ---------- case brief print ---------- */
+window.printCaseBrief=function(id){const k=caseById(id);if(!k)return;
+ const bn=(typeof LANG!=='undefined'&&LANG==='bn');
+ const L=bn?{title:'মামলার সারসংক্ষেপ',facts:'মামলার তথ্য',ready:'প্রস্তুত নথি',missing:'অনুপস্থিত নথি',
+   steps:'পরবর্তী করণীয়',fee:'ফি অবস্থা',activity:'সাম্প্রতিক কার্যক্রম',none:'—',client:'মক্কেল',
+   court:'আদালত / বেঞ্চ',next:'পরবর্তী তারিখ',handler:'দায়িত্বপ্রাপ্ত',locker:'ফাইলের স্থান',
+   agreed:'সম্মত ফি',received:'প্রাপ্ত',due:'বকেয়া',
+   note:'এই সারসংক্ষেপ ওয়ার্কস্পেসের নথি থেকে তৈরি। আদালতে যাওয়ার আগে সরকারি কার্যতালিকা ও আদেশপত্র যাচাই করুন।'}
+  :{title:'Case brief',facts:'Facts',ready:'Documents ready',missing:'Documents missing',
+   steps:'Next steps',fee:'Fee status',activity:'Recent activity',none:'—',client:'Client',
+   court:'Court / Bench',next:'Next date',handler:'Handler',locker:'File folder / locker',
+   agreed:'Fee agreed',received:'Received',due:'Outstanding',
+   note:'Generated from workspace records. Verify the official cause list and order sheet before court.'};
+ const labels=PARTIES[k.court]||['Party A','Party B'];
+ const ready=(k.checklist||[]).filter(d=>d.done),missing=(k.checklist||[]).filter(d=>!d.done);
+ const docs=DB.docs.filter(d=>d.case===id),orders=DB.orders.filter(o=>o.case===id);
+ const tasks=DB.tasks.filter(x=>x.case===id&&x.status!=='Done');
+ const deadlines=(k.deadlines||[]).filter(d=>!d.done);
+ const acts=DB.activity.filter(a=>a.case===id).slice(-5).reverse();
+ const c=DB.clients.find(x=>x.id===k.client);
+ const row=(a,b)=>`<div class="print-row"><b>${esc(a)}:</b> ${b}</div>`;
+ const list=(xs,f)=>xs.length?xs.map(f).join(''):`<div class="print-row">${L.none}</div>`;
+ const html=printHead(L.title+' — '+caseLabel(k),(COURTS[k.court]||k.court)+' · '+(k.status||''))+
+  `<h3>${L.facts}</h3>`+
+  row(labels[0],esc(k.petitioner||L.none))+row(labels[1],esc(k.respondent||L.none))+
+  row(L.client,esc(clientName(k.client))+(c&&c.phone?' · '+esc(c.phone):'')+' · '+(bn?'আমরা পক্ষে':'we appear for')+' '+esc(k.side||L.none))+
+  row(L.court,esc(k.bench||L.none)+(k.district?' · '+esc(k.district):'')+(k.section?' · '+esc(k.section):''))+
+  row(bn?'দায়ের':'Filed',fmt(k.filed))+
+  row(L.next,(k.next?fmt(k.next):L.none)+(k.purpose?' · '+esc(k.purpose):''))+
+  row(L.handler,esc(k.handler||L.none))+row(L.locker,esc(k.locker||L.none))+
+  (k.oppAdv?row(bn?'বিপক্ষের আইনজীবী':'Opposite advocate',esc(k.oppAdv)):'')+
+  (orders.length?row(bn?'চলমান আদেশ':'Live orders',orders.map(o=>esc(o.type)+' ('+(bn?'মেয়াদ':'expires')+' '+fmt(o.expires)+')').join('; ')):'')+
+  `<h3>${L.ready} (${ready.length})</h3>`+list(ready,d=>row('✓',esc(d.name)))+
+  (docs.length?list(docs,d=>row('▤',esc(d.title)+' · '+esc(d.place||d.link||''))):'')+
+  `<h3>${L.missing} (${missing.length})</h3>`+list(missing,d=>row('✗',esc(d.name)))+
+  `<h3>${L.steps}</h3>`+row('→',esc(k.nextAction||L.none))+
+  list(tasks,x=>row('•',esc(x.title)+' · '+esc(x.assignee||'')+' · '+fmt(x.due)))+
+  list(deadlines,d=>row('⏳',esc(d.label)+' · '+fmt(d.date)))+
+  (canFees()?`<h3>${L.fee}</h3>`+row(L.agreed,money(k.feeAgreed))+row(L.received,money(k.feeReceived))+row(L.due,'<b>'+money(caseDue(k))+'</b>'):'')+
+  `<h3>${L.activity}</h3>`+list(acts,a=>row(fmt(a.at),esc(a.actor)+' — '+esc(a.action)))+
+  `<p class="mut" style="margin-top:16px">${L.note}</p>`;
+ window.__lastCaseBriefHtml=html;
+ printSection(html);return html};
+const _caseDetailBrief=caseDetail;
+caseDetail=function(id){_caseDetailBrief(id);const k=caseById(id);if(!k)return;
+ const d=$('#drawer');if(!d||d.querySelector('#case-brief-btn'))return;
+ const row=document.createElement('div');row.className='brief-btn-row';
+ row.innerHTML=`<button class="btn small" id="case-brief-btn" onclick="printCaseBrief('${k.id}')">🖨 Case Brief</button>`;
+ const h2=d.querySelector('h2');
+ if(h2&&h2.nextSibling)d.insertBefore(row,h2.nextSibling);else d.appendChild(row)};
+resetIdle();
+})();
 
 applyTheme();
 

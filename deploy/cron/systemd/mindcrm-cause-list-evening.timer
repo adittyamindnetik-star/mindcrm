@@ -1,0 +1,30 @@
+# MindCRM Legal — evening orchestrator schedule: 19:00 Asia/Dhaka,
+# Sunday-Thursday (Bangladesh court week; tomorrow's lists publish the
+# evening before). Ingest + queue hearing alerts in one run.
+# Runbook: docs/legal/SCHEDULING.md
+#
+#   sudo systemctl enable --now mindcrm-cause-list-evening.timer
+#   systemctl list-timers mindcrm-cause-list-evening.timer
+#
+# Keep the ingest-only runs at 17:00/21:00/23:00 (late-publishing
+# benches, retry chances) and drop 19:00 from mindcrm-cause-list.timer
+# so the court site is not fetched twice at 19:00.
+
+[Unit]
+Description=Run MindCRM Legal cause-list evening orchestrator 19:00 Sun-Thu (Asia/Dhaka)
+
+[Timer]
+# Asia/Dhaka wall-clock regardless of host timezone (systemd >= 239).
+# 19:00 Dhaka = 13:00 UTC, same calendar day.
+# NOTE: "Sun..Thu" is INVALID systemd syntax (ranges run Mon..Sun);
+# Mon..Thu,Sun is the same Sun-Thu set.
+OnCalendar=Mon..Thu,Sun *-*-* 19:00:00 Asia/Dhaka
+# If the host was off at 19:00, run once at boot instead of skipping
+# the evening (missed runs coalesce; ingest + queueing are idempotent).
+Persistent=true
+# Small jitter so fetches do not hit the court site on the exact minute.
+RandomizedDelaySec=60
+Unit=mindcrm-cause-list-evening.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,33 @@
+# MindCRM Legal — cause-list ingest schedule.
+# Bangladesh court week is Sunday-Thursday; tomorrow's lists publish
+# the evening before, so this fires Sun-Thu evenings (fetching Mon-Fri
+# lists). Four runs per evening because benches publish at different
+# times and re-runs are idempotent (unchanged pages skipped by hash).
+# Runbook: docs/legal/SCHEDULING.md
+#
+#   sudo systemctl enable --now mindcrm-cause-list.timer
+#   systemctl list-timers mindcrm-cause-list.timer   # check next run
+
+[Unit]
+Description=Run MindCRM Legal cause-list ingest Sun-Thu evenings (Asia/Dhaka)
+
+[Timer]
+# Times are Asia/Dhaka wall-clock regardless of host timezone
+# (systemd >= 239 calendar timezone suffix). 17/19/21/23 Dhaka =
+# 11/13/15/17 UTC, same calendar days.
+# NOTE: "Sun..Thu" is INVALID systemd syntax (weekday ranges run
+# Mon..Sun and cannot wrap); Mon..Thu,Sun is the same Sun-Thu set.
+OnCalendar=Mon..Thu,Sun *-*-* 17,19,21,23:00:00 Asia/Dhaka
+# If the host was off at a scheduled time, run once at boot instead of
+# silently skipping an evening. Missed runs coalesce into one; a late
+# catch-up fetches "tomorrow" from the boot date, which is harmless
+# (idempotent) even on a weekend.
+Persistent=true
+# Small jitter so the fetch does not hit the court site on the exact
+# minute with every other chamber's cron. Keep it small: the 23:00 run
+# is the last chance before the hearing morning.
+RandomizedDelaySec=60
+Unit=mindcrm-cause-list.service
+
+[Install]
+WantedBy=timers.target

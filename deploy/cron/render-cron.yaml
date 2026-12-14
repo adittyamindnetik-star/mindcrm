@@ -1,0 +1,124 @@
+# MindCRM Legal — Render cron services (snippet, NOT auto-applied).
+# Runbook: docs/legal/SCHEDULING.md
+#
+# How to use: merge these two services into the Blueprint that holds
+# deploy/render.yaml (web service `mindcrm-legal`), or create them by
+# hand in the Render dashboard (New -> Cron Job) with the same values.
+# Review in Render before use; nothing here creates a database.
+#
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+# PREREQUISITE — READ BEFORE DEPLOYING:
+# The current deploy/Dockerfile runtime image copies dist/, node_modules,
+# package.json and trial/ — it does NOT copy backend/scripts/. These cron
+# commands run scripts/*.cjs, so they will fail with "Cannot find module"
+# until the Dockerfile also copies the scripts, e.g.:
+#     COPY --chown=node:node backend/scripts ./scripts
+# (scripts resolve ../dist, which is /app/dist in the image — correct.)
+# That Dockerfile change is deliberately not part of this snippet.
+# !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+#
+# TIMEZONE: Render cron schedules are ALWAYS UTC. There is no timezone
+# setting. Asia/Dhaka is UTC+6 year-round (no DST), so:
+#   17:00 Dhaka = 11:00 UTC    19:00 Dhaka = 13:00 UTC
+#   21:00 Dhaka = 15:00 UTC    23:00 Dhaka = 17:00 UTC
+# All four stay on the same calendar day in UTC, so the Bangladesh
+# court week Sun-Thu is 0-4 in both zones — no day shift needed.
+# If you change the Dhaka times, redo this conversion by hand and
+# re-check the day-of-week; do not copy a Dhaka crontab line verbatim.
+#
+# Cost note: each cron run starts a fresh container. The notify worker
+# every 5 minutes is ~288 runs/day; if that is too much on your plan,
+# run notify on an always-on host (systemd/crontab examples in this
+# directory) and keep only the cause-list job on Render.
+
+services:
+  # --- Cause-list evening ingest -------------------------------------
+  # Sun-Thu 17:00/19:00/21:00/23:00 Asia/Dhaka (see conversion above).
+  # Fetches tomorrow's lists; re-runs are idempotent. Exit codes:
+  # 0 clean, 2 partial (next run retries), 1 config/DB failure.
+  # Render marks non-zero exits as failed runs — expect occasional
+  # "failed" 2s on partial bench failures; judge health via
+  # GET legal/health, not the run colour alone.
+  - type: cron
+    name: mindcrm-legal-cause-list
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./deploy/Dockerfile
+    schedule: "0 11,15,17 * * 0-4" # UTC = 17,21,23 Asia/Dhaka, Sun-Thu (19:00 = evening orchestrator below)
+    dockerCommand: node scripts/cause-list-job.cjs
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # least-privilege runtime role; set in dashboard
+        sync: false
+      # Bench selection; leave unset for code defaults. Verify bench
+      # IDs against the current court map before setting (SCHEDULING.md).
+      - key: MINDCRM_AD_COURT_IDS
+        sync: false
+      - key: MINDCRM_HCD_COURT_IDS
+        sync: false
+
+  # --- Cause-list evening orchestrator -------------------------------
+  # 19:00 Asia/Dhaka Sun-Thu = 13:00 UTC. Ingest (retry once on bench
+  # fetch failure) -> queue hearing notifications for listed cases ->
+  # worker preview (dry-run) -> health summary JSON. Own lockfile
+  # prevents overlap within the container. Exit codes: 0 clean,
+  # 2 partial/locked-skip, 1 config/DB failure. Same Dockerfile
+  # scripts/ prerequisite as above.
+  - type: cron
+    name: mindcrm-legal-cause-list-evening
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./deploy/Dockerfile
+    schedule: "0 13 * * 0-4" # UTC = 19:00 Asia/Dhaka, Sun-Thu
+    dockerCommand: node scripts/cause-list-evening.cjs
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # least-privilege runtime role; set in dashboard
+        sync: false
+      - key: NOTIFY_DRY_RUN # keep "1" until go-live checklist done
+        value: "1"
+      - key: MINDCRM_AD_COURT_IDS
+        sync: false
+      - key: MINDCRM_HCD_COURT_IDS
+        sync: false
+
+  # --- Notification worker -------------------------------------------
+  # Every 5 minutes, every day (cadence is timezone-independent).
+  # DRY-RUN IS THE DEFAULT and stays on below: the worker only reports
+  # due notifications until NOTIFY_DRY_RUN is set to "0". Complete the
+  # go-live checklist in docs/legal/SCHEDULING.md before flipping it,
+  # and flip it in the dashboard, not by committing a live value here.
+  # Exit codes: 0 completed, 2 >=1 terminally failed, 1 config/DB.
+  - type: cron
+    name: mindcrm-legal-notify
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./deploy/Dockerfile
+    schedule: "*/5 * * * *" # UTC; same cadence in Dhaka
+    dockerCommand: node scripts/notify-worker.cjs
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL # least-privilege runtime role; set in dashboard
+        sync: false
+      - key: NOTIFY_DRY_RUN # "1" = preview only. Live = "0", dashboard only.
+        value: "1"
+      - key: MINDCRM_NOTIFICATION_DRY_RUN # keep aligned with NOTIFY_DRY_RUN
+        value: "true"
+      # Provider config (set in dashboard; see
+      # docs/legal/NOTIFICATION_PROVIDERS.md). Never commit real values.
+      - key: WHATSAPP_ACCESS_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: SMS_GATEWAY_URL
+        sync: false
+      - key: SMS_GATEWAY_TOKEN
+        sync: false
+      - key: SMS_SENDER_ID
+        sync: false

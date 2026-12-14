@@ -1,0 +1,63 @@
+# MindCRM Legal — notification worker (one-shot, timer-driven).
+# Runbook: docs/legal/SCHEDULING.md
+#
+# Install:
+#   sudo cp deploy/cron/systemd/mindcrm-*.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mindcrm-notify.timer
+# Manual test run:
+#   sudo systemctl start mindcrm-notify.service
+#   journalctl -u mindcrm-notify.service -n 20
+#
+# >>> CHANGE ME before installing <<<
+#   WorkingDirectory  checkout's backend/ dir (contains dist/ + scripts/)
+#   EnvironmentFile   env file outside the repo, chmod 600
+#                     (DATABASE_URL + provider config). No secrets here.
+#   User              dedicated unprivileged service account
+#   ExecStart         node path, if `command -v node` differs
+#
+# DRY-RUN IS THE DEFAULT: the worker only reports due notifications
+# until NOTIFY_DRY_RUN=0 is set in the EnvironmentFile. Complete the
+# go-live checklist in docs/legal/SCHEDULING.md before flipping that.
+
+[Unit]
+Description=MindCRM Legal notification worker (dry-run unless NOTIFY_DRY_RUN=0)
+Documentation=file:///opt/mindcrm/docs/legal/SCHEDULING.md
+After=network-online.target
+Wants=network-online.target
+# Optional failure alerting: OnFailure=mindcrm-alert@%n.service
+# (not shipped; see SCHEDULING.md). Exit 2 is success below, so
+# OnFailure fires only on config/DB failure (exit 1) or timeout.
+
+[Service]
+Type=oneshot
+User=mindcrm
+WorkingDirectory=/opt/mindcrm/backend
+EnvironmentFile=/etc/mindcrm/legal.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node scripts/notify-worker.cjs
+
+# Exit codes: 0 completed (incl. dry-run / re-queued retries),
+# 2 completed but >=1 notification terminally failed, 1 config/DB
+# failure. Terminal failures also degrade GET legal/health for 24h,
+# which is the alerting surface; marking 2 as success keeps
+# `systemctl --failed` for real breakage. Remove if you want to page
+# on every terminal failure instead.
+SuccessExitStatus=2
+# No Restart=: the 5-minute timer is the retry. systemd also will not
+# start a second instance of this unit while one is running, and DB
+# claims are lease-based (SKIP LOCKED), so overlap is safe regardless.
+Restart=no
+# Must finish well inside the 5-minute cadence; a hung provider call
+# should be killed, not allowed to stack up behind the timer.
+TimeoutStartSec=4min
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mindcrm-notify
+
+# Hardening (job needs network + DB only; no writes outside journal).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

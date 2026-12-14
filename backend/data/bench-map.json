@@ -5,62 +5,685 @@
   "divisions": {
     "appellate": {
       "court_list_url": "https://supremecourt.gov.bd/web/index.php?div_id=1&menu=01&page=bench_list_app.php",
-      "official_court_ids": [1, 4, 89, 126],
+      "official_court_ids": [
+        1,
+        4,
+        89,
+        126
+      ],
       "mappings": [
         {
           "court_id": 1,
           "label": "COURT NO. 1",
           "status": "observed_snapshot",
-          "snapshot_date": "2026-12-03",
-          "snapshot_url": "https://supremecourt.gov.bd/web/index.php/web/resources/resources/contents/MonthlyListC.A.O_ctober.pdf?date1=03%2F12%2F2026&div_id=1&menu=01&page=bench_list_app.php",
-          "bench_composition": "Justice Zubayer Rahman Chowdhury; Justice Md. Rezaul Haque; Justice Farah Mahbub; Justice Md. Habibul Gani",
-          "label_scope": "Dated Court List entry; verify the daily list for the hearing date."
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/cause_list_print_app.php?div_id=1&court_id=1&date1=15%2F12%2F2026&result=1",
+          "bench_composition": "A) BENCH : HCJ, HJ(2), HJ(3) & HJ(4)",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
         },
         {
           "court_id": 4,
-          "label": null,
-          "status": "unverified",
-          "snapshot_date": null,
-          "snapshot_url": null,
-          "reason": "The configured cause-list ID is known to the ingest, but no reliable official page in the reviewed sources tied this ID to a stable courtroom label."
+          "label": "COURT NO. 2",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/cause_list_print_app.php?div_id=1&court_id=4&date1=15%2F12%2F2026&result=1",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
         },
         {
           "court_id": 89,
           "label": "JUDGE-IN-CHAMBER",
           "status": "observed_snapshot",
-          "snapshot_date": "2026-11-12",
-          "snapshot_url": "https://www.supremecourt.gov.bd/web/index.php/web/articles/web/contents/resources/resources/rules/resources/contents/bench_list_index.php?court_id=89&date1=12%2F11%2F2026&div_id=1&menu=00&page=cause_list.php",
-          "bench_composition": "Judge-in-Chamber entry; judge named on the selected date's page is date-specific.",
-          "label_scope": "Dated cause-list heading, not a permanent roster assignment."
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/cause_list_print_app.php?div_id=1&court_id=89&date1=15%2F12%2F2026&result=1",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
         },
         {
           "court_id": 126,
-          "label": null,
-          "status": "unverified",
-          "snapshot_date": null,
-          "snapshot_url": null,
-          "reason": "The configured cause-list ID is known to the ingest, but no reliable official page in the reviewed sources tied this ID to a stable courtroom label."
+          "label": "JUDGE-IN-CHAMBER 2",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://www.supremecourt.gov.bd/web/cause_list_print_app.php?div_id=1&court_id=126&date1=15%2F12%2F2026&result=1",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
         }
-      ]
+      ],
+      "labeled_count": 4,
+      "unverified_count": 0
     },
     "high_court": {
       "index_url": "https://www.supremecourt.gov.bd/web/index.php?div_id=2&menu=00&page=bench_list.php",
       "mappings": [
         {
+          "court_id": 1,
+          "label": "COURT NO. 1",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=1&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Zubayer Rahman Chowdhury, Justice S. M. Emdadul Hoque, Justice Farah Mahbub, Justice Md. Habibul Gani",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 2,
+          "label": "Annex Building Court No. 1",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=2&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 3,
+          "label": "Annex Building Court No. 7",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=3&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Shohrowardi",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 4,
+          "label": "COURT NO. 2",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=4&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 5,
+          "label": "COURT NO. 3",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=5&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 6,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=6&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 7,
+          "label": "Main Building Court No. 6",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=7&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 8,
+          "label": "Main Building Court No. 5",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=8&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 9,
+          "label": "Main Building Court No. 7",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=9&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Mozibur Rahman Miah, Justice Rezaul Karim",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 10,
+          "label": "Main Building Court No. 8",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=10&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Sikder Mahmudur Razi, Justice Fatema Anwar",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 11,
+          "label": "Main Building Court No. 9",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=11&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 12,
+          "label": "Main Building Court No. 10",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=12&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Sardar Md. Rashed Jahangir, Justice Dihider Masum Kabir",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 13,
+          "label": "Annex Building Court No. 2",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=13&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Farid Ahmed",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 14,
+          "label": "Annex Building Court No. 3",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=14&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice K M Zahid Sarwar, Justice Md. Jakir Hossain",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 15,
+          "label": "Annex Building Court No. 4",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=15&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Atabullah, Justice Md. Monjur Alam",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
           "court_id": 16,
           "label": "Annex Building Court No. 5",
           "status": "observed_snapshot",
-          "snapshot_date": "2026-12-14",
-          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=16&date1=14%2F12%2F2026",
-          "label_scope": "Label observed in the HCD cause-list probe recorded in backend/CAUSE_LIST.md; confirm against the current page before use."
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=16&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Bazlur Rahman, Justice Syed Enayet Hossain",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 17,
+          "label": "Annex Building Court No. 6",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=17&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 18,
+          "label": "Annex Building Court No. 8",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=18&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice K. M. Emrul Kayesh, Justice Md. Anowarul Islam",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 19,
+          "label": "Annex Building Court No. 9",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=19&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Salim, Justice Md. Ashif Hasan",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 20,
+          "label": "Annex Building Court No. 10",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=20&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Mohi Uddin Shamim, Justice Kazi Waliul Islam",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 21,
+          "label": "Main Building Court No. 11",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=21&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Toufiq Inam, Justice Mahmud Hasan",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 22,
+          "label": "Main Building Court No. 12",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=22&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 23,
+          "label": "Main Building Court No. 13",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=23&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Foyej Ahmed, Justice Syed Hasan Zobair",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 24,
+          "label": "Main Building Court No. 14",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=24&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice K. M. Hafizul Alam, Justice Murad-A-Mowla Sohel",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 25,
+          "label": "Main Building Court No. 15",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=25&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 26,
+          "label": "Main Building Court No. 16",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=26&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 27,
+          "label": "Main Building Court No. 17",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=27&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 28,
+          "label": "Main Building Court No. 18",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=28&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 29,
+          "label": "Main Building Court No. 19",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=29&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
         },
         {
           "court_id": 30,
           "label": "Main Building Court No. 20",
           "status": "observed_snapshot",
-          "snapshot_date": "2026-11-23",
-          "snapshot_url": "https://www.supremecourt.gov.bd/web/index.php/web/contents/articles/resources/articles/resources/resources/cause_list_print_pdf.php?bench_id=10516&court_id=30&date1=23%2F11%2F2026&div_id=2&menu=00&page=cause_list.php",
-          "label_scope": "Dated heading in official cause-list page; not a permanent mapping."
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=30&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Kazi Zinat Hoque, Justice Sheikh Abu Taher",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 31,
+          "label": "Main Building Court No. 21",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=31&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 32,
+          "label": "Main Building Court No. 22",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=32&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 33,
+          "label": "Main Building Court No. 23",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=33&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Ahmed Sohel, Justice S.M. Iftekhar Uddin Mahamud",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 34,
+          "label": "Main Building Court No. 24",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=34&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 35,
+          "label": "Annex Building Court No. 11",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=35&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 36,
+          "label": "Annex Building Court No. 12",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=36&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Mansur Alam",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 37,
+          "label": "Annex Building Court No. 13",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=37&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice J. B. M. Hassan, Justice Aziz Ahmed Bhuiyan",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 38,
+          "label": "Annex Building Court No. 14",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=38&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Khairul Alam, Justice Urmee Rahman",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 39,
+          "label": "Annex Building Court No. 15",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=39&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Khasruzzaman, Justice Mubina Asaf",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 40,
+          "label": "Annex Building Court No. 16",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=40&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Jabid Hossain",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 41,
+          "label": "Annex Building Court No. 17",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=41&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Zafar Ahmed, Justice Shathika Hossain",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 42,
+          "label": "Annex Building Court No. 18",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=42&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Sheikh Abdul Awal, Justice A. K. M. Rabiul Hassan",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 43,
+          "label": "Annex Building Court No. 19",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=43&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Sheikh Md. Zakir Hossain, Justice Md. Ali Reza",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 44,
+          "label": "Annex Building Court No. 20",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=44&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice S M Kuddus Zaman, Justice Tamanna Rahman Khalidi",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 45,
+          "label": "Annex Building Court No. 21",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=45&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Sagir Hossain, Justice Abdur Rahman",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 46,
+          "label": "Annex Building Court No. 22",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=46&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 47,
+          "label": "Annex Building Court No. 23",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=47&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Iqbal Kabir, Justice S M Saiful Islam",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 48,
+          "label": "Annex Building Court No. 24",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=48&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Bashir Ullah, Justice Md. Hamidur Rahman",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 49,
+          "label": "Annex Building Court No. 25",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=49&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Badruzzaman, Justice Sk. Tahsin Ali",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 50,
+          "label": "Annex Building Court No. 26",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=50&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Sashanka Shekhar Sarkar, Justice Faysal Hasan Arif",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 51,
+          "label": "Annex Building Court No. 27",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=51&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Nazrul Islam Talukder",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 52,
+          "label": "Annex Building Court No. 28",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=52&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 53,
+          "label": "Annex Building Court No. 29",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=53&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Bhishmadev Chakrabortty, Justice K. M. Rasheduzzaman Raja",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 54,
+          "label": "Annex Building Court No. 30",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=54&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Debasish Roy Chowdhury",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 55,
+          "label": "Annex Building Court No. 31",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=55&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Md. Ziaul Haque",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 56,
+          "label": "Annex Building Court No. 32",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=56&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Kazi Md. Ejarul Haque Akondo, Justice Nasreen Akter",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 57,
+          "label": "Annex Building Court No. 33",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=57&date1=15%2F12%2F2026",
+          "bench_composition": "A) Bench : Justice Mohammad Ali, Justice Jesmin Ara Begum",
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 58,
+          "label": "Annex Building Court No. 34",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=58&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
+        },
+        {
+          "court_id": 59,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=59&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 60,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=60&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 61,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=61&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 62,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=62&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 63,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=63&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 64,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=64&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 65,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=65&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 66,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=66&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 67,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=67&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 68,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=68&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 69,
+          "label": null,
+          "status": "unverified",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=69&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "reason": "Official page for 2026-12-15 returned HTTP 200 with no courtroom heading and no entries (not sitting / unassigned id)."
+        },
+        {
+          "court_id": 70,
+          "label": "Old Building Court No. 1",
+          "status": "observed_snapshot",
+          "snapshot_date": "2026-12-15",
+          "snapshot_url": "https://supremecourt.gov.bd/cl/cause_list.php?court_id=70&date1=15%2F12%2F2026",
+          "bench_composition": null,
+          "label_scope": "Dated cause-list heading for 2026-12-15; verify the daily list for the hearing date. Bench composition is date-specific."
         },
         {
           "court_id": 116,
@@ -74,7 +697,9 @@
       "unmapped_ids": {
         "status": "unverified",
         "reason": "HCD discovery scans configured IDs, including IDs without a published sitting/list for the sampled date. No label is inferred for an ID without an official dated list page."
-      }
+      },
+      "labeled_count": 58,
+      "unverified_count": 12
     }
   },
   "sources": [
@@ -98,5 +723,12 @@
       "url": "https://github.com/adittyamindnetik-star/mindcrm/blob/legal/mvp-tonight/backend/CAUSE_LIST.md",
       "supports": "The 2026-12-14 live probe recorded HCD court_id 16 as Annex Building Court No. 5."
     }
-  ]
+  ],
+  "probe": {
+    "list_date": "2026-12-15",
+    "probed_on": "2026-12-14",
+    "pages_fetched": 74,
+    "robots_txt": "Allow: / (both supremecourt.gov.bd and www; only /__seo_pool_refresh__ disallowed)",
+    "method": "Sequential fetch, 1s delay, identifying user-agent, official public cause-list pages only. Label = courtroom heading printed on page; bench_composition = first A) Bench line where present. Empty/not-sitting pages still print courtroom heading except HCD 6 and 59-69."
+  }
 }

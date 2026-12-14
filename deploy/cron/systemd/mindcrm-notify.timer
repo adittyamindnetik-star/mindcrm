@@ -1,0 +1,22 @@
+# MindCRM Legal — notification worker schedule: every 5 minutes,
+# every day (reminders can fall due on Fri/Sat, e.g. for a Sunday
+# hearing). Cadence is timezone-independent; no Asia/Dhaka suffix
+# needed. Runbook: docs/legal/SCHEDULING.md
+#
+#   sudo systemctl enable --now mindcrm-notify.timer
+#   systemctl list-timers mindcrm-notify.timer   # check next run
+
+[Unit]
+Description=Run MindCRM Legal notification worker every 5 minutes
+
+[Timer]
+OnCalendar=*:0/5:00
+# After downtime, run once at boot to flush reminders that fell due
+# while the host was off (missed runs coalesce; per-run limit applies,
+# the next tick drains any remainder).
+Persistent=true
+AccuracySec=30s
+Unit=mindcrm-notify.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,57 @@
+# MindCRM Legal — cause-list evening ingest (one-shot, timer-driven).
+# Runbook: docs/legal/SCHEDULING.md
+#
+# Install:
+#   sudo cp deploy/cron/systemd/mindcrm-*.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mindcrm-cause-list.timer
+# Manual test run (does not wait for the timer):
+#   sudo systemctl start mindcrm-cause-list.service
+#   journalctl -u mindcrm-cause-list.service -n 20
+#
+# >>> CHANGE ME before installing <<<
+#   WorkingDirectory  checkout's backend/ dir (contains dist/ + scripts/)
+#   EnvironmentFile   env file outside the repo, chmod 600
+#                     (DATABASE_URL, optional MINDCRM_AD_COURT_IDS /
+#                      MINDCRM_HCD_COURT_IDS). No secrets in this unit.
+#   User              dedicated unprivileged service account
+#   ExecStart         node path, if `command -v node` differs
+
+[Unit]
+Description=MindCRM Legal cause-list evening ingest (tomorrow, Asia/Dhaka)
+Documentation=file:///opt/mindcrm/docs/legal/SCHEDULING.md
+After=network-online.target
+Wants=network-online.target
+# Optional failure alerting: point this at your own alert unit, e.g.
+# OnFailure=mindcrm-alert@%n.service   (not shipped; see SCHEDULING.md).
+# Note exit code 2 (partial) is treated as success below, so OnFailure
+# fires only on real config/DB failure (exit 1) or timeout.
+
+[Service]
+Type=oneshot
+User=mindcrm
+WorkingDirectory=/opt/mindcrm/backend
+EnvironmentFile=/etc/mindcrm/legal.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/env node scripts/cause-list-job.cjs
+
+# Exit codes: 0 clean, 2 partial (some benches/tenants failed; the next
+# timer run the same evening retries idempotently), 1 config/DB failure.
+# Marking 2 as success keeps `systemctl --failed` meaningful; partial
+# failures still surface via GET legal/health and the journal JSON line.
+# Remove SuccessExitStatus if you would rather page on every partial.
+SuccessExitStatus=2
+# No Restart=: the timer's next run is the retry, and a tight restart
+# loop would hammer the court site. Polite fetching matters.
+Restart=no
+TimeoutStartSec=45min
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mindcrm-cause-list
+
+# Hardening (job needs network + DB only; no writes outside journal).
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

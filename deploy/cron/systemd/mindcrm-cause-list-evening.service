@@ -1,0 +1,72 @@
+# MindCRM Legal — cause-list EVENING orchestrator (one-shot, timer-driven).
+# Runbook: docs/legal/SCHEDULING.md ("Evening orchestrator" section).
+#
+# What it does in one run: ingest tomorrow's cause lists (retry once on
+# bench fetch failure) -> queue hearing notifications for listed cases
+# (idempotent per day) -> notification worker preview (dry-run unless
+# --live-notifications AND NOTIFY_DRY_RUN=0) -> health summary JSON.
+# Overlap is prevented by the script's own lockfile; systemd also refuses
+# a second instance of this unit.
+#
+# Install:
+#   sudo cp deploy/cron/systemd/mindcrm-*.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now mindcrm-cause-list-evening.timer
+# Manual test run:
+#   sudo systemctl start mindcrm-cause-list-evening.service
+#   journalctl -u mindcrm-cause-list-evening.service -n 20
+#
+# >>> CHANGE ME before installing <<<
+#   WorkingDirectory  checkout's backend/ dir (contains dist/ + scripts/)
+#   EnvironmentFile   env file outside the repo, chmod 600
+#                     (DATABASE_URL, optional bench IDs, NOTIFY_DRY_RUN).
+#                     No secrets in this unit.
+#   User              dedicated unprivileged service account
+#   ExecStart         node path, if `command -v node` differs
+#
+# Relationship to mindcrm-cause-list.timer (17/19/21/23 ingest-only):
+# run this orchestrator at 19:00 INSTEAD of the 19:00 ingest-only run
+# (drop 19 from that timer) — running both at 19:00 is harmless
+# (ingest is idempotent, queueing is idempotent per day) but doubles
+# fetches against the court site for no benefit.
+
+[Unit]
+Description=MindCRM Legal cause-list evening orchestrator (ingest + queue alerts, Asia/Dhaka)
+Documentation=file:///opt/mindcrm/docs/legal/SCHEDULING.md
+After=network-online.target
+Wants=network-online.target
+# Optional failure alerting: OnFailure=mindcrm-alert@%n.service
+# (not shipped; see SCHEDULING.md). Exit 2 is success below, so
+# OnFailure fires only on config/DB failure (exit 1) or timeout.
+
+[Service]
+Type=oneshot
+User=mindcrm
+WorkingDirectory=/opt/mindcrm/backend
+EnvironmentFile=/etc/mindcrm/legal.env
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# Notification sending stays dry-run in this unit. To go live, complete
+# the checklist in SCHEDULING.md, set NOTIFY_DRY_RUN=0 in the
+# EnvironmentFile, and add --live-notifications here (both gates).
+ExecStart=/usr/bin/env node scripts/cause-list-evening.cjs
+
+# Exit codes: 0 clean, 2 partial (bench failures after retry, tenant
+# queue errors, worker terminal failures, or locked-skip — the 21:00
+# ingest run / next evening retries), 1 config/DB failure.
+SuccessExitStatus=2
+# No Restart=: later scheduled runs are the retry; a tight restart loop
+# would hammer the court site. Polite fetching matters.
+Restart=no
+# Ingest (74 benches, polite delays) + one retry + queue + worker.
+TimeoutStartSec=60min
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mindcrm-cause-list-evening
+
+# Hardening (job needs network + DB + its lockfile in /tmp only).
+# PrivateTmp gives it a private /tmp, which also isolates the lockfile.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict

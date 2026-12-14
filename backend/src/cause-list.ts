@@ -210,6 +210,37 @@ export function entryHash(e:Omit<CauseListEntry,'entryHash'>):string{
   ].join('|')).digest('hex');
 }
 
+export interface BenchHeading{courtLabel:string|null;benchComposition:string|null}
+// Capture the courtroom label + bench composition printed at the top of the
+// official page (outside/above the entry table on HCD pages, heading rows on
+// AD pages). This is the authoritative label for that date — benchConfig
+// placeholders are only a pre-fetch fallback. Verified live 2026-12-15 lists:
+// AD 1=COURT NO. 1, 4=COURT NO. 2, 89=JUDGE-IN-CHAMBER, 126=JUDGE-IN-CHAMBER 2;
+// HCD e.g. 16=Annex Building Court No. 5, 30=Main Building Court No. 20.
+export function extractBenchHeading(html:string):BenchHeading{
+  const lines=html.replace(/<script[\s\S]*?<\/script>/gi,' ')
+    .replace(/<style[\s\S]*?<\/style>/gi,' ')
+    .replace(/<br\s*\/?>/gi,'\n').replace(/<\/(tr|p|div|h\d|li|td|th)>/gi,'\n')
+    .replace(/<[^>]+>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&')
+    .replace(/[ \t]+/g,' ').split('\n').map(x=>x.trim()).filter(Boolean);
+  const head=lines.slice(0,60);
+  const court=head.find(l=>/^(?:[A-Za-z ]*Building\s+)?Court No\.?\s*\d+(?:\s*\([^)]*\))?$/i.test(l))
+    ??head.find(l=>/^JUDGE-IN-CHAMBER(?:\s+\d+)?$/i.test(l))
+    ??head.find(l=>/court no\.?\s*\d+/i.test(l)&&l.length<100)
+    ??null;
+  const bench=lines.find(l=>/bench\s*:/i.test(l)&&l.length<300)??null;
+  return {courtLabel:court?court.replace(/\s+/g,' ').trim():null,
+    benchComposition:bench?bench.replace(/\s+/g,' ').trim():null};
+}
+// Resolve the display label for a fetched bench: page heading wins, then the
+// first entry's stored labels, then the config placeholder.
+export function resolveBenchLabel(bench:{label:string},
+  heading:BenchHeading|null|undefined,entries:CauseListEntry[]):string{
+  return heading?.courtLabel
+    ??entries.find(e=>e.courtLabel)?.courtLabel
+    ??bench.label;
+}
+
 // Parse one bench list page. Both divisions render a table whose data rows
 // are [serial, case, parties, (advocate), result]; bench/heading rows are
 // single-cell rows interleaved in the same table. Verified against live
@@ -218,7 +249,8 @@ export function parseCauseListHtml(html:string,opts:{
   division:Division;courtId:number;listDate:string;sourceUrl:string;
 }):CauseListEntry[]{
   const entries:CauseListEntry[]=[];
-  let courtLabel:string|null=null,benchLabel:string|null=null,heading:string|null=null;
+  const pageHeading=extractBenchHeading(html);
+  let courtLabel:string|null=pageHeading.courtLabel,benchLabel:string|null=pageHeading.benchComposition,heading:string|null=null;
   for(const row of html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
     const cells=[...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)]
       .map(c=>htmlToText(c[1]));
@@ -268,9 +300,9 @@ export async function fetchCauseListPage(division:Division,courtId:number,isoDat
 }
 
 export async function fetchAndParse(division:Division,courtId:number,isoDate:string,
-  opts:{fetchImpl?:typeof fetch;userAgent?:string;timeoutMs?:number}={}):Promise<{url:string;sha256:string;entries:CauseListEntry[]}>{
+  opts:{fetchImpl?:typeof fetch;userAgent?:string;timeoutMs?:number}={}):Promise<{url:string;sha256:string;entries:CauseListEntry[];heading:BenchHeading}>{
   const {url,html,sha256}=await fetchCauseListPage(division,courtId,isoDate,opts);
-  return {url,sha256,entries:parseCauseListHtml(html,{division,courtId,listDate:isoDate,sourceUrl:url})};
+  return {url,sha256,heading:extractBenchHeading(html),entries:parseCauseListHtml(html,{division,courtId,listDate:isoDate,sourceUrl:url})};
 }
 
 // Build a matcher identity from a legal_cases row (032_legal.sql).
@@ -351,9 +383,11 @@ export function matchEntries(entries:CauseListEntry[],cases:UserCaseIdentity[]):
 // (~50-65 sitting benches); there is no official index page we can rely on, so
 // discovery is a configurable id list scanned each run — benches that are not
 // sitting return an empty/error page and are recorded as such in fetch runs.
-// Labels are placeholders until the court_id -> courtroom mapping is
-// maintained by hand (see CAUSE_LIST.md TODO); the parsed court/bench label
-// from the page itself is stored on every entry and shown to users.
+// Config labels are pre-fetch placeholders only: extractBenchHeading reads
+// the courtroom label + bench composition printed on each fetched page,
+// resolveBenchLabel prefers it, entries store it (court_label/bench_label),
+// and the ingest summary returns bench_labels per court_id. Dated observed
+// mapping snapshot: backend/data/bench-map.json.
 // Override via env: MINDCRM_AD_COURT_IDS="1,4,89,126"
 //                   MINDCRM_HCD_COURT_IDS="1-70" or "1,2,5,16,20-40"
 export interface BenchConfig{division:Division;courtId:number;label:string}
@@ -392,6 +426,8 @@ export function benchConfig(env:Record<string,string|undefined>=process.env):Ben
 export interface BenchFetchResult{
   bench:BenchConfig;url:string;sha256:string|null;
   entries:CauseListEntry[];error:string|null;
+  observedLabel?:string|null;      // courtroom label printed on fetched page
+  benchComposition?:string|null;   // 'A) Bench : Justice ...' from page
 }
 const sleep=(ms:number)=>new Promise(r=>setTimeout(r,ms));
 export async function fetchBenches(isoDate:string,benches:BenchConfig[],
@@ -402,7 +438,9 @@ export async function fetchBenches(isoDate:string,benches:BenchConfig[],
     const url=causeListUrl(bench.division,bench.courtId,isoDate);
     try{
       const r=await fetchAndParse(bench.division,bench.courtId,isoDate,opts);
-      results.push({bench,url,sha256:r.sha256,entries:r.entries,error:null});
+      results.push({bench,url,sha256:r.sha256,entries:r.entries,error:null,
+        observedLabel:resolveBenchLabel(bench,r.heading,r.entries),
+        benchComposition:r.heading.benchComposition});
     }catch(e){
       results.push({bench,url,sha256:null,entries:[],
         error:String((e as Error)?.message??e).slice(0,500)});
@@ -416,6 +454,8 @@ export interface IngestStats{
   date:string;benches:number;succeeded:number;unchanged:number;failed:number;
   entries_seen:number;entries_upserted:number;
   matches_new:number;auto_matched:number;pending_confirm:number;diary_created:number;
+  bench_labels:{division:Division;court_id:number;label:string;
+    bench_composition:string|null;entries:number}[];
 }
 async function storeBenchResults(db:Db,isoDate:string,results:BenchFetchResult[]){
   let succeeded=0,unchanged=0,failed=0,seen=0,upserted=0;
@@ -554,7 +594,13 @@ export async function ingestFetched(c:Context,isoDate:string,results:BenchFetchR
     succeeded:stored.succeeded,unchanged:stored.unchanged,failed:stored.failed,
     entries_seen:stored.seen,entries_upserted:stored.upserted,
     matches_new:matched.matchesNew,auto_matched:matched.auto,
-    pending_confirm:matched.pending,diary_created:matched.diaryCreated};
+    pending_confirm:matched.pending,diary_created:matched.diaryCreated,
+    bench_labels:results.filter(r=>!r.error).map(r=>({division:r.bench.division,
+      court_id:r.bench.courtId,
+      label:r.observedLabel??resolveBenchLabel(r.bench,null,r.entries),
+      bench_composition:r.benchComposition
+        ??r.entries.find(e=>e.benchLabel)?.benchLabel??null,
+      entries:r.entries.length}))};
   await audit(c,'legal.cause_list.ingest','cause_list_fetch_runs',c.tenant,stats);
   return stats;
 }
@@ -739,7 +785,13 @@ async function matchOnlyStats(c:Context,date:string,results:BenchFetchResult[]):
   const stats:IngestStats={date,benches:results.length,succeeded:0,unchanged:0,
     failed:results.filter(r=>r.error).length,entries_seen:0,entries_upserted:0,
     matches_new:matched.matchesNew,auto_matched:matched.auto,
-    pending_confirm:matched.pending,diary_created:matched.diaryCreated};
+    pending_confirm:matched.pending,diary_created:matched.diaryCreated,
+    bench_labels:results.filter(r=>!r.error).map(r=>({division:r.bench.division,
+      court_id:r.bench.courtId,
+      label:r.observedLabel??resolveBenchLabel(r.bench,null,r.entries),
+      bench_composition:r.benchComposition
+        ??r.entries.find(e=>e.benchLabel)?.benchLabel??null,
+      entries:r.entries.length}))};
   await audit(c,'legal.cause_list.ingest','cause_list_fetch_runs',c.tenant,stats);
   return stats;
 }

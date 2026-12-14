@@ -73,3 +73,34 @@ test('evening job script is cron-friendly and defaults to tomorrow',()=>{
   assert.match(src,/tomorrowDhaka/);
   assert.match(src,/Asia\/Dhaka/);
 });
+
+test('bench heading extraction: courtroom label + composition from page top',()=>{
+  assert.match(src,/export function extractBenchHeading/);
+  assert.match(src,/JUDGE-IN-CHAMBER/);
+  assert.match(src,/Building\\s\+\)\?Court No/);
+  assert.match(src,/benchComposition/);
+  // Parser seeds entry labels from the page heading, not only table rows.
+  assert.match(src,/const pageHeading=extractBenchHeading\(html\)/);
+  assert.match(src,/courtLabel:string\|null=pageHeading\.courtLabel/);
+});
+
+test('bench label resolution: page heading wins over placeholder',()=>{
+  assert.match(src,/export function resolveBenchLabel/);
+  assert.match(src,/heading\?\.courtLabel/);
+  assert.match(src,/observedLabel:resolveBenchLabel\(bench,r\.heading,r\.entries\)/);
+  assert.match(src,/bench_labels:results\.filter/);
+  assert.match(src,/bench_composition:r\.benchComposition/);
+});
+
+test('bench-map snapshot covers AD ids and HCD discovery range',()=>{
+  const map=JSON.parse(fs.readFileSync('../backend/data/bench-map.json','utf8'));
+  const ad=map.divisions.appellate.mappings;
+  assert.deepEqual(ad.map(m=>m.court_id),[1,4,89,126]);
+  assert.ok(ad.every(m=>m.label),'all AD ids labeled');
+  const hcd=map.divisions.high_court.mappings;
+  const ids=new Set(hcd.map(m=>m.court_id));
+  for(let i=1;i<=70;i++)assert.ok(ids.has(i),'HCD court_id '+i+' present');
+  const labeled=hcd.filter(m=>m.label).length;
+  assert.ok(labeled>=55,'most HCD ids labeled (58/70 observed 2026-12-15), got '+labeled);
+  for(const m of hcd)if(!m.label)assert.equal(m.status,'unverified');
+});

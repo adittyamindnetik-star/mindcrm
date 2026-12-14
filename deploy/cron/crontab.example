@@ -1,0 +1,79 @@
+# MindCRM Legal — scheduled jobs (example crontab)
+# =====================================================================
+# Full runbook: docs/legal/SCHEDULING.md — read it before enabling.
+#
+# Install (as the dedicated service user, NOT root):
+#   crontab deploy/cron/crontab.example      # after editing paths below
+#   crontab -l                               # verify what was installed
+#
+# BEFORE ENABLING, change every placeholder:
+#   APP_DIR   -> checkout's backend/ directory (must contain dist/ from
+#                `npm run build`, plus scripts/)
+#   ENV_FILE  -> env file OUTSIDE the repo, chmod 600, owned by the
+#                service user. Holds DATABASE_URL and provider config.
+#                Never commit it; no secrets belong in this crontab.
+#   LOG_DIR   -> writable log directory, e.g. /var/log/mindcrm
+#                (create it and chown it to the service user first)
+#
+# Bangladesh court week: Sunday-Thursday. Cause lists for tomorrow's
+# hearing day publish the evening before, so the ingest runs Sun-Thu
+# evenings (fetching Mon-Fri lists). Friday/Saturday runs would fetch
+# weekend lists that do not exist, so they are deliberately absent.
+# Re-runs the same evening are safe and idempotent (unchanged bench
+# pages are skipped by hash), which is why there are four runs: a bench
+# that publishes late, or fails at 17:00, is picked up by the next run.
+# =====================================================================
+
+# All times below are Asia/Dhaka wall-clock. CRON_TZ is supported by
+# cronie/Vixie cron; if your cron ignores it, set the host timezone to
+# Asia/Dhaka instead — do NOT just shift the hours, or the day-of-week
+# will drift (see "Timezone pitfalls" in docs/legal/SCHEDULING.md).
+CRON_TZ=Asia/Dhaka
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+APP_DIR=/opt/mindcrm/backend
+ENV_FILE=/etc/mindcrm/legal.env
+LOG_DIR=/var/log/mindcrm
+
+# --- Cause-list evening ingest ---------------------------------------
+# 17:00, 21:00, 23:00 ingest-only + 19:00 evening orchestrator,
+# Asia/Dhaka, Sun-Thu (= 11:00, 13:00,
+# 15:00, 17:00 UTC, same calendar days).
+# Default target date is tomorrow in Asia/Dhaka; no --date needed.
+# flock -n: if a previous run is still going, skip this one instead of
+# overlapping (the next scheduled run catches up; ingest is idempotent).
+# Exit codes: 0 clean, 2 partial (some benches/tenants failed — the
+# next run retries), 1 config/DB failure (nothing reliably ingested).
+# 19:00 run is the evening orchestrator (ingest + queue hearing alerts
+# for listed cases + worker preview + health JSON; own lockfile inside,
+# flock here is belt-and-braces). Notification sending stays dry-run
+# unless --live-notifications AND NOTIFY_DRY_RUN=0 (SCHEDULING.md).
+0 19 * * 0-4 flock -n /tmp/mindcrm-cause-list-evening-cron.lock bash -c 'set -a; . "$ENV_FILE"; set +a; cd "$APP_DIR" && node scripts/cause-list-evening.cjs' >> "$LOG_DIR/cause-list-evening.log" 2>&1
+0 17,21,23 * * 0-4 flock -n /tmp/mindcrm-cause-list.lock bash -c 'set -a; . "$ENV_FILE"; set +a; cd "$APP_DIR" && node scripts/cause-list-job.cjs' >> "$LOG_DIR/cause-list.log" 2>&1
+
+# --- Notification worker ----------------------------------------------
+# Every 5 minutes, every day (reminders can fall due on weekends, e.g.
+# for a Sunday/Monday hearing). Claims are lease-based with SKIP
+# LOCKED so overlapping runs are safe in the DB; flock still prevents
+# pointless pile-ups on a slow provider.
+# DRY-RUN IS THE DEFAULT: this only reports due notifications until
+# NOTIFY_DRY_RUN=0 is set in $ENV_FILE. Complete the go-live checklist
+# in docs/legal/SCHEDULING.md before flipping that.
+# Exit codes: 0 completed, 2 >=1 notification terminally failed,
+# 1 config/DB failure.
+*/5 * * * * flock -n /tmp/mindcrm-notify.lock bash -c 'set -a; . "$ENV_FILE"; set +a; cd "$APP_DIR" && node scripts/notify-worker.cjs' >> "$LOG_DIR/notify-worker.log" 2>&1
+
+# --- Log rotation (example; put in /etc/logrotate.d/mindcrm) ----------
+# /var/log/mindcrm/*.log {
+#     daily
+#     rotate 30
+#     compress
+#     missingok
+#     notifempty
+#     copytruncate
+# }
+# Both jobs print one structured JSON line per run, so logs stay
+# greppable:  grep -E '"error"|"fetch_failed":[1-9]|"tenant_errors":[1-9]' \
+#               /var/log/mindcrm/cause-list.log
+#             grep -E '"error"|"failed":[1-9]' /var/log/mindcrm/notify-worker.log
