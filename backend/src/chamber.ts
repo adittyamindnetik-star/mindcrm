@@ -222,6 +222,7 @@ export async function createNotification(c:Context,body:unknown){
     clientName=p.legal_name;phone=p.phone;email=p.email;pref=p.contact_pref;
   }
   const kind=v.kind||'general',lang=v.lang||'en';
+  if(kind==='payment')await allow(c,'legal:fees');
   const channel=v.channel||(pref==='email'?'email':pref==='whatsapp'?'whatsapp':'sms');
   const recipient=v.recipient||(channel==='email'?email:phone);
   if(!recipient)throw new BadRequestException(`No ${channel==='email'?'email':'phone'} on file for this client; pass recipient`);
@@ -235,7 +236,7 @@ export async function createNotification(c:Context,body:unknown){
     caseRef:board?caseRef(board):undefined,court:board?.court_name||undefined,
     date:board?.next_date?String(board.next_date).slice(0,10):undefined,
     purpose:board?.next_purpose||undefined,
-    amount:board?String(board.fee_due):undefined,currency:board?.currency,
+    amount:kind==='payment'&&board?String(board.fee_due):undefined,currency:board?.currency,
     docs,handler:board?.handler_name||undefined,chamber,message:v.message});
   const subject=v.subject??(channel==='email'?`Case update${board?' — '+caseRef(board):''}`:null);
   const r=await c.db.query(`INSERT INTO mindcrm.legal_notifications

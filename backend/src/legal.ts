@@ -14,7 +14,7 @@ const timeStr=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const optDate=dateStr.nullable().optional();
 
 export function normalizeName(value:string){
-  return value.toLowerCase().replace(/[^\p{L}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
+  return value.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
 }
 async function canFees(c:Context){try{await allow(c,'legal:fees');return true;}catch{return false;}}
 function stripFees<T extends Record<string,unknown>>(row:T,fees:boolean):T{

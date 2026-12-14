@@ -1,0 +1,24 @@
+@page { size: A4; margin: 18mm 19mm; }
+* { box-sizing: border-box; }
+body { margin: 0; color: #202536; font: 11pt/1.58 Arial, "Noto Sans Bengali", sans-serif; }
+.language { min-height: 250mm; position: relative; padding: 0; }
+.language + .language { break-before: page; page-break-before: always; }
+.letterhead { border-bottom: 2px solid #263450; padding: 0 0 12px; margin-bottom: 18px; }
+.firm { font-size: 16pt; font-weight: 700; color: #18253d; }
+.contact { color: #4e5667; font-size: 9pt; margin-top: 3px; }
+h1 { font-size: 15pt; text-align: center; margin: 20px 0; letter-spacing: .02em; }
+h2 { font-size: 12pt; margin: 18px 0 6px; }
+p { margin: 8px 0; }
+ul, ol { padding-left: 23px; }
+li { margin: 5px 0; }
+.field { border-bottom: 1px dotted #72798a; padding: 0 2px; }
+.note { border: 1px solid #9da7b8; padding: 9px 12px; margin: 12px 0; font-size: 9pt; color: #394257; }
+.meta { display: flex; justify-content: space-between; gap: 18px; margin: 12px 0; }
+.signatures { display: flex; justify-content: space-between; gap: 34px; margin-top: 46px; }
+.signature { width: 45%; border-top: 1px solid #343a49; padding-top: 6px; }
+.checklist { list-style: none; padding: 0; }
+.checklist li::before { content: "□  "; font-size: 14pt; vertical-align: -1px; }
+.receipt-total { margin: 18px 0; padding: 12px 0; border-top: 1px solid #52596a; border-bottom: 1px solid #52596a; font-size: 13pt; font-weight: 700; }
+.watermark { text-align: center; color: #737b8a; font-size: 8pt; margin-top: 18px; }
+@media screen { body { background: #eef0f5; padding: 20px; } .language { max-width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 18mm 19mm; background: #fff; box-shadow: 0 8px 30px #17223a20; } }
+@media print { .language { min-height: 0; } .note { print-color-adjust: exact; } }
