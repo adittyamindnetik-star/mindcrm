@@ -1,0 +1,7 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const path=require('node:path');const {preview}=require('../scripts/import-register-v2.cjs');
+const sample=name=>path.join(__dirname,'../scripts/samples',name);
+test('English v2 client template sample produces preview-only report',()=>{const r=preview({type:'clients',input:sample('register-v2-clients-en.csv')});assert.equal(r.format,'mindcrm-register-import-preview-v2');assert.equal(r.counts.ready_for_review,2);assert.equal(r.write_performed,false);});
+test('Bangla client and case samples accept Bengali headers and digits',()=>{const c=preview({type:'clients',input:sample('register-v2-clients-bn.csv')});assert.equal(c.counts.ready_for_review,2);const x=preview({type:'cases',input:sample('register-v2-cases-bn.csv')});assert.equal(x.counts.ready_for_review,1);assert.equal(x.rows[0].values.case_year,'2027');});
+test('case duplicate detection marks repeated register identity for review',()=>{const r=preview({type:'cases',input:sample('register-v2-cases-en.csv')});assert.equal(r.counts.ready_for_review,1);assert.equal(r.counts.duplicate_review,1);assert.ok(r.rows[1].duplicate_keys.length>0);});
+test('Excel workbook route remains optional and PDF remains unsupported',()=>{const importer=require('../scripts/import-register.cjs');assert.throws(()=>importer.readInputRows('bad.pdf'),/PDF is not parsed/);assert.throws(()=>preview({type:'payments',input:sample('register-v2-clients-en.csv')}),/clients or cases/);});
