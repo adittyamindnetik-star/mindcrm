@@ -23,3 +23,13 @@ advice or court procedure.
 | 13 | [Client page and history](13-client-page.md) |
 | 14 | [Files and checklist](14-files-checklist.md) |
 | 15 | [Troubleshooting](15-troubleshooting.md) |
+| 16 | [Retainer records](16-retainers.md) |
+| 17 | [Reconcile partial payments](17-partial-payment-reconciliation.md) |
+| 18 | [Bank and cheque records](18-bank-and-cheque-records.md) |
+| 19 | [Cause-list matches](19-cause-list-matches.md) |
+| 20 | [Backup rehearsal](20-backup-rehearsal.md) |
+| 21 | [Paper file locker](21-paper-locker.md) |
+| 22 | [Theme and accessibility](22-theme-and-accessibility.md) |
+| 23 | [Consent and opt-out](23-consent-and-opt-out.md) |
+| 24 | [Import duplicates](24-import-duplicates.md) |
+| 25 | [Offline mode and local data](25-offline-and-local-data.md) |

@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const dir=path.join(__dirname,'../../docs/legal/help');
+test('help center links 25 articles and adds ten bilingual articles',()=>{const index=fs.readFileSync(path.join(dir,'README.md'),'utf8');for(let i=16;i<=25;i++){const file=fs.readdirSync(dir).find(x=>x.startsWith(String(i).padStart(2,'0')+'-'));assert.ok(file);const body=fs.readFileSync(path.join(dir,file),'utf8');assert.match(body,/### English/);assert.match(body,/### বাংলা সারাংশ/);assert.match(index,new RegExp(`\\| ${i} \\|`));}});
+test('new payment method wording remains limited to cash, bank, and cheque',()=>{const text=fs.readdirSync(dir).filter(x=>/^1[678]-/.test(x)).map(x=>fs.readFileSync(path.join(dir,x),'utf8')).join('\n');assert.match(text,/cash, bank or cheque|cash, bank and cheque/);assert.doesNotMatch(text,/mobile money|crypto|card payment/i);});
+test('help content marks optional/unwired features rather than promising availability',()=>{const text=fs.readFileSync(path.join(dir,'25-offline-and-local-data.md'),'utf8');assert.match(text,/if enabled/);assert.match(text,/design proposal/);});
