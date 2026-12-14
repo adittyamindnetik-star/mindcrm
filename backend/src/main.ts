@@ -33,6 +33,7 @@ import * as invitations from './invitations';
 import * as legal from './legal';
 import * as causeList from './cause-list';
 import * as chamber from './chamber';
+import * as legalReports from './legal-reports';
 import {mfaPolicy} from './mfa';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -147,6 +148,11 @@ class Api{
  @Get('legal/notifications') legalNotifications(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>chamber.listNotifications(c,q));}
  @Post('legal/notifications') legalNotificationCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Body() b:unknown){return transaction(a,t,c=>chamber.createNotification(c,b));}
  @Patch('legal/notifications/:id') legalNotificationMark(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>chamber.markNotification(c,parse(uuid,id),b));}
+ @Get('legal/diary') legalDiary(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.courtDiary(c,q));}
+ @Get('legal/clients/:id/history') legalClientHistory(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalReports.clientHistory(c,parse(uuid,id)));}
+ @Get('legal/reports') legalReport(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.generateReport(c,q));}
+ @Get('legal/file-register') legalFileRegister(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.clientFileRegister(c,q));}
+ @Get('legal/cause-list/parity') legalCauseParity(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legalReports.causeListParity(c,q));}
  @Get('legal/:resource') legalList(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.listEntity(c,r,q));}
  @Post('legal/:resource') legalCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>legal.createEntity(c,r,b));}
  @Patch('legal/:resource/:id') legalUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.updateEntity(c,r,parse(uuid,id),b));}
