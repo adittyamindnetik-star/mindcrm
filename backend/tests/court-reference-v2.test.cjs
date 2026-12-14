@@ -1,0 +1,6 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const read=name=>JSON.parse(fs.readFileSync(path.join(__dirname,'../data',name),'utf8'));
+test('2027 calendar separates government gazette facts from court closure status',()=>{const d=read('court-calendar-2027.json');assert.equal(d.year,2027);assert.ok(d.holidays.length>=20);assert.ok(d.holidays.every(x=>x.government_gazette_verified===true&&x.court_closure==='unverified'));assert.equal(d.court_vacations.dates.length,0);assert.match(d.court_vacations.status,/unverified/);});
+test('district map contains the 64 district names and does not invent court unit mappings',()=>{const d=read('district-court-map-2027.json');assert.equal(d.districts.length,64);assert.ok(d.districts.every(x=>x.court_units.length===0&&x.court_mapping_status.startsWith('unverified')));assert.ok(d.court_directory_examples.some(x=>x.district_id==='narail'));});
+test('v2 case taxonomy additions remain marked for advocate review',()=>{const d=read('case-types-v2.json');assert.equal(d.version,2);const added=d.court_systems.flatMap(x=>x.case_types).filter(x=>x.status==='draft_unverified_advocate_review_required');assert.ok(added.length>=12);assert.ok(added.every(x=>x.name_en&&x.name_bn));});

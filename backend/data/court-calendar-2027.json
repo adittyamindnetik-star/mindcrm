@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "year": 2027,
+  "status": "draft_government_holiday_dates_verified_court_closures_unverified",
+  "timezone": "Asia/Dhaka",
+  "court_vacations": {
+    "dates": [],
+    "status": "unverified_not_published_in_reviewed_supreme_court_calendar",
+    "note": "The official Supreme Court calendar page reviewed displayed 2026. Do not infer 2027 vacation dates from public holidays or prior-year patterns."
+  },
+  "holidays": [
+    {"date":"2027-01-24","name_en":"Shab-e-Barat","name_bn":"শবে বরাত","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-02-21","name_en":"Shaheed Day and International Mother Language Day","name_bn":"শহিদ দিবস ও আন্তর্জাতিক মাতৃভাষা দিবস","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-05","name_en":"Jumatul Bida","name_bn":"জুমাতুল বিদা","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-07","name_en":"Shab-e-Qadr","name_bn":"শবে কদর","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-08","name_en":"Eid-ul-Fitr holiday","name_bn":"ঈদ-উল-ফিতরের ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-09","name_en":"Eid-ul-Fitr holiday","name_bn":"ঈদ-উল-ফিতরের ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-10","name_en":"Eid-ul-Fitr","name_bn":"ঈদ-উল-ফিতর","kind":"general","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-11","name_en":"Eid-ul-Fitr holiday","name_bn":"ঈদ-উল-ফিতরের ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-12","name_en":"Eid-ul-Fitr holiday","name_bn":"ঈদ-উল-ফিতরের ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-03-26","name_en":"Independence and National Day","name_bn":"স্বাধীনতা ও জাতীয় দিবস","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-04-13","name_en":"Chaitra Sankranti (three hill districts only)","name_bn":"চৈত্র সংক্রান্তি (তিন পার্বত্য জেলার জন্য)","kind":"general_regional","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-04-14","name_en":"Bangla New Year","name_bn":"বাংলা নববর্ষ","kind":"executive_order","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-01","name_en":"May Day","name_bn":"মে দিবস","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-15","name_en":"Eid-ul-Adha holiday","name_bn":"ঈদ-উল-আযহার ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-16","name_en":"Eid-ul-Adha holiday","name_bn":"ঈদ-উল-আযহার ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-17","name_en":"Eid-ul-Adha","name_bn":"ঈদ-উল-আযহা","kind":"general","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-18","name_en":"Eid-ul-Adha holiday","name_bn":"ঈদ-উল-আযহার ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-19","name_en":"Eid-ul-Adha holiday","name_bn":"ঈদ-উল-আযহার ছুটি","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-05-20","name_en":"Buddha Purnima / Eid-ul-Adha holiday","name_bn":"বুদ্ধ পূর্ণিমা / ঈদ-উল-আযহার ছুটি","kind":"general_and_executive","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-06-16","name_en":"Ashura","name_bn":"আশুরা","kind":"executive_order","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-08-05","name_en":"July Mass Uprising Day","name_bn":"জুলাই গণ-অভ্যুত্থান দিবস","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-08-15","name_en":"Eid-e-Milad-un-Nabi","name_bn":"ঈদে মিলাদুন্নবী","kind":"general","moon_sighting_dependent":true,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-08-25","name_en":"Janmashtami","name_bn":"জন্মাষ্টমী","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-10-09","name_en":"Durga Puja Nabami","name_bn":"দুর্গাপূজা নবমী","kind":"executive_order","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-10-10","name_en":"Durga Puja Vijaya Dashami","name_bn":"দুর্গাপূজা বিজয়া দশমী","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-11-07","name_en":"National Revolution and Solidarity Day","name_bn":"জাতীয় বিপ্লব ও সংহতি দিবস","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-12-16","name_en":"Victory Day","name_bn":"বিজয় দিবস","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"},
+    {"date":"2027-12-25","name_en":"Christmas Day","name_bn":"যিশুখ্রিষ্টের জন্মদিন (বড়দিন)","kind":"general","moon_sighting_dependent":false,"government_gazette_verified":true,"court_closure":"unverified"}
+  ],
+  "sources": [
+    {"title":"Bangladesh Gazette, Ministry of Public Administration notification 05.00.0000.175.08.0008.25-105, 13 November 2026","url":"https://www.dpp.gov.bd/upload_file/gazettes/63490_17920.pdf","used_for":"government holiday dates and moon-sighting caveat"},
+    {"title":"Supreme Court of Bangladesh, Calendar of the Court","url":"https://supremecourt.gov.bd/web/index.php/web/contents/articles/web/?lang=&menu=00&page=calendar.php","used_for":"reviewed page displayed the 2026 calendar and identifies court vacation and government holiday markers"}
+  ],
+  "warning": "Government holiday dates are transcribed from the cited 2027 gazette. Whether a given court, bench, district, or filing counter is closed is unverified here. Confirm current court-specific calendar, notices, moon-sighting changes, and local orders before scheduling or calculating deadlines."
+}
