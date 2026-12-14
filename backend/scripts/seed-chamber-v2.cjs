@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { buildDataset } = require('./seed-chamber.cjs');
+
+const PAYMENT_METHODS = ['cash', 'bank', 'cheque'];
+function dateOffset(date, offset) { const d = new Date(`${date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().slice(0, 10); }
+function rngFrom(seed) { let x = crypto.createHash('sha256').update(String(seed)).digest().readUInt32LE(0); return () => { x += 0x6D2B79F5; let t=x; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }; }
+function uuid(seed, kind, n) { const h=crypto.createHash('sha256').update(`${seed}|${kind}|${n}`).digest('hex').slice(0,32); return `${h.slice(0,8)}-${h.slice(8,12)}-4${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`; }
+function buildV2({ seed='mindcrm-legal-v2', asOf='2027-01-04', clients=30, cases=80 }={}) {
+  const parsedDate = new Date(`${asOf}T00:00:00Z`);
+  if (!/^\d{4}-\d\d-\d\d$/.test(asOf) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== asOf) throw new Error('asOf must be a valid YYYY-MM-DD date');
+  if (!Number.isInteger(clients) || clients < 1 || clients > 200 || !Number.isInteger(cases) || cases < clients || cases > 500) throw new Error('clients/cases must be bounded integers; cases must be >= clients');
+  const base=buildDataset({seed,asOf}); const rand=rngFrom(seed); const clientsV=base.clients.slice(0,clients).map((client,i)=>({...client,legal_name:`Fictional ${['Dhaka','Padma','Meghna','Karnaphuli'][i%4]} Chamber Client ${String(i+1).padStart(3,'0')}`,fictional:true}));
+  const casesV=Array.from({length:cases},(_,i)=>{const existing=base.cases[i%base.cases.length];const cycle=i%6;return {...existing,id:uuid(seed,'case',i+1),party_id:clientsV[i%clientsV.length].id,case_no:`PILOT-${String(i+1).padStart(4,'0')}`,case_year:2027,status:['running','running','running','disposed','pending','stayed'][cycle],next_action_due:dateOffset(asOf,Math.floor(rand()*50)-15),fee_agreed:String(20000+Math.floor(rand()*180000)),fee_received:String(Math.floor(rand()*80000)),fictional:true};});
+  const retainers=clientsV.slice(0,Math.max(1,Math.floor(clientsV.length*.6))).map((client,i)=>({id:uuid(seed,'retainer',i+1),client_id:client.id,reference:`RET-PILOT-${String(i+1).padStart(3,'0')}`,currency:'BDT',agreed_amount:String(50000+Math.floor(rand()*250000)),received_amount:String(Math.floor(rand()*50000)),billing_cycle:['monthly','matter','milestone'][i%3],starts_on:dateOffset(asOf,-20-i),renews_on:dateOffset(asOf,30+i),status:['active','active','review'][i%3],fictional:true}));
+  const invoices=casesV.filter((c,i)=>i%3!==0).map((c,i)=>{const total=Number(c.fee_agreed);const received=Math.min(total,Number(c.fee_received));return {id:uuid(seed,'invoice',i+1),case_id:c.id,client_id:c.party_id,invoice_no:`INV-PILOT-${String(i+1).padStart(4,'0')}`,currency:'BDT',total:String(total),received:String(received),balance:String(total-received),due_on:dateOffset(asOf,Math.floor(rand()*35)-10),status:received===0?'due':received===total?'paid':'partial',fictional:true};});
+  const payments=invoices.filter((invoice,i)=>i%2===0&&Number(invoice.received)>0).map((invoice,i)=>({id:uuid(seed,'payment',i+1),invoice_id:invoice.id,amount:invoice.received,method:PAYMENT_METHODS[i%PAYMENT_METHODS.length],received_on:dateOffset(asOf,-i),reference:`FICTIONAL-PAY-${String(i+1).padStart(4,'0')}`,fictional:true}));
+  const deadlines=casesV.filter(c=>c.status==='running').map((c,i)=>({id:uuid(seed,'deadline',i+1),case_id:c.id,label:['Next hearing','Pleading due','Document follow-up','Fee review'][i%4],due_on:c.next_action_due,priority:['normal','high','urgent'][i%3],status:i%4===0?'complete':'open',fictional:true}));
+  const checklist=base.checklist.map((item,i)=>({...item,case_id:casesV[i%casesV.length].id,status:['received','missing','requested','waived'][i%4],required:i%5!==0,fictional:true}));
+  const health={caseStatusCounts:Object.fromEntries(['running','pending','disposed','stayed'].map(status=>[status,casesV.filter(c=>c.status===status).length])),overdueDeadlines:deadlines.filter(d=>d.status==='open'&&d.due_on<asOf).length,missingChecklist:checklist.filter(x=>x.status==='missing'&&x.required).length,unpaidInvoices:invoices.filter(x=>Number(x.balance)>0).length,fictional:true};
+  return {meta:{...base.meta,seed,as_of:asOf,version:2,fictional:true,warning:'Synthetic training fixture only. Do not contact, file, or collect against these records.',counts:{clients:clientsV.length,cases:casesV.length,retainers:retainers.length,invoices:invoices.length,payments:payments.length,deadlines:deadlines.length,checklist:checklist.length}},clients:clientsV,cases:casesV,retainers,invoices,payments,deadlines,checklist,health};
+}
+function run(argv=process.argv.slice(2)) { const args={};for(let i=0;i<argv.length;i++){const k=argv[i];if(!k.startsWith('--')||!argv[i+1])throw new Error(`Invalid argument: ${k}`);args[k.slice(2)]=argv[++i];}const data=buildV2({seed:args.seed,asOf:args.asOf,clients:args.clients?Number(args.clients):undefined,cases:args.cases?Number(args.cases):undefined});const out=path.resolve(args.out||'backend/seed-output/chamber-seed-v2.json');fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,`${JSON.stringify(data,null,2)}\n`,{flag:'w',mode:0o600});process.stdout.write(`${JSON.stringify({counts:data.meta.counts,output:out})}\n`);return data; }
+if(require.main===module){try{run();}catch(e){console.error(e.message);process.exitCode=1;}}
+module.exports={PAYMENT_METHODS,buildV2,run};
