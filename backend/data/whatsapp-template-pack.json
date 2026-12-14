@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "purpose": "Draft WhatsApp Business message-template submissions for chamber reminders. Not submitted or approved.",
+  "templates": [
+    {
+      "kind": "hearing",
+      "name": "mindcrm_hearing_en",
+      "language": "en",
+      "locale_status": "Candidate language code; confirm the exact locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Candidate only; suitable only for a requested, matter-specific reminder. Meta determines the final category.",
+      "variables": [
+        "client_name",
+        "hearing_date",
+        "hearing_time",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_hearing_en",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Hello {{1}}, a hearing for your chamber matter is scheduled for {{2}} at {{3}}. For details or changes, contact {{4}}.",
+            "example": {
+              "body_text": [
+                [
+                  "Sample Client",
+                  "Example date",
+                  "Example time",
+                  "Chamber contact"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "hearing",
+      "name": "mindcrm_hearing_bn",
+      "language": "bn",
+      "locale_status": "Candidate language code; confirm the exact Bengali locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Candidate only; suitable only for a requested, matter-specific reminder. Meta determines the final category.",
+      "variables": [
+        "client_name",
+        "hearing_date",
+        "hearing_time",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_hearing_bn",
+        "language": "bn",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "প্রিয় {{1}}, আপনার চেম্বারের মামলার শুনানির তারিখ {{2}}, সময় {{3}}। বিস্তারিত বা পরিবর্তনের জন্য {{4}} নম্বরে যোগাযোগ করুন।",
+            "example": {
+              "body_text": [
+                [
+                  "নমুনা ক্লায়েন্ট",
+                  "উদাহরণ তারিখ",
+                  "উদাহরণ সময়",
+                  "চেম্বারের যোগাযোগ"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "payment",
+      "name": "mindcrm_payment_en",
+      "language": "en",
+      "locale_status": "Candidate language code; confirm the exact locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Candidate only; use for a requested payment-related update. Do not include a balance unless the client has requested that channel and disclosure is approved.",
+      "variables": [
+        "client_name",
+        "due_date",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_payment_en",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Hello {{1}}, a payment for your chamber matter is due on {{2}}. Please contact {{3}} privately if you need details or have already paid.",
+            "example": {
+              "body_text": [
+                [
+                  "Sample Client",
+                  "Example due date",
+                  "Chamber contact"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "payment",
+      "name": "mindcrm_payment_bn",
+      "language": "bn",
+      "locale_status": "Candidate language code; confirm the exact Bengali locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Candidate only; use for a requested payment-related update. Do not include a balance unless the client has requested that channel and disclosure is approved.",
+      "variables": [
+        "client_name",
+        "due_date",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_payment_bn",
+        "language": "bn",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "প্রিয় {{1}}, আপনার চেম্বারের মামলার একটি পেমেন্ট {{2}} তারিখে পরিশোধযোগ্য। বিস্তারিত জানতে বা ইতিমধ্যে পরিশোধ করে থাকলে ব্যক্তিগতভাবে {{3}}-এ যোগাযোগ করুন।",
+            "example": {
+              "body_text": [
+                [
+                  "নমুনা ক্লায়েন্ট",
+                  "উদাহরণ তারিখ",
+                  "চেম্বারের যোগাযোগ"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "document",
+      "name": "mindcrm_document_en",
+      "language": "en",
+      "locale_status": "Candidate language code; confirm the exact locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Candidate only; matter-specific document request. Do not identify sensitive document contents unless separately authorized.",
+      "variables": [
+        "client_name",
+        "document_name",
+        "response_date",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_document_en",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Hello {{1}}, please provide {{2}} for your chamber matter by {{3}}. Contact {{4}} if you have questions. Use the secure channel agreed with the chamber for sensitive papers.",
+            "example": {
+              "body_text": [
+                [
+                  "Sample Client",
+                  "Requested paper",
+                  "Example date",
+                  "Chamber contact"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "document",
+      "name": "mindcrm_document_bn",
+      "language": "bn",
+      "locale_status": "Candidate language code; confirm the exact Bengali locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Candidate only; matter-specific document request. Do not identify sensitive document contents unless separately authorized.",
+      "variables": [
+        "client_name",
+        "document_name",
+        "response_date",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_document_bn",
+        "language": "bn",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "প্রিয় {{1}}, আপনার চেম্বারের মামলার জন্য অনুগ্রহ করে {{2}} {{3}} তারিখের মধ্যে দিন। কোনো প্রশ্ন থাকলে {{4}}-এ যোগাযোগ করুন। সংবেদনশীল কাগজ পাঠাতে চেম্বারের সম্মত নিরাপদ মাধ্যম ব্যবহার করুন।",
+            "example": {
+              "body_text": [
+                [
+                  "নমুনা ক্লায়েন্ট",
+                  "প্রয়োজনীয় কাগজ",
+                  "উদাহরণ তারিখ",
+                  "চেম্বারের যোগাযোগ"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "general",
+      "name": "mindcrm_general_en",
+      "language": "en",
+      "locale_status": "Candidate language code; confirm the exact locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Review carefully. Utility is only a candidate for a specific requested service update; promotional or solicitation content may be classified differently.",
+      "variables": [
+        "client_name",
+        "update_text",
+        "chamber_name",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_general_en",
+        "language": "en",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "Hello {{1}}, {{2}} from {{3}} is an update about your chamber matter. Contact {{4}} for details. Please do not reply with confidential papers.",
+            "example": {
+              "body_text": [
+                [
+                  "Sample Client",
+                  "A requested service update",
+                  "Example Chamber",
+                  "Chamber contact"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "general",
+      "name": "mindcrm_general_bn",
+      "language": "bn",
+      "locale_status": "Candidate language code; confirm the exact Bengali locale offered in the WABA template manager before submission.",
+      "category": "UTILITY",
+      "category_status": "Review carefully. Utility is only a candidate for a specific requested service update; promotional or solicitation content may be classified differently.",
+      "variables": [
+        "client_name",
+        "chamber_name",
+        "update_text",
+        "chamber_contact"
+      ],
+      "meta_payload": {
+        "name": "mindcrm_general_bn",
+        "language": "bn",
+        "category": "UTILITY",
+        "components": [
+          {
+            "type": "BODY",
+            "text": "প্রিয় {{1}}, {{2}} থেকে আপনার চেম্বারের মামলার বিষয়ে হালনাগাদ তথ্য: {{3}}। বিস্তারিত জানতে {{4}}-এ যোগাযোগ করুন।",
+            "example": {
+              "body_text": [
+                [
+                  "নমুনা ক্লায়েন্ট",
+                  "নমুনা চেম্বার",
+                  "অনুরোধকৃত সেবার হালনাগাদ",
+                  "চেম্বারের যোগাযোগ"
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
