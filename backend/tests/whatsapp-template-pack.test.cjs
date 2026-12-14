@@ -1,0 +1,7 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
+const pack=JSON.parse(fs.readFileSync(path.join(__dirname,"../data/whatsapp-template-pack.json"),"utf8"));
+test("pack contains four message kinds in English and Bangla",()=>{assert.equal(pack.templates.length,8);for(const kind of ["hearing","payment","document","general"])assert.deepEqual(pack.templates.filter(x=>x.kind===kind).map(x=>x.language).sort(),["bn","en"]);});
+test("Meta payload names, language and utility category align with pack metadata",()=>{for(const t of pack.templates){assert.equal(t.name,t.meta_payload.name);assert.equal(t.language,t.meta_payload.language);assert.equal(t.category,t.meta_payload.category);assert.match(t.name,/^[a-z0-9_]+$/);}});
+test("positional placeholders match variable lists and include synthetic examples",()=>{for(const t of pack.templates){const text=t.meta_payload.components[0].text;const vars=[...text.matchAll(/\{\{(\d+)\}\}/g)].map(m=>Number(m[1]));assert.deepEqual(vars,[...t.variables.keys()].map(i=>i+1));const example=t.meta_payload.components[0].example.body_text[0];assert.equal(example.length,t.variables.length);assert.ok(example.every(x=>!x.includes("@")&&!/^\+?\d{7,}$/.test(x)));}});
+test("candidate classifications and locales remain explicitly unapproved/unverified",()=>{for(const t of pack.templates){assert.match(t.locale_status,/confirm/i);assert.match(t.category_status,/candidate/i);}});
