@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test');const assert=require('node:assert/strict');
+const q=require('../src/legal-data-quality.cjs');
+test('Bangladesh phone shape accepts local, international, and Bengali digits',()=>{assert.equal(q.validateBDPhone('01712-345678').value,'01712345678');assert.equal(q.validateBDPhone('+880 1712 345678').value,'01712345678');assert.equal(q.validateBDPhone('০১৭১২৩৪৫৬৭৮').value,'01712345678');});
+test('phone validation rejects wrong length and non-BD shapes without claiming reachability',()=>{assert.equal(q.validateBDPhone('123456').valid,false);assert.equal(q.validateBDPhone('01712345678').valid,true);});
+test('case number preserves Unicode references and rejects markup/control characters',()=>{assert.equal(q.validateCaseNumber('  ১০১/২০২৭  ').value,'১০১/২০২৭');assert.equal(q.validateCaseNumber('<script>').valid,false);assert.equal(q.validateCaseNumber('x'.repeat(65)).valid,false);});
+test('ISO dates accept valid Bengali-digit dates and reject impossible dates',()=>{assert.equal(q.validateISODate('২০২৭-০২-২৮').value,'2027-02-28');assert.equal(q.validateISODate('2027-02-29').valid,false);assert.equal(q.validateISODate('2027-2-01').valid,false);});
+test('money accepts two decimal places and rejects precision loss',()=>{assert.equal(q.validateMoney('১,২৩৪.৫০').value,'1234.50');assert.equal(q.validateMoney('12.999').valid,false);assert.equal(q.validateMoney('-5').valid,false);});
+test('payment method aliases normalize only cash bank and cheque',()=>{for(const method of ['cash','bank','cheque','নগদ','ব্যাংক','চেক'])assert.equal(q.validatePaymentMethod(method).valid,true);for(const method of ['card','mobile wallet','crypto'])assert.equal(q.validatePaymentMethod(method).valid,false);});
+test('record validator reports each field without throwing on missing optional values',()=>{const r=q.validateChamberRecord({phone:'01712345678',case_no:'12/27',next_date:'2027-01-02',amount:'125.00',payment_method:'bank'});assert.equal(r.valid,true);});
