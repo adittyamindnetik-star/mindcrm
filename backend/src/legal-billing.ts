@@ -22,7 +22,7 @@ const quotationBody=z.object({title:text.optional(),lines:z.array(line).min(1).m
 const invoiceBody=z.object({quotation_id:uuid.optional(),title:text.optional(),
   lines:z.array(line).min(1).max(100).optional(),amount:money.optional(),
   due_date:dateStr.optional()}).strict();
-const paymentBody=z.object({amount:money,method:text.default('cash'),
+const paymentBody=z.object({amount:money,method:z.enum(['cash','bank','cheque']).default('cash'),
   invoice_id:uuid.optional(),external_reference:text.optional(),
   idempotency_key:z.string().trim().min(1).max(180).optional()}).strict();
 

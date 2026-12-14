@@ -854,7 +854,7 @@ function ensureBillingCase(k){const t=todayISO();
   if(k.feeReceived>0){const inv=k.invoices[0];
    if(k.feeReceived>=20000){const first=Math.round(k.feeReceived*0.6);
     k.payments.push({id:'pay-'+k.id+'-1',date:addDays(k.filed||t,7),amount:first,method:'bank',ref:'Opening payment 1',invoiceId:inv?inv.id:''});
-    k.payments.push({id:'pay-'+k.id+'-2',date:addDays(k.filed||t,21),amount:k.feeReceived-first,method:'bKash',ref:'Opening payment 2',invoiceId:inv?inv.id:''});
+    k.payments.push({id:'pay-'+k.id+'-2',date:addDays(k.filed||t,21),amount:k.feeReceived-first,method:'cheque',ref:'Opening payment 2',invoiceId:inv?inv.id:''});
    }else k.payments.push({id:'pay-'+k.id+'-1',date:addDays(k.filed||t,7),amount:k.feeReceived,method:'cash',ref:'Opening payment',invoiceId:inv?inv.id:''});
   }}
  if(k.payments.length)k.feeReceived=k.payments.reduce((s,x)=>s+(+x.amount||0),0);
@@ -922,9 +922,9 @@ function billingForm(kind,caseId,invoiceId){if(!canFees()){toast('Billing is own
  <form id="billform" style="padding:0">
  <label class="full">Amount (৳)<input id="bill-amount" type="number" min="1" required
    value="${kind==='payment'?outstanding:(kind==='quotation'?(b.agreed||''):Math.max(0,b.agreed-b.invoiced)||b.agreed||'')}"></label>
- ${kind==='payment'?`<label>Method<select id="bill-method"><option>cash</option><option>bank</option><option>bKash</option></select></label>
+ ${kind==='payment'?`<label>Method<select id="bill-method"><option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></label>
  <label>Date<input id="bill-date" type="date" value="${todayISO()}"></label>
- <label class="full">Reference<input id="bill-ref" placeholder="Receipt / transaction ref"></label>
+ <label class="full">Reference<input id="bill-ref" placeholder="Cheque no. / bank name / receipt ref"></label>
  <p class="mut full">Outstanding: <b>${money(outstanding)}</b>${inv?' on '+esc(inv.number):''}. Partial payments are welcome — pay any amount up to outstanding.</p>`
  :`<label>Date<input id="bill-date" type="date" value="${todayISO()}"></label>
  <label>${kind==='quotation'?'Valid till':'Due date'}<input id="bill-due" type="date" value="${addDays(todayISO(),kind==='quotation'?14:30)}"></label>`}
