@@ -1,0 +1,23 @@
+# Review in Render before use. This blueprint references an externally provisioned
+# PostgreSQL database; it does not create or migrate a production database.
+services:
+  - type: web
+    name: mindcrm-legal
+    runtime: docker
+    dockerContext: .
+    dockerfilePath: ./deploy/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: MINDCRM_NOTIFICATION_DRY_RUN
+        value: "true"

@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: mindcrm
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      MINDCRM_RUNTIME_PASSWORD: ${MINDCRM_RUNTIME_PASSWORD:?Set MINDCRM_RUNTIME_PASSWORD in deploy/.env}
+    volumes:
+      - mindcrm-pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mindcrm"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgres://mindcrm_runtime:${MINDCRM_RUNTIME_PASSWORD:?Set MINDCRM_RUNTIME_PASSWORD in deploy/.env}@db:5432/mindcrm
+      SUPABASE_URL: ${SUPABASE_URL:?Set SUPABASE_URL in deploy/.env}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?Set SUPABASE_ANON_KEY in deploy/.env}
+      MINDCRM_NOTIFICATION_DRY_RUN: "true"
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+volumes:
+  mindcrm-pgdata:
