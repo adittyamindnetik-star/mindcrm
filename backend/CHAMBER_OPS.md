@@ -89,12 +89,33 @@ Register the specific `legal/board|reminders|handlers|notifications|checklist`
 routes **before** the generic `legal/:resource` routes in main.ts, or Nest
 will match them as resources.
 
-## Sending for real (next step)
+## Sending for real (worker)
 
-Tonight the outbox + deep links work with zero provider setup: staff click
-the WhatsApp/email/SMS link, send from their own account, then mark sent.
-For automated sending, add a worker that claims `status='queued'` rows and
-calls WhatsApp Business API / an SMS gateway / SMTP, writing back
-`provider_ref` or `error` + `attempt_count`. No schema change needed.
-Schedule `queueHearingReminders` each evening (tenant timezone) once the
-worker exists; until then it is a one-click action in the portal.
+The outbox + deep links work with zero provider setup: staff click the
+WhatsApp/email/SMS link, send from their own account, then mark sent.
+Automated sending is `src/notification-worker.ts` + `scripts/notify-worker.cjs`:
+
+- **Dry-run is the default.** Unless `NOTIFY_DRY_RUN=0` (or false/no/off;
+  `MINDCRM_NOTIFICATION_DRY_RUN` honoured as fallback) the worker only
+  reports due queued rows — no provider call, no writes, attempts untouched.
+- Claim: short transaction, `FOR UPDATE SKIP LOCKED`, lease by pushing
+  `scheduled_for` 5 min out + `attempt_count+1`; send outside the
+  transaction; completion UPDATE marks `sent` (+`provider_ref`), re-queues
+  with exponential backoff (1m→1h cap, max 5 attempts), or `failed`.
+  At-least-once delivery: a crash after provider accept can duplicate a
+  reminder when the lease expires. No schema change was needed.
+- Per-tenant sessions set the RLS tenant context; one chamber's failure
+  does not stop the others. Exit codes: 0 ok, 2 some terminal failures,
+  1 config/DB failure. One JSON log line per run.
+- Cron (Asia/Dhaka): `*/5 * * * *` notify-worker; schedule
+  `queueHearingReminders` each evening (tenant timezone) to fill the queue.
+- Limits: WhatsApp rows carry no template variables yet (approved template
+  sent with no body parameters); live email needs a host-injected SMTP
+  transport, not available from the CLI. Provider config:
+  `docs/legal/NOTIFICATION_PROVIDERS.md`.
+
+Health: `src/legal-health.ts` `legalHealth(db,{tenantId})` — migration
+level (marker tables, expected 35), cause-list last run, notification
+queue counts, module list; `status: ok|degraded` with `reasons`. Register
+in main.ts as `@Get('legal/health')` inside `transaction()` (legal:read or
+Admin) so counts are chamber-scoped; not wired yet (additive-only change).

@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MindCRM Legal — Chamber</title>
+<title>MindCRM Legal — Chamber</title><meta name="theme-color" content="#111d3d"><link rel="manifest" href="pwa/manifest.webmanifest"><link rel="icon" href="pwa/icons/mindcrm-legal.svg" type="image/svg+xml">
 <style>
 :root{--navy:#10182e;--violet:#6d4bd8;--violet2:#8b6ff0;--bg:#f2f3f9;--card:#fff;--ink:#161d33;--mut:#68708a;--line:#e2e5f0;--ok:#0e8a5f;--warn:#b7791f;--bad:#c0392b;--radius:16px;--shadow:0 1px 2px rgba(16,24,46,.05),0 8px 24px -12px rgba(16,24,46,.14);--shadow-lg:0 24px 60px -18px rgba(16,24,46,.35)}
 html[data-theme=dark]{--bg:#0c1120;--card:#151c31;--ink:#e8ebf7;--mut:#98a2c0;--line:#26304e;--navy:#0a0f1f;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -12px rgba(0,0,0,.6)}
@@ -101,8 +101,8 @@ kbd{background:var(--line);border-radius:5px;padding:1px 7px;font:12px ui-monosp
 <main class="main">
 <div class="top"><h1 id="title">Today</h1>
 <div class="searchwrap"><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" autocomplete="off" oninput="render();searchDrop()" onfocus="searchDrop()"><div id="sdrop"></div></div>
-<button class="btn ghost bell" id="bell" title="Alerts" onclick="alertCenter()">🔔<span class="badge" id="bellbadge" style="display:none">0</span></button>
-<button class="btn ghost" id="themebtn" title="Toggle dark mode" onclick="toggleTheme()">🌙</button>
+<button class="btn ghost bell" id="bell" title="Alerts" aria-label="Alerts" onclick="alertCenter()">🔔<span class="badge" id="bellbadge" style="display:none">0</span></button>
+<button class="btn ghost" id="themebtn" title="Toggle dark mode" aria-label="Toggle dark mode" onclick="toggleTheme()">🌙</button>
 <button class="btn ghost" onclick="connectApi()">Connect API</button><button class="btn ghost" onclick="window.print()">Print</button><button class="btn" onclick="openForm('case')">+ Add case</button></div>
 <div id="view"></div>
 </main></div>
@@ -608,7 +608,7 @@ VIEWS.diary=function(){const t=todayISO(),tm=addDays(t,1);
     const h=DB.cases.filter(k=>k.status==='Running'&&k.next===d&&(diaryCourt==='all'||k.court===diaryCourt)).length;
     const o=DB.orders.filter(x=>x.expires===d).length,tk=DB.tasks.filter(x=>x.status!=='Done'&&x.due===d).length;
     return `<div class="cal-d clickable ${isHoliday(d)?'holiday':''} ${d===t?'today':''}" onclick="diaryDate='${d}';diaryMode='day';render()">
-     <b>${+d.slice(8)}</b>${isHoliday(d)?'<div class="mut" style="font-size:11px">'+esc(holidayName(d))+'</div>':''}
+     <b>${+d.slice(8)}</b>${isHoliday(d)?'<div class="mut" style="font-size:12px">'+esc(holidayName(d))+'</div>':''}
      <div>${h?'<i class="dot" style="background:var(--violet)"></i>'.repeat(Math.min(h,4))+' <span class="mut">'+h+'</span>':''}
      ${o?'<i class="dot" style="background:var(--bad)"></i>':''}${tk?'<i class="dot" style="background:#f2994a"></i>':''}</div></div>`}).join('')}</div>`}
  return `<div class="row"><h2 style="margin:0">Court diary</h2><span class="sp"></span>
@@ -983,5 +983,11 @@ function printReceipt(caseId,paymentId){const k=caseById(caseId),x=(k.payments||
 applyTheme();
 
 applySession();render();
+</script>
+<script>
+/* PWA: register only over http(s); file:// demo and failures stay silent */
+if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
+  addEventListener('load',()=>{navigator.serviceWorker.register('pwa/service-worker.js').catch(()=>{});});
+}
 </script>
 </body></html>

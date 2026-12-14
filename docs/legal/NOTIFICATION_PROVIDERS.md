@@ -1,8 +1,9 @@
 # Notification provider adapter (Phase 8)
 
 `backend/src/notification-provider.ts` defines a transport boundary for the
-chamber outbox. It is not registered as an API route or worker in this phase;
-integration with the outbox belongs in the API/job wiring. No real message was
+chamber outbox. The outbox worker is `backend/src/notification-worker.ts`
+(CLI `backend/scripts/notify-worker.cjs`, dry-run by default via
+`NOTIFY_DRY_RUN`); see `backend/CHAMBER_OPS.md`. No real message was
 sent as part of implementation or verification.
 
 ## Safety and mode

@@ -173,3 +173,58 @@ html[data-theme="dark"] .empty { border-color: #45516a; }
 }
 @page { size: A4 portrait; margin: 14mm; }
 
+
+/* UX polish pass 2026-12-14 (demo freeze: visual only, no behavior change) */
+body { font-size: 14.5px; }
+::selection { background: rgb(105 72 215 / 22%); }
+.mut { font-size: 13px; }
+.card .mut, .item .mut, td .mut { font-size: 12.5px; }
+.sub, .side .foot { color: #a9b4d4; font-size: 12.5px; }
+.dropdown h4 { font-size: 12px; }
+.dropdown .hit { min-height: 42px; font-size: 14px; }
+.pill { font-size: 12px; white-space: nowrap; }
+.btn.small { min-height: 36px; font-size: 13px; }
+.btn:disabled { opacity: .55; cursor: not-allowed; transform: none; filter: none; }
+.btn.ghost:hover { border-color: #b9b0e8; }
+input:focus, select:focus, textarea:focus, .search:focus { border-color: var(--violet2); box-shadow: 0 0 0 3px rgb(105 72 215 / 16%); outline: none; }
+th, td { padding: 11px 14px; }
+td { font-variant-numeric: tabular-nums; }
+.kpi b, .fee-bar + *, .kv dd { font-variant-numeric: tabular-nums; }
+.empty { border: 1px dashed #c3cad9; border-radius: 16px; text-align: center; color: var(--mut); font-size: 14px; }
+.drawer { width: min(520px, 96vw); padding: 26px; }
+.drawer h3 { margin: 20px 0 10px; font-size: 15px; }
+.drawer .kv { grid-template-columns: 138px 1fr; }
+.drawer .kv dt { font-size: 13px; }
+.drawer .row .btn { margin-bottom: 2px; }
+.toast { z-index: 80; max-width: min(92vw, 560px); text-align: center; font-size: 14px; font-weight: 600; padding: 13px 20px; bottom: max(22px, env(safe-area-inset-bottom)); }
+dialog { border-radius: 18px; }
+label { font-size: 13px; }
+.logincard { padding: 36px; }
+.logincard .brand2 { letter-spacing: .02em; font-size: 14px; text-transform: uppercase; }
+.rolechips button { min-height: 46px; }
+.rolechips button:hover { border-color: var(--violet2); }
+.logincard .btn { font-size: 15px; }
+.cal-d { font-size: 13px; }
+.item:hover { border-color: #c9c2ee; }
+html[data-theme="dark"] .empty { border-color: #3a4763; }
+html[data-theme="dark"] .btn.ghost:hover { border-color: #6d5cc4; }
+@media (max-width: 680px) {
+  /* 13 pages cannot fit an 8-column fixed bar: scroll horizontally instead of clipping */
+  .side { height: auto; }
+  .nav { display: flex; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav button { flex: 0 0 64px; font-size: 11px; }
+  .app { padding-bottom: 84px; }
+  .drawer { width: 100vw; padding: 20px 16px 32px; }
+  .drawer .kv { grid-template-columns: 112px 1fr; }
+  .logincard { padding: 26px 22px; }
+  .cal { gap: 5px; }
+  .cal-d { min-height: 62px; padding: 6px; font-size: 12px; }
+  th, td { padding: 10px 12px; }
+}
+@media print {
+  .toast, .loginwrap, .bell, #themebtn { display: none !important; }
+  .card, .item, table { box-shadow: none !important; }
+  tr, .item { break-inside: avoid; }
+  body { background: #fff; }
+}

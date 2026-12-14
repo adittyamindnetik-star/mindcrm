@@ -35,6 +35,7 @@ import * as causeList from './cause-list';
 import * as chamber from './chamber';
 import * as legalReports from './legal-reports';
 import * as legalBilling from './legal-billing';
+import {legalHealth} from './legal-health';
 import {mfaPolicy} from './mfa';
 import {attachmentMode} from './scanner';
 import type {Request,Response,NextFunction} from 'express';
@@ -160,6 +161,7 @@ class Api{
  @Get('legal/cases/:id/billing') legalCaseBilling(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalBilling.caseBilling(c,parse(uuid,id)));}
  @Get('legal/clients/:id/billing') legalClientBilling(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalBilling.clientBilling(c,parse(uuid,id)));}
  @Get('legal/payments/:id/receipt') legalFeeReceipt(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('id') id:string){return transaction(a,t,c=>legalBilling.feeReceiptData(c,parse(uuid,id)));}
+ @Get('legal/health') legalHealthRoute(@Headers('authorization') a:string,@Headers('x-workspace') t:string){return transaction(a,t,c=>legalHealth(c.db,{tenantId:c.tenant}));}
  @Get('legal/:resource') legalList(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Query() q:Record<string,string>){return transaction(a,t,c=>legal.listEntity(c,r,q));}
  @Post('legal/:resource') legalCreate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Body() b:unknown){return transaction(a,t,c=>legal.createEntity(c,r,b));}
  @Patch('legal/:resource/:id') legalUpdate(@Headers('authorization') a:string,@Headers('x-workspace') t:string,@Param('resource') r:string,@Param('id') id:string,@Body() b:unknown){return transaction(a,t,c=>legal.updateEntity(c,r,parse(uuid,id),b));}

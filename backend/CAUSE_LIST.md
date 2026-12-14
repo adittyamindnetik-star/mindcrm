@@ -99,7 +99,11 @@ tomorrow (Asia/Dhaka) once for all configured benches — sequential,
 entries/fetch runs (unchanged pages skipped by `raw_sha256`), then matches
 every active tenant in its own transaction. Suggested cron (Asia/Dhaka):
 `0 17,19,21,23 * * 0-4`. Re-runs are idempotent; rejected/confirmed
-decisions are never resurrected. Alert sending (evening digest) is not
+decisions are never resurrected. `--dry-run` validates config and prints
+the plan (date, bench ids, delay) as JSON with no fetch and no DB writes.
+Output is one structured JSON line; exit codes: 0 clean, 2 partial
+(some benches/tenants failed — safe to re-run same evening), 1 config/DB
+failure. Alert sending (evening digest) is not
 built yet — matches carry `alerted_at` for when it is.
 - 13:00 / 16:00 / 19:00 on the sitting day — re-fetch today to capture
   the Result column; update `result_raw`, notify on change.
