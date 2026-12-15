@@ -569,3 +569,57 @@ html[data-theme="dark"] .rolechips button.on { background: #6d4bd8; color: #fff;
 .rbac-check input{width:17px;height:17px;accent-color:#6d4bd8}
 button.rbac-disabled,button:disabled.rbac-disabled{opacity:.45;cursor:not-allowed!important;pointer-events:auto}
 #loginmember-wrap{margin-top:12px}
+
+/* Client dashboard v2 (client segment only) */
+.cd-preview-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px;border:1px dashed var(--violet)}
+.cd-hero{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ padding:28px;border-radius:20px;margin-bottom:18px;color:#eef1fd;
+ background:linear-gradient(135deg,#162040,#3b2470 60%,#0f766e);box-shadow:0 22px 50px -22px rgb(22 32 64/.65)}
+.cd-hero h2{margin:2px 0 8px;font-size:clamp(24px,3vw,34px);color:#fff}
+.cd-hero p{margin:0;max-width:720px;color:#dbe2fb}
+.cd-eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800;color:#c4b5fd!important}
+.cd-hero-actions{margin-top:18px}
+.cd-hero .btn.ghost{background:rgb(255 255 255/.12);color:#fff;border:1px solid rgb(255 255 255/.35)}
+.cd-hero-ring{--pct:0;width:132px;height:132px;flex:0 0 132px;border-radius:50%;display:grid;place-content:center;text-align:center;
+ background:conic-gradient(#2dd4bf calc(var(--pct)*1%),rgb(255 255 255/.18) 0);position:relative}
+.cd-hero-ring::before{content:"";position:absolute;inset:10px;border-radius:50%;background:#1d2a52}
+.cd-hero-ring b,.cd-hero-ring span{position:relative;z-index:1}
+.cd-hero-ring b{font-size:28px;color:#fff}.cd-hero-ring span{font-size:12px;color:#cbd5f5}
+.cd-kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.cd-kpi{text-align:left;color:var(--ink);cursor:pointer;font:inherit}
+.cd-kpi small{display:block;margin-top:6px;color:var(--mut);font-weight:600}
+.cd-section{margin-bottom:18px;scroll-margin-top:110px}
+.cd-section>h2{margin-top:0}
+.cd-search{flex:0 1 300px;min-height:42px;border-radius:12px}
+.cd-case-list{display:grid;gap:14px;margin-top:14px}
+.cd-case-card{padding:18px}
+.cd-case-head{align-items:flex-start}
+.cd-case-meta{display:grid;text-align:right;gap:1px}
+.cd-case-meta span{font-size:12px;color:var(--mut);font-weight:650}
+.cd-progress{display:flex;align-items:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.cd-bar{flex:1 1 220px;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.cd-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),#14b8a6)}
+.cd-case-body{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+.cd-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 28px}
+.cd-contact a{text-decoration:none;display:inline-flex;align-items:center}
+.cd-doc-row{cursor:pointer}
+.cd-fee{margin-top:16px}
+.cd-stacked{display:flex;height:14px;border-radius:99px;overflow:hidden;background:var(--line);margin-top:8px}
+.cd-stacked .cd-paid{background:linear-gradient(90deg,#0f766e,#2dd4bf)}
+.cd-stacked .cd-due{background:repeating-linear-gradient(45deg,#f59e0b,#f59e0b 8px,#fbbf24 8px,#fbbf24 16px)}
+.cd-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:18px;align-items:start}
+.cd-timeline{display:grid;gap:4px}
+.cd-tl-item{display:flex;gap:14px;text-align:left;background:none;border:0;color:var(--ink);padding:12px;border-radius:12px;cursor:pointer;font:inherit;width:100%}
+.cd-tl-item:hover{background:rgb(105 72 215/.08)}
+.cd-tl-item .mut{display:block;margin-top:2px}
+.cd-tl-dot{flex:0 0 14px;width:14px;height:14px;margin-top:5px;border-radius:50%;background:var(--violet);
+ box-shadow:0 0 0 5px rgb(105 72 215/.16)}
+.cd-exp-row{display:grid;grid-template-columns:110px 1fr 110px;gap:12px;align-items:center;margin:10px 0}
+.cd-exp-row b{text-align:right}
+.cd-upload-row input{flex:1 1 220px;min-height:40px}
+.cd-file-btn{display:inline-flex;align-items:center;cursor:pointer}
+.cd-meeting{align-items:flex-start}
+#cd-message textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:var(--ink);font:inherit}
+html[data-theme="dark"] .cd-kpi{color:var(--ink)}
+@media(max-width:680px){.cd-hero{padding:22px}.cd-case-meta{text-align:left}.cd-two{grid-template-columns:1fr}
+ .cd-exp-row{grid-template-columns:90px 1fr 90px}.cd-search{flex:1 1 100%}}

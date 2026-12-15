@@ -1677,7 +1677,7 @@ function downloadJson(name,obj){const text=typeof obj==='string'?obj:JSON.string
 function stamp(){return new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}
 window.exportWorkspace=function(){const text=downloadJson('mindcrm-legal-backup-'+stamp()+'.json',backupObject());
  try{localStorage.setItem('mindlegal-last-backup-at',new Date().toISOString())}catch(e){}
- toast('Workspace backup downloaded — keep it somewhere safe');return text};
+ toast('Backup downloaded — contains confidential chamber data, store encrypted, never share publicly');return text};
 const DB_ARRAYS=['clients','cases','matters','orders','tasks','docs','files','team','activity','notifications','holidays','confirmQueue','notices','clientLinks','savedViews'];
 function validateWorkspaceBackup(obj){const errors=[];
  if(!obj||typeof obj!=='object'||Array.isArray(obj))return{ok:false,errors:['File is not a workspace backup object']};
@@ -1837,7 +1837,7 @@ const _chamberView=VIEWS.chamber;
 VIEWS.chamber=function(){let last='';try{last=localStorage.getItem('mindlegal-last-backup-at')||''}catch(e){}
  const card=`<div class="card" id="data-safety" style="margin-bottom:16px">
  <h3 style="margin-top:0">🛡 Data safety — backup, restore &amp; privacy</h3>
- <p class="mut">Real chamber data lives in this browser. Export a backup after data entry, and before changing device or clearing browser data. Restore auto-backs-up the current workspace first.</p>
+ <p class="mut">Real chamber data lives in this browser. Export a backup after data entry, and before changing device or clearing browser data. Restore auto-backs-up the current workspace first. <b>Backup files contain confidential client/case/fee data — store encrypted, never email or share publicly.</b></p>
  <div class="row" style="flex-wrap:wrap;gap:8px">
   <button class="btn small" id="export-workspace" onclick="exportWorkspace()">⬇ Export backup (JSON)</button>
   <label class="btn ghost small" style="cursor:pointer">⬆ Import / restore<input type="file" id="import-workspace-file" accept=".json,application/json" style="display:none" onchange="importWorkspaceFile(this)"></label>
@@ -2757,7 +2757,7 @@ window.memberForm=function(id){ensureMembers();
   save();fillMemberLogin();$('#dlg2').close();page='members';render()};
  $('#dlg2').showModal()};
 window.memberInvite=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
- if(!m.inviteToken)m.inviteToken='inv-'+Math.random().toString(36).slice(2,10);
+ if(!m.inviteToken){const b=new Uint8Array(18);crypto.getRandomValues(b);m.inviteToken='inv-'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
  const link=location.href.split('#')[0]+'#invite='+m.inviteToken+'&email='+encodeURIComponent(m.email);
  logActivity('Created invite link for member '+m.name+' ('+m.role+')','','',SESSION?SESSION.name:'Owner (Advocate)');
  save();
@@ -2911,6 +2911,349 @@ ensureMembers();fillMemberLogin();
 if(SESSION){applySession();try{render()}catch(e){}}
 })();
 </script>
+
+<script>
+/* ===== Client dashboard v2: client-only nav + interactive rich portal ===== */
+(function(){
+if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{
+ 'My running cases':'আমার চলমান মামলা','Documents needed':'প্রয়োজনীয় নথি','My cases':'আমার মামলা',
+ 'Hearing timeline':'শুনানির সময়রেখা','Payments & invoices':'পরিশোধ ও ইনভয়েস','Expense summary':'খরচের সারসংক্ষেপ',
+ 'Upload documents':'নথি আপলোড করুন','Upcoming meetings':'আসন্ন সাক্ষাৎ','Message the chamber':'চেম্বারে বার্তা পাঠান',
+ 'Notifications':'বিজ্ঞপ্তি','My history':'আমার ইতিহাস','Search my cases':'আমার মামলা খুঁজুন',
+ 'Confirm meeting':'সাক্ষাৎ নিশ্চিত করুন','Request reschedule':'সময় পরিবর্তনের অনুরোধ','Send message':'বার্তা পাঠান',
+ 'Mark uploaded':'আপলোড হয়েছে','Fee paid vs due':'পরিশোধিত বনাম বকেয়া ফি','Next action':'পরবর্তী করণীয়',
+ 'Preview client dashboard':'মক্কেল ড্যাশবোর্ড দেখুন','Exit preview':'প্রিভিউ বন্ধ করুন','Welcome back':'আবার স্বাগতম',
+ 'Call counsel':'আইনজীবীকে কল করুন','Email counsel':'আইনজীবীকে ইমেইল করুন','WhatsApp counsel':'আইনজীবীকে হোয়াটসঅ্যাপ করুন',
+ 'All':'সব','Payments':'পরিশোধ','Documents':'নথি','Meetings':'সাক্ষাৎ','Cases':'মামলা'});
+const isClient=()=>!!(SESSION&&(SESSION.role==='Client'||SESSION.displayRole==='Client'));
+window._clientPreview=false;window.cdHist='all';window.cdOpen={};
+const raw=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+const daysTo=iso=>iso?Math.round((new Date(iso+'T00:00')-new Date(todayISO()+'T00:00'))/864e5):null;
+const cdId=()=>isClient()?(SESSION.clientId||window.dashClient||(DB.clients[0]||{}).id):(window.dashClient||(DB.clients[0]||{}).id);
+function ensureCD(){ensureNew();
+ if(!Array.isArray(DB.clientMessages))DB.clientMessages=[];
+ if(!Array.isArray(DB.notifications))DB.notifications=[];
+ const phones={'Owner (Advocate)':'01700000011','Junior — Tanvir':'01700000012','Clerk — Mamun':'01700000013','Counsel — Senior':'01700000014'};
+ (DB.staff||[]).forEach(x=>{if(!x.phone&&phones[x.name])x.phone=phones[x.name]});
+ return DB}
+function counselContact(name){ensureCD();
+ const st=(DB.staff||[]).find(x=>x.name===name)||{};
+ const mb=(DB.members||[]).find(x=>x.name===name)||{};
+ const phone=st.phone||'01700000011',email=mb.email||'owner@chamber.example';
+ const intl='880'+String(phone).replace(/\D/g,'').replace(/^880/,'').replace(/^0/,'');
+ return{phone,email,wa:'https://wa.me/'+intl+'?text='+encodeURIComponent('Assalamu alaikum, I am writing about my case. — Client portal')}};
+function historyEvents(c){ensureCD();const ks=DB.cases.filter(k=>k.client===c.id),ev=[];
+ ks.forEach(k=>{ev.push({at:k.filed,kind:'cases',text:'Case filed: '+caseLabel(k),case:k.id});
+  if(k.next)ev.push({at:k.next,kind:'cases',text:'Hearing: '+caseLabel(k)+' — '+(k.purpose||''),case:k.id});
+  ensureBillingCase(k);
+  (k.invoices||[]).forEach(i=>ev.push({at:i.date,kind:'payments',text:'Invoice '+i.number+' '+raw(i.amount)+' — '+caseLabel(k),case:k.id}));
+  (k.payments||[]).forEach(x=>ev.push({at:x.date,kind:'payments',text:'Payment '+raw(x.amount)+' via '+x.method+' — '+caseLabel(k),case:k.id}));
+  (k.checklist||[]).filter(d=>d.uploadedAt).forEach(d=>ev.push({at:d.uploadedAt,kind:'documents',text:'Document uploaded: '+(d.uploadedName||d.name)+' — '+caseLabel(k),case:k.id}))});
+ (DB.expenses||[]).filter(e=>e.client===c.id).forEach(e=>ev.push({at:e.date,kind:'expenses',text:'Expense '+e.kind+' '+raw(e.amount),case:e.case}));
+ (DB.meetings||[]).filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.date,kind:'meetings',text:'Meeting '+m.time+' at '+m.place+': '+m.purpose+' ('+m.status+(m.clientConfirmed?', confirmed by you':'')+(m.rescheduleRequest?', reschedule requested':'')+')',case:m.case}));
+ (DB.notifications||[]).filter(n=>n.client===c.id).forEach(n=>ev.push({at:n.at,kind:'notifications',text:n.channel+': '+(n.template||n.text||''),case:n.case}));
+ (DB.clientMessages||[]).filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.at,kind:'notifications',text:'You messaged the chamber: '+m.text,case:m.case}));
+ (DB.docs||[]).filter(x=>x.client===c.id||ks.some(k=>k.id===x.case)).forEach(x=>ev.push({at:x.date,kind:'documents',text:'Document: '+x.title+' ('+x.type+')',case:x.case}));
+ (DB.activity||[]).filter(a=>a.client===c.id).forEach(a=>ev.push({at:a.at,kind:'activity',text:a.actor+': '+a.action,case:a.case}));
+ return ev.sort((a,b)=>(b.at||'').localeCompare(a.at||''))}
+/* --- nav: client dashboard is client-segment only --- */
+NAV_GROUPS.forEach(g=>{g[2]=g[2].filter(id=>id!=='clientdash')});
+function guardClientNav(){document.querySelectorAll('#nav .nav-item').forEach(btn=>{
+ const m=(btn.getAttribute('onclick')||'').match(/page='([^']+)'/);if(!m)return;
+ if(m[1]==='clientdash')btn.style.display=isClient()?'':'none'});
+ document.querySelectorAll('#nav .nav-group').forEach(gr=>{
+  const vis=[...gr.querySelectorAll('.nav-item')].some(b=>b.style.display!=='none');
+  if(!vis)gr.style.display='none';else if(!isClient())gr.style.display=''});
+ /* command palette: hide client dashboard entry for chamber roles */
+ document.querySelectorAll('.cmdk-item').forEach(el=>{
+  if(!isClient()&&/Client dashboard/.test(el.textContent))el.style.display='none'})}
+const _renderCD=render;
+render=function(){ensureCD();
+ if(page==='clientdash'&&!isClient()&&!window._clientPreview){
+  const order=['command','today','diary','cases','clients','files','deadlines','meetings','reminders','reports','hr','members'];
+  page=order.find(p=>{try{return !window.rbacCan||rbacCan({command:'oneview',today:'oneview',diary:'diary',cases:'cases',clients:'clients',files:'files',deadlines:'deadlines',meetings:'meetings',reminders:'reminders',reports:'reports',hr:'hr',members:'settings'}[p],'view')}catch(e){return p==='command'}})||'command';
+  setTimeout(()=>toast('Client dashboard is for client login only'),50)}
+ if(isClient()&&!['clientdash','meetings'].includes(page))page='clientdash';
+ _renderCD();guardClientNav()};
+/* preview only from Clients drawer */
+window.previewClientDash=function(id){window.dashClient=id;window._clientPreview=true;closeDrawer();page='clientdash';render();toast('Previewing client dashboard — exit preview to return')};
+window.exitClientPreview=function(){window._clientPreview=false;page='clients';render()};
+const _clientDetailCD=clientDetail;
+clientDetail=function(id){_clientDetailCD(id);
+ if(isClient())return;const d=$('#drawer');if(!d||d.querySelector('#cd-preview-btn'))return;
+ const wrap=document.createElement('div');wrap.className='row';wrap.style.marginTop='14px';
+ wrap.innerHTML=`<button class="btn ghost small" id="cd-preview-btn" onclick="previewClientDash('${id}')">🧑 Preview client dashboard</button>`;
+ d.appendChild(wrap)};
+/* --- interactions (persisted) --- */
+window.cdScroll=id=>{const el=document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})};
+window.cdToggleCase=function(id){window.cdOpen[id]=!window.cdOpen[id];render();
+ setTimeout(()=>cdScroll('cd-case-'+id),30)};
+window.cdExpandCase=function(id){window.cdOpen[id]=true;render();setTimeout(()=>cdScroll('cd-case-'+id),30)};
+window.cdSearch=function(q){q=String(q||'').toLowerCase();let shown=0;
+ document.querySelectorAll('.cd-case-card').forEach(card=>{
+  const hit=!q||(card.dataset.search||'').includes(q);card.style.display=hit?'':'none';if(hit)shown++});
+ const n=$('#cd-search-count');if(n)n.textContent=shown+' case(s)'};
+window.cdHistFilter=f=>{window.cdHist=f;render();setTimeout(()=>cdScroll('cd-history'),30)};
+window.cdAi=function(id){const host=document.getElementById('cd-ai-'+id);if(!host)return;
+ if(host.innerHTML){host.innerHTML='';return}
+ host.innerHTML=aiSummary(id)||''};
+window.cdDocTick=function(caseId,idx,checked){ensureCD();const k=caseById(caseId);if(!k||!k.checklist[idx])return;
+ const d=k.checklist[idx];d.done=!!checked;
+ if(checked&&!d.uploadedAt)d.uploadedAt=todayISO();
+ logActivity((checked?'Client marked document ready: ':'Client unchecked document: ')+d.name+' — '+caseLabel(k),caseId,k.client,clientName(k.client)+' (Client)');
+ save();render();toast(checked?'Document marked ready':'Document unchecked')};
+window.cdDocUpload=function(caseId,idx){ensureCD();const k=caseById(caseId);if(!k||!k.checklist[idx])return;
+ const inp=document.getElementById('cd-doc-name-'+caseId+'-'+idx);
+ const name=(inp&&inp.value.trim())||k.checklist[idx].name;
+ const d=k.checklist[idx];d.done=true;d.uploadedName=name;d.uploadedAt=todayISO();
+ DB.docs.push({id:'d'+Date.now().toString(36),title:name,type:'Client upload',case:caseId,client:k.client,link:'',place:'Client portal upload',date:todayISO(),priv:false});
+ logActivity('Client uploaded document: '+name+' — '+caseLabel(k),caseId,k.client,clientName(k.client)+' (Client)');
+ save();render();toast('Document uploaded: '+name)};
+window.cdDocFile=function(caseId,idx,input){const f=input.files&&input.files[0];if(!f)return;
+ const nameInp=document.getElementById('cd-doc-name-'+caseId+'-'+idx);if(nameInp)nameInp.value=f.name;
+ cdDocUpload(caseId,idx)};
+window.cdMeetingConfirm=function(id){ensureCD();const m=DB.meetings.find(x=>x.id===id);if(!m)return;
+ m.clientConfirmed=true;m.confirmedAt=todayISO();delete m.rescheduleRequest;
+ DB.notifications.push({id:'n'+Date.now().toString(36),at:todayISO(),channel:'Portal',to:'Chamber',template:'Meeting confirmed by client',case:m.case||'',client:m.client,text:clientName(m.client)+' confirmed meeting '+fmt(m.date)+' '+m.time});
+ logActivity('Client confirmed meeting '+fmt(m.date)+' '+m.time+' — '+m.purpose,m.case,m.client,clientName(m.client)+' (Client)');
+ save();render();toast('Meeting confirmed — chamber notified')};
+window.cdMeetingReschedule=function(id){ensureCD();const m=DB.meetings.find(x=>x.id===id);if(!m)return;
+ $('#dlg2body').innerHTML=`<h2>Request reschedule</h2><p class="mut">${esc(m.purpose)} · currently ${fmt(m.date)} ${esc(m.time)} at ${esc(m.place)}</p>
+ <form id="cd-rs-form" style="padding:0">
+ <label>Preferred date<input id="cd-rs-date" type="date" value="${addDays(m.date,1)}"></label>
+ <label>Preferred time<input id="cd-rs-time" type="time" value="${esc(m.time)}"></label>
+ <label class="full">Reason<input id="cd-rs-reason" placeholder="Why do you need a new time?"></label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
+ <button class="btn">Send request</button></div></form>`;
+ $('#cd-rs-form').onsubmit=e=>{e.preventDefault();
+  m.rescheduleRequest={date:$('#cd-rs-date').value,time:$('#cd-rs-time').value,reason:$('#cd-rs-reason').value.trim(),at:todayISO()};
+  m.clientConfirmed=false;
+  DB.notifications.push({id:'n'+Date.now().toString(36),at:todayISO(),channel:'Portal',to:'Chamber',template:'Meeting reschedule requested',case:m.case||'',client:m.client,text:clientName(m.client)+' asked to move meeting to '+fmt(m.rescheduleRequest.date)+' '+m.rescheduleRequest.time});
+  logActivity('Client requested meeting reschedule to '+fmt(m.rescheduleRequest.date)+' '+m.rescheduleRequest.time,m.case,m.client,clientName(m.client)+' (Client)');
+  save();$('#dlg2').close();render();toast('Reschedule request sent to chamber')};
+ $('#dlg2').showModal()};
+window.cdSendMessage=function(){ensureCD();const cid=cdId();
+ const text=($('#cd-msg-text')||{}).value||'';const caseId=($('#cd-msg-case')||{}).value||'';
+ if(!text.trim()){toast('Write a message first');return}
+ const msg={id:'cm'+Date.now().toString(36),client:cid,case:caseId,text:text.trim(),at:todayISO(),status:'Sent to chamber'};
+ DB.clientMessages.push(msg);
+ DB.notifications.push({id:'n'+Date.now().toString(36),at:todayISO(),channel:'Portal message',to:'Chamber',template:'Client message',case:caseId,client:cid,text:text.trim()});
+ logActivity('Client messaged chamber: '+text.trim().slice(0,120),caseId,cid,clientName(cid)+' (Client)');
+ save();render();toast('Message sent to chamber')};
+/* --- rich dashboard view --- */
+VIEWS.clientdash=function(){ensureCD();
+ if(!isClient()&&!window._clientPreview)
+  return '<div class="empty"><strong>Client dashboard is for client login only.</strong>Chamber roles use One View, Cases and Clients. Preview is available from a client drawer.</div>';
+ const cid=cdId(),c=DB.clients.find(x=>x.id===cid);
+ if(!c)return '<div class="empty">No client selected.</div>';
+ const ks=DB.cases.filter(k=>k.client===cid);ks.forEach(ensureBillingCase);
+ const running=ks.filter(k=>k.status==='Running'&&!k.archived);
+ const due=ks.reduce((s,k)=>s+caseDue(k),0);
+ const paid=ks.reduce((s,k)=>s+billTotals(k).paid,0);
+ const agreed=ks.reduce((s,k)=>s+(billTotals(k).invoiced||billTotals(k).agreed),0);
+ const exps=(DB.expenses||[]).filter(e=>e.client===cid);
+ const expTotal=exps.reduce((s,e)=>s+(+e.amount||0),0);
+ const upcoming=running.filter(k=>k.next).sort((a,b)=>a.next.localeCompare(b.next));
+ const nextH=upcoming[0],nd=nextH?daysTo(nextH.next):null;
+ const missing=ks.flatMap(k=>(k.checklist||[]).map((d,i)=>({k,d,i})).filter(x=>!x.d.done));
+ const meetings=(DB.meetings||[]).filter(m=>m.client===cid&&m.status==='Upcoming').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const invoices=ks.flatMap(k=>(k.invoices||[]).map(inv=>({k,inv}))).sort((a,b)=>b.inv.date.localeCompare(a.inv.date));
+ const feed=[...(DB.notifications||[]).filter(n=>n.client===cid).map(n=>({at:n.at,icon:'🔔',title:n.template||n.channel,text:n.text||'',case:n.case})),
+  ...(DB.clientMessages||[]).filter(m=>m.client===cid).map(m=>({at:m.at,icon:'✉️',title:'You → Chamber',text:m.text,case:m.case})),
+  ...(DB.paymentRequests||[]).filter(p=>p.client===cid).map(p=>({at:p.at,icon:'💳',title:p.status,text:raw(p.amount)+' via '+p.method,case:p.case}))]
+  .sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,10);
+ const hist=historyEvents(c).filter(e=>window.cdHist==='all'||e.kind===window.cdHist);
+ const hour=new Date().getHours(),greet=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
+ const paidPct=agreed?Math.min(100,Math.round(paid/agreed*100)):100;
+ const expByKind={};exps.forEach(e=>expByKind[e.kind]=(expByKind[e.kind]||0)+(+e.amount||0));
+ const expMax=Math.max(1,...Object.values(expByKind));
+ if(!Object.keys(window.cdOpen).length&&running[0])window.cdOpen[running[0].id]=true;
+ const caseCard=k=>{const b=billTotals(k),miss=(k.checklist||[]).filter(d=>!d.done);
+  const doneN=(k.checklist||[]).filter(d=>d.done).length,totN=(k.checklist||[]).length;
+  const prog=totN?Math.round(doneN/totN*100):100,open=!!window.cdOpen[k.id];
+  const ct=counselContact(k.handler||'Owner (Advocate)');
+  const search=(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+(k.handler||'')+' '+(k.category||'')).toLowerCase();
+  return `<article class="card cd-case-card" id="cd-case-${k.id}" data-search="${esc(search)}">
+   <div class="row cd-case-head clickable" onclick="cdToggleCase('${k.id}')">
+    <div><b>${esc(caseLabel(k))}</b> <span class="pill">${esc(k.category||'Active')}</span>
+     <span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span>
+     <div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(COURTS[k.court]||'')} ${esc(k.bench||'')}</div></div>
+    <span class="sp"></span>
+    <div class="cd-case-meta"><span>Next hearing</span><b>${k.next?fmt(k.next):'To be fixed'}</b>
+     <span>${k.next?(daysTo(k.next)===0?'Today':daysTo(k.next)===1?'Tomorrow':'in '+daysTo(k.next)+' day(s)'):esc(k.purpose||'')}</span></div>
+    <button class="btn ghost small" onclick="event.stopPropagation();cdToggleCase('${k.id}')">${open?'Hide details':'Show details'}</button></div>
+   <div class="cd-progress"><div class="cd-bar"><i style="width:${prog}%"></i></div>
+    <span class="mut">Documents ${doneN}/${totN} ready · Fee ${b.pct}% paid · Due ${raw(b.outstanding)}</span></div>
+   ${open?`<div class="cd-case-body">
+    <div class="cd-cols">
+     <div><h3>Next action</h3><p>${esc(k.nextAction||'Review file with counsel')}</p>
+      <p class="mut">Purpose: ${esc(k.purpose||'—')} · Filed ${fmt(k.filed)} · File ${esc(k.locker||'—')}</p>
+      <h3>Counsel</h3><p><b>${esc(k.handler||'Owner (Advocate)')}</b></p>
+      <div class="row cd-contact">
+       <a class="btn small" href="${ct.wa}" target="_blank" rel="noopener">WhatsApp counsel</a>
+       <a class="btn ghost small" href="tel:${esc(ct.phone)}">Call counsel</a>
+       <a class="btn ghost small" href="mailto:${esc(ct.email)}?subject=${encodeURIComponent(caseLabel(k))}">Email counsel</a></div></div>
+     <div><h3>Document checklist</h3><div class="list">
+      ${(k.checklist||[]).map((d,i)=>`<label class="item cd-doc-row"><input type="checkbox" style="width:auto" ${d.done?'checked':''} onchange="cdDocTick('${k.id}',${i},this.checked)">
+       <span>${esc(d.name)}${d.uploadedName?'<div class="mut">Uploaded: '+esc(d.uploadedName)+' · '+fmt(d.uploadedAt)+'</div>':''}</span>
+       <span class="sp"></span><span class="pill ${d.done?'ok':'bad'}">${d.done?'In file':'Missing'}</span></label>`).join('')||'<div class="empty">No checklist yet.</div>'}
+      </div></div>
+    </div>
+    <div class="cd-fee"><div class="row"><b>Fee paid vs due</b><span class="sp"></span><span class="mut">Paid ${raw(b.paid)} · Due ${raw(b.outstanding)} · Total ${raw(b.invoiced||b.agreed)}</span></div>
+     <div class="cd-stacked"><i class="cd-paid" style="width:${b.pct}%"></i><i class="cd-due" style="width:${100-b.pct}%"></i></div></div>
+    <div class="row" style="margin-top:12px">
+     <button class="btn ghost small" onclick="cdAi('${k.id}')">🤖 AI Summary</button>
+     ${b.outstanding>0?`<button class="btn small" onclick="gatewayPay('${cid}','${k.id}')">Pay now ${raw(b.outstanding)}</button>`:''}
+     <button class="btn ghost small" onclick="cdScroll('cd-message')">Message the chamber</button></div>
+    <div id="cd-ai-${k.id}"></div>
+   </div>`:''}
+  </article>`};
+ return `
+ ${window._clientPreview&&!isClient()?`<div class="card cd-preview-bar"><b>Previewing client dashboard — ${esc(c.name)}</b>
+  <span class="mut">Chamber preview only; this page is not in chamber navigation.</span><span class="sp"></span>
+  <button class="btn ghost small" onclick="exitClientPreview()">Exit preview</button></div>`:''}
+ <section class="cd-hero">
+  <div><p class="cd-eyebrow">Client dashboard</p>
+   <h2>${greet}, ${esc(c.name)}</h2>
+   <p>${running.length} running case(s)${nextH?' · next hearing '+fmt(nextH.next)+' ('+(nd===0?'today':nd===1?'tomorrow':'in '+nd+' day(s)')+')':''}${missing.length?' · '+missing.length+' document(s) needed from you':''}${due>0?' · '+raw(due)+' payment due':' · no payment due'}.</p>
+   <div class="row cd-hero-actions">
+    ${due>0?`<button class="btn" onclick="gatewayPay('${cid}')">Pay now ${raw(due)}</button>`:''}
+    <button class="btn ghost" onclick="cdScroll('cd-documents')">Upload documents</button>
+    <button class="btn ghost" onclick="cdScroll('cd-message')">Message the chamber</button>
+    <button class="btn ghost" onclick="cdScroll('cd-meetings')">Upcoming meetings</button></div></div>
+  <div class="cd-hero-ring" style="--pct:${paidPct}"><b>${paidPct}%</b><span>fee paid</span></div>
+ </section>
+ <div class="grid cd-kpis">
+  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-cases')"><b>${running.length}</b><span>My running cases</span><small>${ks.length} total incl. archive</small></button>
+  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-timeline')"><b>${nextH?fmt(nextH.next):'—'}</b><span>Next hearing</span><small>${nextH?(nd===0?'Today':nd===1?'Tomorrow':'in '+nd+' day(s)')+' · '+esc(caseLabel(nextH)):'No date fixed yet'}</small></button>
+  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-payments')"><b>${raw(due)}</b><span>Payment due</span><small>${paidPct}% of fee paid</small></button>
+  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-documents')"><b>${missing.length}</b><span>Documents needed</span><small>${missing.length?'Tap to upload':'All documents ready ✓'}</small></button>
+ </div>
+ <section id="cd-cases" class="cd-section">
+  <div class="row"><h2 style="margin:0">My cases</h2><span class="sp"></span>
+   <input class="cd-search" placeholder="Search my cases" aria-label="Search my cases" oninput="cdSearch(this.value)">
+   <span class="mut" id="cd-search-count">${ks.length} case(s)</span></div>
+  <div class="cd-case-list">${ks.map(caseCard).join('')||'<div class="empty">No cases yet. Message the chamber to get started.</div>'}</div>
+ </section>
+ <div class="cd-two">
+  <section id="cd-timeline" class="card cd-section"><h2>Hearing timeline</h2>
+   <div class="cd-timeline">${upcoming.map(k=>`<button type="button" class="cd-tl-item" onclick="cdExpandCase('${k.id}')">
+     <span class="cd-tl-dot"></span><span><b>${fmt(k.next)}</b> · ${daysTo(k.next)===0?'Today':daysTo(k.next)===1?'Tomorrow':'in '+daysTo(k.next)+' day(s)'}
+     <span class="mut">${esc(caseLabel(k))} — ${esc(k.purpose||'')} · ${esc(k.bench||'')} · Counsel ${esc(k.handler||'—')}</span></span></button>`).join('')
+    ||'<div class="empty">No upcoming hearings. Counsel will update you when a date is fixed.</div>'}</div></section>
+  <section id="cd-meetings" class="card cd-section"><h2>Upcoming meetings</h2>
+   <div class="list">${meetings.map(m=>`<div class="item cd-meeting">
+     <div><b>${fmt(m.date)} ${esc(m.time)}</b> · ${esc(m.purpose)}
+      <div class="mut">${esc(m.place)} · with ${esc(m.with||'—')}${m.case?' · '+esc(caseLabel(caseById(m.case))):''}</div>
+      ${m.clientConfirmed?'<span class="pill ok">Confirmed by you ✓</span>':''}
+      ${m.rescheduleRequest?`<span class="pill warn">Reschedule requested → ${fmt(m.rescheduleRequest.date)} ${esc(m.rescheduleRequest.time)}</span>`:''}</div>
+     <span class="sp"></span>
+     ${!m.clientConfirmed?`<button class="btn small" onclick="cdMeetingConfirm('${m.id}')">Confirm meeting</button>`:''}
+     <button class="btn ghost small" onclick="cdMeetingReschedule('${m.id}')">Request reschedule</button>
+    </div>`).join('')||'<div class="empty">No upcoming meetings.</div>'}</div></section>
+ </div>
+ <div class="cd-two">
+  <section id="cd-payments" class="card cd-section"><h2>Payments &amp; invoices</h2>
+   <div class="cd-fee"><div class="row"><b>Fee paid vs due</b><span class="sp"></span><span class="mut">Paid ${raw(paid)} · Due ${raw(due)}</span></div>
+    <div class="cd-stacked"><i class="cd-paid" style="width:${paidPct}%"></i><i class="cd-due" style="width:${100-paidPct}%"></i></div></div>
+   <div class="list" style="margin-top:12px">${invoices.map(({k,inv})=>{const ip=invoicePaid(k,inv.id),st=invoiceStatus(k,inv);
+     return `<div class="item clickable" onclick="cdExpandCase('${k.id}')"><div><b>${esc(inv.number)}</b> · ${raw(inv.amount)}
+      <div class="mut">${esc(caseLabel(k))} · Issued ${fmt(inv.date)} · Due ${fmt(inv.due)} · Paid ${raw(ip)}</div></div>
+      <span class="sp"></span><span class="pill ${st==='paid'?'ok':st.includes('overdue')?'bad':'warn'}">${esc(st)}</span>
+      ${ip<inv.amount?`<button class="btn small" onclick="event.stopPropagation();gatewayPay('${cid}','${k.id}')">Pay now</button>`:''}
+      <button class="btn ghost small" onclick="event.stopPropagation();printInvoice('${k.id}','${inv.id}')">Print invoice</button></div>`}).join('')
+    ||'<div class="empty">No invoices yet.</div>'}</div>
+   ${due>0?`<button class="btn" style="margin-top:12px" onclick="gatewayPay('${cid}')">Pay now ${raw(due)} (bKash / card / bank)</button>`:''}
+  </section>
+  <section class="card cd-section"><h2>Expense summary</h2>
+   <p class="mut">Total case expenses <b>${raw(expTotal)}</b> (court fee, process, travel, copies)</p>
+   ${Object.entries(expByKind).map(([kind,amt])=>`<div class="cd-exp-row"><span>${esc(kind)}</span>
+     <div class="cd-bar"><i style="width:${Math.round(amt/expMax*100)}%"></i></div><b>${raw(amt)}</b></div>`).join('')
+    ||'<div class="empty">No expenses recorded.</div>'}
+   <div class="list" style="margin-top:12px">${exps.slice().reverse().slice(0,6).map(e=>`<div class="item clickable" onclick="cdExpandCase('${e.case}')">
+     <div><b>${esc(e.kind)}</b> · ${raw(e.amount)}<div class="mut">${fmt(e.date)} · ${esc(caseLabel(caseById(e.case)))}${e.note?' · '+esc(e.note):''}</div></div></div>`).join('')}</div>
+  </section>
+ </div>
+ <section id="cd-documents" class="card cd-section"><h2>Upload documents</h2>
+  <p class="mut">Tick or upload each document counsel needs. Uploads are saved to your case file list and logged for the chamber.</p>
+  <div class="list">${missing.map(({k,d,i})=>`<div class="item cd-upload-row">
+    <div><b>${esc(d.name)}</b><div class="mut">${esc(caseLabel(k))} · Counsel ${esc(k.handler||'—')}</div></div>
+    <input id="cd-doc-name-${k.id}-${i}" placeholder="File name (e.g. ${esc(d.name)}.pdf)" aria-label="Upload file name">
+    <label class="btn ghost small cd-file-btn">Choose file<input type="file" hidden onchange="cdDocFile('${k.id}',${i},this)"></label>
+    <button class="btn small" onclick="cdDocUpload('${k.id}',${i})">Mark uploaded</button>
+   </div>`).join('')||'<div class="empty">🎉 All documents are in file. Nothing needed from you right now.</div>'}</div>
+ </section>
+ <div class="cd-two">
+  <section id="cd-message" class="card cd-section"><h2>Message the chamber</h2>
+   <label>About case<select id="cd-msg-case"><option value="">General</option>
+    ${ks.map(k=>`<option value="${k.id}">${esc(caseLabel(k))}</option>`).join('')}</select></label>
+   <label style="margin-top:10px">Your message<textarea id="cd-msg-text" rows="4" placeholder="Assalamu alaikum, I want to ask about…"></textarea></label>
+   <button class="btn" style="margin-top:12px" onclick="cdSendMessage()">Send message</button>
+   <div class="list" style="margin-top:14px">${(DB.clientMessages||[]).filter(m=>m.client===cid).slice().reverse().slice(0,5)
+     .map(m=>`<div class="item"><div><b>You</b> · ${fmt(m.at)}<div class="mut">${esc(m.text)}</div></div><span class="sp"></span><span class="pill ok">${esc(m.status||'Sent')}</span></div>`).join('')}</div>
+  </section>
+  <section class="card cd-section"><h2>Notifications</h2>
+   <div class="list">${feed.map(n=>`<div class="item ${n.case?'clickable':''}" ${n.case?`onclick="cdExpandCase('${n.case}')"`:''}>
+     <span>${n.icon}</span><div><b>${esc(n.title)}</b> <span class="mut">${fmt(n.at)}</span>
+     <div class="mut">${esc(n.text||'')}</div></div></div>`).join('')
+    ||'<div class="empty">No notifications yet. Hearing, payment and document updates will appear here.</div>'}</div>
+  </section>
+ </div>
+ <section id="cd-history" class="card cd-section"><h2>My history</h2>
+  <div class="hist-filter">${[['all','All'],['cases','Cases'],['payments','Payments'],['expenses','Expenses'],['meetings','Meetings'],['documents','Documents'],['notifications','Notifications'],['activity','Activity']]
+   .map(([v,l])=>`<button class="btn ${window.cdHist===v?'small':'ghost small'}" onclick="cdHistFilter('${v}')">${l}</button>`).join('')}</div>
+  <div class="list">${hist.slice(0,25).map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="cdExpandCase('${e.case}')"`:''}>
+   <span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> — ${esc(e.text)}</div></div>`).join('')
+   ||'<div class="empty">No history for this filter.</div>'}</div>
+ </section>`};
+ensureCD();guardClientNav();
+if(SESSION)try{render()}catch(e){}
+})();
+</script>
+
+<script>
+/* Navigation: login landing + page-change scroll-to-top.
+   Chamber roles always land on One View (page id 'command'); Client lands
+   on Client Dashboard only. Any page switch starts at the top; same-page
+   re-renders preserve scroll position. */
+(function(){
+ let lastPage=null;
+ const _renderNav=render;
+ const isClientSession=()=>!!(SESSION&&(SESSION.role==='Client'||SESSION.displayRole==='Client'));
+ render=function(){
+  /* Client segment only: no chamber pages (incl. Meetings) for client login;
+     meetings live as a section inside the Client Dashboard. */
+  if(isClientSession()&&page!=='clientdash')page='clientdash';
+  _renderNav();
+  document.querySelectorAll('#nav .nav-item').forEach(btn=>{
+   const mm=(btn.getAttribute('onclick')||'').match(/page='([^']+)'/);if(!mm)return;
+   if(isClientSession())btn.style.display=(mm[1]==='clientdash')?'':'none';
+   else if(mm[1]==='clientdash')btn.style.display='none'});
+  document.querySelectorAll('#nav .nav-group').forEach(gr=>{
+   const vis=[...gr.querySelectorAll('.nav-item')].some(b=>b.style.display!=='none');
+   gr.style.display=vis?'':'none'});
+  if(page!==lastPage){lastPage=page;
+   try{window.scrollTo(0,0)}catch(e){}
+   const m=document.querySelector('.main');if(m)m.scrollTop=0;
+   if(document.documentElement)document.documentElement.scrollTop=0;
+   if(document.body)document.body.scrollTop=0}};
+ const _doLoginNav=doLogin;
+ doLogin=function(){
+  try{
+   const email=($('#loginemail')||{}).value||'';
+   const m=(typeof memberByEmail==='function')?memberByEmail(email):null;
+   const role=m?m.role:((document.querySelector('#rolechips button.on')||{}).dataset||{}).role;
+   window._clientPreview=false;
+   page=(role==='Client')?'clientdash':'command';
+   lastPage=null;
+  }catch(e){}
+  _doLoginNav();
+  if(SESSION){
+   const want=(SESSION.role==='Client'||SESSION.displayRole==='Client')?'clientdash':'command';
+   if(page!==want){page=want;lastPage=null;render()}}};
+})();
+</script>
+
 <script>
 /* PWA: register only over http(s); file:// demo and failures stay silent */
 if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
