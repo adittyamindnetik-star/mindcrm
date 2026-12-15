@@ -178,14 +178,41 @@ notifications:[
 team:[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior — Tanvir',role:'Junior'},{name:'Clerk — Mamun',role:'Clerk'}]
 }}
 let DB;try{DB=JSON.parse(localStorage.getItem('mindlegal'))||seed()}catch(e){DB=seed()}
-DB.holidays=DB.holidays||[];['clients','cases','matters','orders','tasks','docs','files','team','activity','notifications'].forEach(k=>DB[k]=DB[k]||[]);
+/* Defensive migration: old/partial/corrupt saved data must never break sign-in.
+   Coerce every collection to an array of plain objects, objects to plain objects. */
+const _isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+function sanitizeDB(){
+ if(!_isObj(DB))DB=seed();
+ ['clients','cases','matters','orders','tasks','docs','files','team','activity','notifications',
+  'holidays','confirmQueue','notices','clientLinks','savedViews','expenses','meetings',
+  'leaveRequests','paymentRequests','staff'].forEach(k=>{
+   DB[k]=Array.isArray(DB[k])?DB[k].filter(_isObj):[]});
+ if(!_isObj(DB.attendance))DB.attendance={};
+ Object.keys(DB.attendance).forEach(d=>{if(!_isObj(DB.attendance[d]))DB.attendance[d]={}});
+ if(!DB.team.length)DB.team=[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior — Tanvir',role:'Junior'},{name:'Clerk — Mamun',role:'Clerk'}];
+ DB.clients.forEach((c,i)=>{c.id=String(c.id||('c-mig-'+i));c.name=c.name||'Client';
+   if(c.retainer&&!_isObj(c.retainer))delete c.retainer;
+   if(c.retainer&&!Array.isArray(c.retainer.entries))c.retainer.entries=[]});
+ DB.cases.forEach((k,i)=>{k.id=String(k.id||('k-mig-'+i));k.type=k.type||'Case';k.no=k.no||'—';
+   k.year=k.year||new Date().getFullYear();k.status=k.status||'Running';
+   k.petitioner=k.petitioner||'';k.respondent=k.respondent||'';
+   k.feeAgreed=+k.feeAgreed||0;k.feeReceived=+k.feeReceived||0;
+   if(!Array.isArray(k.checklist))k.checklist=[];
+   k.checklist=k.checklist.filter(_isObj);
+   ['quotations','invoices','payments','deadlines'].forEach(f=>{
+     if(k[f]!==undefined&&!Array.isArray(k[f]))delete k[f];
+     if(Array.isArray(k[f]))k[f]=k[f].filter(_isObj)})});
+ DB.staff.forEach((m,i)=>{m.name=m.name||('Staff '+(i+1));m.role=m.role||'Staff'});
+ return DB}
+window.sanitizeDB=sanitizeDB;
+sanitizeDB();
 const HANDLERS={'k1':'Junior — Tanvir','k2':'Clerk — Mamun','k3':'Owner (Advocate)','k4':'Owner (Advocate)'};
 const LOCKERS={'k1':'Locker A · Folder MF-001','k2':'Locker B · Folder MF-002','k3':'Locker A · Folder MF-004','k4':'Locker C · Folder MF-003'};
 const NEXTA={'k1':'Argue the writ; carry paper book + stay order copy','k2':'Lead evidence; confirm witnesses by phone','k3':'Fix a date — check cause list and mention','k4':'Prepare argument notes; collect bank statement'};
 DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';
  k.locker=k.locker||LOCKERS[k.id]||'Locker A · Folder —';
  k.nextAction=k.nextAction||NEXTA[k.id]||'Review file and set next step';
- if(!k.checklist)k.checklist=[['Vakalatnama',true],['Petition / Plaint',true],['Affidavit',k.id!=='k3'],['Order copy',k.id==='k1'||k.id==='k4'],['Judgment',false],['Fee receipt',k.feeReceived>0]].map(([name,done])=>({name,done}))});
+ if(!k.checklist.length)k.checklist=[['Vakalatnama',true],['Petition / Plaint',true],['Affidavit',k.id!=='k3'],['Order copy',k.id==='k1'||k.id==='k4'],['Judgment',false],['Fee receipt',k.feeReceived>0]].map(([name,done])=>({name,done}))});
 const save=()=>localStorage.setItem('mindlegal',JSON.stringify(DB));
 function resetData(){if(confirm('Reset workspace to starting data?')){DB=seed();save();render();toast('Workspace reset')}}
 let page='command',courtTab='all',statusTab='Running',actPerson='',actCase='';
@@ -2061,8 +2088,7 @@ window.catFilter='All';window.filesTab='active';window.dlCounsel='all';window.dl
 const rawMoney=n=>'৳'+Number(n||0).toLocaleString('en-IN');
 const uid=p=>p+Date.now()+Math.random().toString(36).slice(2,6);
 function ensureNew(){const t=todayISO();
- ['expenses','meetings','leaveRequests','paymentRequests'].forEach(k=>DB[k]=DB[k]||[]);
- DB.attendance=DB.attendance||{};DB.staff=DB.staff||[];
+ sanitizeDB();
  if(!DB._clientReqSeeded){DB._clientReqSeeded=true;
   if(!DB.cases.some(k=>k.id==='k-corp'))DB.cases.push({id:'k-corp',court:'judge_court',type:'Company Compliance',no:'—',year:2026,petitioner:'Delta Textiles Ltd',respondent:'RJSC filing',side:'Company',client:'c2',instructed:'Board',section:'Companies Act',district:'Dhaka',bench:'Corporate desk',filed:addDays(t,-25),next:addDays(t,4),purpose:'Board approval',status:'Running',feeAgreed:180000,feeReceived:90000,tell:true,own:true,oppAdv:'',counsel:'Owner (Advocate)',locker:'Locker C · Folder MF-010',nextAction:'File annual return after board sign-off',category:'Corporate',checklist:[{name:'Board resolution',done:true},{name:'Annual return',done:false},{name:'Audit report',done:true}]});
   if(!DB.cases.some(k=>k.id==='k-adv'))DB.cases.push({id:'k-adv',court:'judge_court',type:'Legal Opinion',no:'—',year:2026,petitioner:'Nasrin Akter',respondent:'Property title opinion',side:'Client',client:'c3',instructed:'',section:'Transfer of Property Act',district:'Dhaka',bench:'Advisory desk',filed:addDays(t,-6),next:addDays(t,2),purpose:'Opinion delivery',status:'Running',feeAgreed:60000,feeReceived:30000,tell:true,own:true,oppAdv:'',counsel:'Junior — Tanvir',locker:'Locker A · Folder MF-011',nextAction:'Deliver signed title opinion',category:'Advisory',checklist:[{name:'Title deeds',done:true},{name:'Mutation khatian',done:true},{name:'Opinion draft',done:false}]});
@@ -2493,9 +2519,29 @@ render=function(){ensureNew();
 ensureNew();
 })();
 
+/* Sign-in must always work: Enter key submits; a render failure from legacy
+   saved data is caught, data sanitized + retried, and any remaining error is
+   shown on the login card instead of silently doing nothing. */
+(function(){
+ const _login=doLogin;
+ doLogin=function(){
+  const err=$('#loginerr');if(err)err.textContent='';
+  try{_login()}catch(e){
+   try{sanitizeDB();if(SESSION){applySession();render();toast('Welcome, '+SESSION.name);return}}catch(e2){}
+   if(SESSION){applySession();
+    const v=$('#view');if(v)v.innerHTML='<div class="card"><h2>Workspace data needs repair</h2><p class="mut">Signed in, but saved workspace data could not be displayed. Reset to starting data to continue — export a backup first if you can.</p><button class="btn" onclick="resetData()">Reset workspace</button></div>';
+    toast('Signed in — workspace data needs repair');return}
+   if(err)err.textContent='Sign-in failed: '+((e&&e.message)||e)+' — try Reset workspace or clear site data.'}};
+ ['#loginemail','#loginpass','#loginclient'].forEach(sel=>{
+  const el=$(sel);if(el)el.addEventListener('keydown',e=>{
+   if(e.key==='Enter'){e.preventDefault();doLogin()}})});
+})();
+
 applyTheme();
 
-applySession();render();
+applySession();
+try{render()}catch(e){try{sanitizeDB();render()}catch(e2){
+ const err=$('#loginerr');if(err&&!SESSION)err.textContent='Workspace data could not load — sign in to repair, or clear site data.'}}
 </script>
 <script>
 /* PWA: register only over http(s); file:// demo and failures stay silent */
