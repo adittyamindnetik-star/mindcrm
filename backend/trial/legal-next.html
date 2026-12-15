@@ -100,11 +100,11 @@ kbd{background:var(--line);border-radius:5px;padding:1px 7px;font:12px ui-monosp
 <div class="foot"><div id="whoami"></div>Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="doLogout()" style="margin-top:8px">Sign out</button> <button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
 <main class="main">
 <div class="top"><div class="pagehead"><h1 id="title">Today</h1><div class="pagesub" id="pagesub"></div></div>
-<div class="searchwrap"><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" autocomplete="off" oninput="render();searchDrop()" onfocus="searchDrop()"><div id="sdrop"></div></div>
+<div class="searchwrap"><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" autocomplete="off" oninput="window.LegalNextUi?LegalNextUi.search(this.value):render()"><div id="sdrop"></div></div>
 <button class="btn ghost bell" id="bell" title="Alerts" aria-label="Alerts" onclick="alertCenter()">🔔<span class="badge" id="bellbadge" style="display:none">0</span></button>
 <button class="btn ghost" id="langbtn" title="বাংলায় দেখুন" aria-label="বাংলায় দেখুন" onclick="toggleLang()">বাংলা</button>
 <button class="btn ghost" id="themebtn" title="Toggle dark mode" aria-label="Toggle dark mode" onclick="toggleTheme()">🌙</button>
-<button class="btn ghost" onclick="connectApi()">Connect API</button><button class="btn ghost" onclick="window.print()">Print</button><button class="btn" onclick="openForm('case')">+ Add case</button></div>
+<button class="btn ghost" id="legal-next-connect" onclick="LegalNextUi.connect()">Connect API preview</button><span id="legal-next-status" role="status" aria-live="polite"></span><button class="btn ghost" onclick="window.print()">Print</button></div>
 <div id="view"></div>
 </main></div>
 <dialog id="dlg"><form id="form" method="dialog"></form></dialog>
@@ -1821,5 +1821,7 @@ applyTheme();
 
 applySession();render();
 </script>
+<script defer src="legal-api.js"></script>
+<script defer src="legal-next-api-ui.js"></script>
 <script defer src="legal-next-pwa.js"></script>
 </body></html>
