@@ -2521,6 +2521,31 @@ if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{
  'Sign in as member':'সদস্য হিসেবে সাইন ইন করুন','Accountant':'হিসাবরক্ষক','Viewer':'দর্শক',
  'Admin':'অ্যাডমিন','Client':'মক্কেল','Save member':'সদস্য সংরক্ষণ করুন','Edit member':'সদস্য সম্পাদনা করুন'});
 
+
+/* declutter helpers: grouped matrix + compact access chips */
+const RBAC_GROUPS=[
+ ['Practice',[['oneview','One View'],['cases','Cases'],['diary','Diary'],['clients','Clients'],['files','Files']]],
+ ['Operations',[['meetings','Meetings'],['deadlines','Deadlines'],['reminders','Reminders'],['archive','Archive']]],
+ ['Finance & admin',[['billing','Billing'],['expenses','Expenses'],['hr','HR'],['reports','Reports'],['settings','Settings / Members']]]];
+const memberInitials=name=>String(name||'M').replace(/\(.*?\)/g,'').split(/[\s—-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'M';
+function accessChips(m){const p=normalizePerms(m.perms,m.role);
+ const mods=RBAC_MODULES.filter(([mod])=>p[mod].view).map(([,l])=>l);
+ const sp=RBAC_SPECIAL.filter(([sp])=>p.special[sp]).map(([,l])=>l.split(' /')[0].replace('See ',''));
+ const all=[...mods,...sp];if(!all.length)return '<span class="access-chip muted-chip">No module access</span>';
+ const shown=all.slice(0,4),extra=all.length-shown.length;
+ return shown.map(x=>`<span class="access-chip">${esc(x)}</span>`).join('')+(extra?`<span class="access-chip more-chip" title="${esc(all.slice(4).join(', '))}">+${extra} more</span>`:'')}
+function groupedMatrixHTML(perms,editable){
+ return `<div class="rbac-groups">${RBAC_GROUPS.map(([gname,mods],gi)=>{
+  const on=mods.reduce((n,[mod])=>n+RBAC_ACTIONS.filter(a=>perms[mod][a]).length,0);
+  return `<details class="rbac-group" ${gi===0?'open':''}>
+   <summary><span>${gname}</span><span class="rbac-group-count">${on} on</span></summary>
+   <div class="rbac-matrix-wrap"><table class="rbac-matrix" ${editable&&gi===0?'id="mb-matrix"':''}>
+   <thead><tr><th>Module</th>${RBAC_ACTIONS.map(a=>`<th>${a[0].toUpperCase()+a.slice(1)}</th>`).join('')}</tr></thead>
+   <tbody>${mods.map(([mod,label])=>`<tr><td>${label}</td>${RBAC_ACTIONS.map(a=>editable
+     ?`<td><input type="checkbox" data-perm="${mod}:${a}" ${perms[mod][a]?'checked':''} aria-label="${label} ${a}"></td>`
+     :`<td class="${perms[mod][a]?'perm-yes':'perm-no'}">${perms[mod][a]?'✓':'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+   </table></div></details>`}).join('')}</div>`}
+
 /* members page */
 const permSummary=m=>{const p=normalizePerms(m.perms,m.role);
  const mods=RBAC_MODULES.filter(([mod])=>p[mod].view).map(([,l])=>l);
@@ -2530,80 +2555,98 @@ VIEWS.members=function(){ensureMembers();
  if(!can('settings','view'))return `<div class="empty">🔐 Members &amp; Access is owner-only.
   Ask the chamber Owner/Admin to change your access.</div>`;
  const ms=DB.members.filter(m=>matchQ(m.name+' '+m.email+' '+m.role));
- return `<div class="row"><h2 style="margin:0">Members &amp; Access</h2>
- <span class="mut">Add your members and choose whom you give what access — per module, per person.</span>
- <span class="sp"></span><button class="btn small" onclick="memberForm()">+ Add member</button></div>
- <div class="grid" style="margin-top:16px">
- <div class="card kpi"><b>${DB.members.length}</b><span>Members</span></div>
- <div class="card kpi"><b>${DB.members.filter(m=>m.status==='Active').length}</b><span>Active members</span></div>
- <div class="card kpi"><b>${new Set(DB.members.map(m=>m.role)).size}</b><span>Roles in use</span></div>
- <div class="card kpi"><b>${DB.members.filter(isCustom).length}</b><span>Custom access</span></div></div>
- <div class="list">${ms.map(m=>`<div class="item clickable" onclick="memberDetail('${m.id}')">
-  <div><b>${esc(m.name)}</b> <span class="pill ${m.role==='Owner'?'ok':''}">${esc(m.role)}</span>
-  ${isCustom(m)?'<span class="pill warn">Custom access</span>':''}
-  <div class="mut">${esc(m.email)} · Last active ${m.lastActive?fmt(m.lastActive):'never'} · ${esc(permSummary(m))}</div></div>
-  <span class="sp"></span>
-  <span class="pill ${m.status==='Active'?'ok':'bad'}">${esc(m.status)}</span>
-  <button class="btn ghost small" onclick="event.stopPropagation();memberForm('${m.id}')">Edit</button>
-  <button class="btn ghost small" onclick="event.stopPropagation();memberInvite('${m.id}')">Invite link</button>
-  ${m.status==='Active'
-   ?`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Deactivate</button>`
-   :`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Activate</button>`}
-  <button class="btn ghost small" onclick="event.stopPropagation();memberRemove('${m.id}')">Remove</button>
- </div>`).join('')||'<div class="empty">No members match.</div>'}</div>
- <p class="mut">Members sign in from the login screen by choosing their name/email.
- Access changes apply at their next sign-in and immediately to page guards.</p>`};
+ return `<div class="members-page">
+ <div class="members-toolbar">
+  <p class="members-intro">Add your members and choose whom you give what access — per module, per person.</p>
+  <button class="btn" onclick="memberForm()">+ Add member</button>
+ </div>
+ <div class="grid members-kpis">
+  <div class="card kpi"><b>${DB.members.length}</b><span>Members</span><small>People in this workspace</small></div>
+  <div class="card kpi"><b>${DB.members.filter(m=>m.status==='Active').length}</b><span>Active members</span><small>Can sign in now</small></div>
+  <div class="card kpi"><b>${new Set(DB.members.map(m=>m.role)).size}</b><span>Roles in use</span><small>Role presets assigned</small></div>
+  <div class="card kpi"><b>${DB.members.filter(isCustom).length}</b><span>Custom access</span><small>Adjusted beyond preset</small></div>
+ </div>
+ <div class="member-grid">${ms.map(m=>`<article class="member-card clickable ${m.status!=='Active'?'is-off':''}" onclick="memberDetail('${m.id}')">
+   <div class="member-card-head">
+    <span class="member-avatar" aria-hidden="true">${esc(memberInitials(m.name))}</span>
+    <div class="member-ident">
+     <div class="member-name-row"><b>${esc(m.name)}</b><span class="pill ${m.role==='Owner'?'ok':''}">${esc(m.role)}</span>${isCustom(m)?'<span class="pill warn">Custom</span>':''}</div>
+     <div class="member-meta">${esc(m.email)}</div>
+     <div class="member-meta">Last active ${m.lastActive?fmt(m.lastActive):'never'}</div>
+    </div>
+    <span class="pill ${m.status==='Active'?'ok':'bad'} member-status">${esc(m.status)}</span>
+   </div>
+   <div class="member-access"><span class="member-access-label">Access</span><div class="access-chips">${accessChips(m)}</div></div>
+   <div class="member-actions">
+    <button class="btn small" onclick="event.stopPropagation();memberForm('${m.id}')">Edit</button>
+    <button class="btn ghost small" onclick="event.stopPropagation();memberInvite('${m.id}')">Invite</button>
+    ${m.status==='Active'
+     ?`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Deactivate</button>`
+     :`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Activate</button>`}
+    <button class="btn ghost small danger-btn" onclick="event.stopPropagation();memberRemove('${m.id}')">Remove</button>
+   </div>
+  </article>`).join('')||'<div class="empty">No members match.</div>'}</div>
+ <p class="mut members-footnote">Members sign in from the login screen by choosing their name/email.
+ Access changes apply at their next sign-in and immediately to page guards.</p></div>`};
 window.memberDetail=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
  const p=normalizePerms(m.perms,m.role);
- openDrawer(`<div class="row"><span class="pill">${esc(m.role)}</span>
+ openDrawer(`<div class="drawer-section member-drawer-head">
+ <div class="row"><span class="pill">${esc(m.role)}</span>
  <span class="pill ${m.status==='Active'?'ok':'bad'}">${esc(m.status)}</span>
+ ${isCustom(m)?'<span class="pill warn">Custom access</span>':''}
  <span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">✕ Close</button></div>
- <h2>${esc(m.name)}</h2>
+ <div class="member-drawer-ident"><span class="member-avatar large" aria-hidden="true">${esc(memberInitials(m.name))}</span>
+ <div><h2>${esc(m.name)}</h2><div class="mut">${esc(m.email)}</div></div></div></div>
+ <div class="drawer-section"><h3>Details</h3>
  <dl class="kv"><dt>Email</dt><dd>${esc(m.email)}</dd><dt>Role</dt><dd>${esc(m.role)}${isCustom(m)?' (custom access)':' (role preset)'}</dd>
- <dt>Last active</dt><dd>${m.lastActive?fmt(m.lastActive):'never'}</dd>
- <dt>Special</dt><dd>${RBAC_SPECIAL.filter(([s])=>p.special[s]).map(([,l])=>esc(l)).join(', ')||'None'}</dd></dl>
- <h3>Permission matrix</h3><div class="rbac-matrix-wrap"><table class="rbac-matrix">
- <tr><th>Module</th>${RBAC_ACTIONS.map(a=>`<th>${a}</th>`).join('')}</tr>
- ${RBAC_MODULES.map(([mod,label])=>`<tr><td>${label}</td>${RBAC_ACTIONS.map(a=>
-  `<td>${p[mod][a]?'✓':'—'}</td>`).join('')}</tr>`).join('')}</table></div>
- <div class="row" style="margin-top:14px">
+ <dt>Last active</dt><dd>${m.lastActive?fmt(m.lastActive):'never'}</dd></dl></div>
+ <div class="drawer-section"><h3>Special permissions</h3>
+ <div class="access-chips">${RBAC_SPECIAL.filter(([sp])=>p.special[sp]).map(([,l])=>`<span class="access-chip">${esc(l)}</span>`).join('')||'<span class="access-chip muted-chip">None</span>'}</div></div>
+ <div class="drawer-section"><h3>Permission matrix</h3>${groupedMatrixHTML(p,false)}</div>
+ <div class="drawer-section member-drawer-actions">
  <button class="btn small" onclick="memberForm('${m.id}')">Edit access</button>
  <button class="btn ghost small" onclick="memberInvite('${m.id}')">Copy invite link</button>
  <button class="btn ghost small" onclick="memberToggle('${m.id}');memberDetail('${m.id}')">${m.status==='Active'?'Deactivate':'Activate'}</button>
  </div>`)};
 
 /* add / edit member with matrix */
-function matrixHTML(perms){return `<div class="rbac-matrix-wrap"><table class="rbac-matrix" id="mb-matrix">
- <tr><th>Module</th>${RBAC_ACTIONS.map(a=>`<th>${a[0].toUpperCase()+a.slice(1)}</th>`).join('')}</tr>
- ${RBAC_MODULES.map(([mod,label])=>`<tr><td>${label}</td>${RBAC_ACTIONS.map(a=>
-  `<td><input type="checkbox" data-perm="${mod}:${a}" ${perms[mod][a]?'checked':''} aria-label="${label} ${a}"></td>`).join('')}</tr>`).join('')}
- </table></div>
- <h3>Special permissions</h3><div class="rbac-special">
- ${RBAC_SPECIAL.map(([s,label])=>`<label class="rbac-check"><input type="checkbox" data-special="${s}" ${perms.special[s]?'checked':''}> ${label}</label>`).join('')}
- </div>`}
+function matrixHTML(perms){return `<div id="mb-matrix-root">${groupedMatrixHTML(perms,true)}
+ <section class="rbac-special-card"><h3>Special permissions</h3>
+ <p class="mut">Sensitive access, granted separately from module permissions.</p>
+ <div class="rbac-special">
+ ${RBAC_SPECIAL.map(([sp,label])=>`<label class="rbac-check"><input type="checkbox" data-special="${sp}" ${perms.special[sp]?'checked':''}> <span>${label}</span></label>`).join('')}
+ </div></section></div>`}
 window.memberPresetFill=function(role){
  const p=presetPerms(role);
- document.querySelectorAll('#mb-matrix [data-perm]').forEach(cb=>{
+ document.querySelectorAll('#mb-matrix-root [data-perm]').forEach(cb=>{
   const [mod,act]=cb.dataset.perm.split(':');cb.checked=!!p[mod][act]});
  document.querySelectorAll('[data-special]').forEach(cb=>{cb.checked=!!p.special[cb.dataset.special]});
+ document.querySelectorAll('.role-preset-chip').forEach(ch=>ch.classList.toggle('on',ch.dataset.role===role));
+ document.querySelectorAll('#mb-matrix-root .rbac-group').forEach((g,gi)=>{const mods=RBAC_GROUPS[gi][1];
+  const on=mods.reduce((n,[mod])=>n+RBAC_ACTIONS.filter(a=>p[mod][a]).length,0);
+  const c=g.querySelector('.rbac-group-count');if(c)c.textContent=on+' on'});
  const cw=$('#mb-client-wrap');if(cw)cw.style.display=role==='Client'?'grid':'none'};
+window.memberRoleChip=function(role){const sel=$('#mb-role');if(sel)sel.value=role;memberPresetFill(role)};
 window.memberForm=function(id){ensureMembers();
  if(!can('settings','edit')&&!can('settings','create')){toast('Members & Access is owner-only');return}
  const m=id?DB.members.find(x=>x.id===id):null;
  const role=m?m.role:'Counsel',perms=m?normalizePerms(m.perms,m.role):presetPerms(role);
- $('#dlg2body').innerHTML=`<h2>${m?'Edit member':'Add member'}</h2>
- <p class="mut">Choose a role preset, then tick exactly what this person may view, create, edit and delete.</p>
- <form id="mbform" style="padding:0">
+ $('#dlg2body').innerHTML=`<div class="member-form-head"><h2>${m?'Edit member':'Add member'}</h2>
+ <p class="mut">Start from a role preset, then fine-tune exactly what this person may view, create, edit and delete.</p></div>
+ <form id="mbform" class="member-form" style="padding:0">
  <label>Full name<input id="mb-name" required value="${esc(m?m.name:'')}" placeholder="e.g. Counsel — Rahman"></label>
  <label>Email<input id="mb-email" type="email" required value="${esc(m?m.email:'')}" placeholder="name@chamber.example"></label>
- <label>Role<select id="mb-role" onchange="memberPresetFill(this.value)">
-  ${RBAC_ROLES.map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label>
+ <div class="full role-preset-field"><span class="field-label">Role preset</span>
+  <div class="role-preset-chips">${RBAC_ROLES.map(r=>`<button type="button" class="role-preset-chip ${r===role?'on':''}" data-role="${r}" onclick="memberRoleChip('${r}')">${r}</button>`).join('')}</div>
+  <label class="role-preset-select">Role<select id="mb-role" onchange="memberPresetFill(this.value)">
+  ${RBAC_ROLES.map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label></div>
  <label>Status<select id="mb-status">
   <option ${(!m||m.status==='Active')?'selected':''}>Active</option>
   <option ${m&&m.status==='Deactivated'?'selected':''}>Deactivated</option></select></label>
  <label id="mb-client-wrap" style="display:${role==='Client'?'grid':'none'}">Linked client
   <select id="mb-client">${DB.clients.map(c=>`<option value="${c.id}" ${m&&m.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
- <h3 class="full">Permission matrix</h3>
+ <div class="full member-matrix-head"><h3>Permission matrix</h3>
+ <span class="mut">Grouped by area — expand a group to adjust its modules.</span></div>
  <div class="full">${matrixHTML(perms)}</div>
  <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
  <button class="btn">${m?'Save member':'Add member'}</button></div></form>`;
@@ -2613,7 +2656,7 @@ window.memberForm=function(id){ensureMembers();
   if(!name||!email.includes('@')){toast('Enter name and valid email');return}
   if(DB.members.some(x=>x.email===email&&(!m||x.id!==m.id))){toast('A member with this email already exists');return}
   const p=blankPerms();
-  document.querySelectorAll('#mb-matrix [data-perm]').forEach(cb=>{
+  document.querySelectorAll('#mb-matrix-root [data-perm]').forEach(cb=>{
    const [mod,act]=cb.dataset.perm.split(':');p[mod][act]=cb.checked});
   document.querySelectorAll('[data-special]').forEach(cb=>{p.special[cb.dataset.special]=cb.checked});
   if(newRole==='Owner'){const full=presetPerms('Owner');Object.assign(p,full)}
