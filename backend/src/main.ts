@@ -249,10 +249,14 @@ class Api{
 }
 @Module({controllers:[Api]})class AppModule{}
 async function bootstrap(){mfaPolicy();if(process.env.MINDCRM_DEFAULT_WORKSPACE)parse(uuid,process.env.MINDCRM_DEFAULT_WORKSPACE);if(!process.env.DATABASE_URL||!process.env.SUPABASE_URL||!process.env.SUPABASE_ANON_KEY)throw new Error('Required deployment configuration missing');const runtime=(await pool.query("SELECT current_user AS name, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb FROM pg_roles WHERE rolname=current_user")).rows[0];if(!runtime||runtime.rolsuper||runtime.rolbypassrls||runtime.rolcreaterole||runtime.rolcreatedb||runtime.name!=='mindcrm_runtime')throw new Error('API requires the dedicated least-privileged mindcrm_runtime role');const app=await NestFactory.create<NestExpressApplication>(AppModule,{logger:['error','warn','log']});app.useBodyParser('json',{limit:'800kb'});app.disable('x-powered-by');
-/* TODO(security): extract trial UI inline JS/CSS to external files, then drop
-   'unsafe-inline' from scriptSrc/scriptSrcAttr/styleSrc. Until then inline is
-   required for legal.html sign-in; all other directives stay locked down. */
-app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'"],scriptSrcAttr:["'unsafe-inline'"],styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com"],fontSrc:["'self'","https://fonts.gstatic.com"],connectSrc:["'self'",new URL(process.env.SUPABASE_URL).origin],imgSrc:["'self'","data:"],objectSrc:["'none'"],baseUri:["'self'"],formAction:["'self'"],frameAncestors:["'none'"],workerSrc:["'self'"],manifestSrc:["'self'"]}},
+/* CSP: legal.html inline JS/CSS extracted to legal.js/legal-ui.css, so
+   scriptSrc/styleSrc are 'self' (+ Google Fonts CSS). Remaining unsafe-inline:
+   scriptSrcAttr (onclick= handlers in legal.html/legal.js templates) and
+   styleSrcAttr (style= attributes). TODO(security): refactor inline handlers
+   to addEventListener/delegation and style attributes to classes, then drop
+   both. Note legal-auth.html (standalone, unwired) still uses inline+CDN
+   script and will not run under this policy. */
+app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],scriptSrcAttr:["'unsafe-inline'"],styleSrc:["'self'","https://fonts.googleapis.com"],styleSrcAttr:["'unsafe-inline'"],fontSrc:["'self'","https://fonts.gstatic.com"],connectSrc:["'self'",new URL(process.env.SUPABASE_URL).origin],imgSrc:["'self'","data:"],objectSrc:["'none'"],baseUri:["'self'"],formAction:["'self'"],frameAncestors:["'none'"],workerSrc:["'self'"],manifestSrc:["'self'"]}},
 hsts:{maxAge:31536000,includeSubDomains:true,preload:true},noSniff:true,frameguard:{action:'deny'},referrerPolicy:{policy:'no-referrer'},crossOriginOpenerPolicy:{policy:'same-origin'},crossOriginResourcePolicy:{policy:'same-origin'}}));
 app.use((_req:Request,res:Response,next:NextFunction)=>{res.setHeader('Permissions-Policy','camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()');next();});// Basic single-process rate limiter. No trust of caller-supplied forwarding headers.
 const rateLimit=Number(process.env.MINDCRM_RATE_LIMIT_PER_MINUTE||300);if(!Number.isInteger(rateLimit)||rateLimit<60||rateLimit>3000)throw new Error('Invalid API rate limit');
