@@ -470,3 +470,53 @@ th { position: static !important; }
 .kpi.clickable:hover { border-color: var(--violet2); }
 #view { scroll-margin-top: 96px; }
 h2 { scroll-margin-top: 96px; }
+
+/* Showcase compact fix 2026-12-15: drawer/owner/KPI too big, KPI clipped */
+.main { padding: 16px clamp(16px, 2.6vw, 38px) 48px; min-width: 0; }
+.top { padding: 8px 0 10px; margin-bottom: 14px; gap: 8px; }
+.pagehead { min-width: 150px; }
+.pagehead h1 { font-size: 23px; }
+.pagesub { font-size: 11.5px; margin-top: 2px; }
+.searchwrap { flex: 0 1 280px; min-width: 180px; }
+.search { min-height: 38px; padding: 8px 12px; }
+.top .btn { min-height: 36px; padding: 7px 11px; font-size: 13px; border-radius: 10px; }
+.grid { grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.grid > * { min-width: 0; }
+.kpi { min-height: 82px; padding: 12px 14px 11px 16px; }
+.kpi::after { width: 30px; height: 30px; right: 10px; top: 10px; font-size: 14px; border-radius: 9px; }
+.kpi b { font-size: 23px; line-height: 1.15; margin-bottom: 3px; padding-right: 36px; overflow-wrap: anywhere; }
+.kpi span { font-size: 11px; line-height: 1.35; display: block; }
+.card { padding: 16px; }
+h2 { margin: 20px 0 10px; font-size: 16px; }
+
+/* Sidebar owner/session card: compact, buttons inline */
+.side { padding: 18px 14px 14px; }
+.sub { padding-bottom: 12px; margin-bottom: 6px; }
+.side .foot { margin-top: 8px; padding: 9px 10px; font-size: 12px; line-height: 1.4; border-radius: 10px; }
+.side .foot #whoami { font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.side .foot #whoami b { font-size: 13px; }
+.side .foot .btn.ghost { min-height: 28px; padding: 4px 8px; font-size: 12px; border-radius: 8px; margin-top: 6px !important; }
+.side .foot .btn.ghost + .btn.ghost { margin-left: 4px; }
+
+/* Case drawer: narrower + tighter */
+.drawer { width: min(440px, 94vw); padding: 20px 18px 24px; font-size: 13.5px; }
+.drawer h2 { font-size: 19px; margin-top: 8px; }
+.drawer h3 { margin: 15px 0 7px; font-size: 14px; }
+.drawer .kv { grid-template-columns: 112px 1fr; gap: 5px 10px; padding: 10px 12px; margin: 10px 0; border-radius: 12px; }
+.drawer .kv dt, .drawer .kv dd { font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+.drawer .card { padding: 12px; }
+.drawer .item { padding: 10px 12px; min-height: 0; }
+.drawer .btn.small { min-height: 32px; padding: 5px 9px; font-size: 12.5px; }
+.drawer .pill { font-size: 11px; }
+
+@media (max-width: 1440px) and (min-width: 981px) {
+  .grid { grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); }
+  .kpi b { font-size: 21px; }
+}
+@media (max-width: 680px) {
+  .drawer { width: 100vw; padding: 16px 14px 28px; }
+  .drawer .kv { grid-template-columns: 104px 1fr; }
+  .kpi { min-height: 76px; }
+  .kpi b { font-size: 20px; }
+  .top .btn { min-height: 36px; }
+}
