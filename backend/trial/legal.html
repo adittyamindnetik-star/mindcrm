@@ -416,12 +416,12 @@ function isHoliday(iso){return !!holidayName(iso)}
 function addHoliday(){const d=$('#hol-date').value,n=$('#hol-name').value.trim();if(!d){toast('Pick a date first');return}
  DB.holidays.push({date:d,name:n||'Court holiday'});save();render();toast('Holiday added')}
 function alerts(){const t=todayISO(),tm=addDays(t,1),out=[];
- DB.orders.filter(o=>o.expires<=addDays(t,3)).forEach(o=>out.push({icon:'⏳',kind:'Order expiring',text:o.type+' — '+caseLabel(caseById(o.case))+' expires '+fmt(o.expires),go:()=>{page='work';render()}}));
- DB.tasks.filter(x=>x.status==='Open'&&x.due<t).forEach(x=>out.push({icon:'🔴',kind:'Overdue task',text:x.title+' ('+x.assignee+')',go:()=>{page='work';render()}}));
- DB.tasks.filter(x=>x.status==='For review').forEach(x=>out.push({icon:'👀',kind:'For review',text:x.title,go:()=>{page='work';render()}}));
- DB.cases.filter(k=>k.status==='Running'&&!k.next).forEach(k=>out.push({icon:'📅',kind:'Needs a date',text:caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent,go:()=>{page='diary';render()}}));
- DB.cases.filter(k=>k.status==='Running'&&k.next===tm).forEach(k=>out.push({icon:'⚖️',kind:'Listed tomorrow',text:caseLabel(k)+' · '+(k.purpose||'')+' · pull the file tonight',go:()=>{page='today';render()}}));
- DB.cases.filter(k=>k.status==='Running'&&k.next&&isHoliday(k.next)).forEach(k=>out.push({icon:'🏖️',kind:'Date on holiday',text:caseLabel(k)+' next date '+fmt(k.next)+' is '+holidayName(k.next),go:()=>{page='diary';render()}}));
+ DB.orders.filter(o=>o.expires<=addDays(t,3)).forEach(o=>out.push({icon:'⏳',kind:'Order expiring',text:o.type+' — '+caseLabel(caseById(o.case))+' expires '+fmt(o.expires),go:()=>caseDetail(o.case)}));
+ DB.tasks.filter(x=>x.status==='Open'&&x.due<t).forEach(x=>out.push({icon:'🔴',kind:'Overdue task',text:x.title+' ('+x.assignee+')',go:()=>x.case?caseDetail(x.case):taskDetail(x.id)}));
+ DB.tasks.filter(x=>x.status==='For review').forEach(x=>out.push({icon:'👀',kind:'For review',text:x.title,go:()=>x.case?caseDetail(x.case):taskDetail(x.id)}));
+ DB.cases.filter(k=>k.status==='Running'&&!k.next).forEach(k=>out.push({icon:'📅',kind:'Needs a date',text:caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent,go:()=>caseDetail(k.id)}));
+ DB.cases.filter(k=>k.status==='Running'&&k.next===tm).forEach(k=>out.push({icon:'⚖️',kind:'Listed tomorrow',text:caseLabel(k)+' · '+(k.purpose||'')+' · pull the file tonight',go:()=>caseDetail(k.id)}));
+ DB.cases.filter(k=>k.status==='Running'&&k.next&&isHoliday(k.next)).forEach(k=>out.push({icon:'🏖️',kind:'Date on holiday',text:caseLabel(k)+' next date '+fmt(k.next)+' is '+holidayName(k.next),go:()=>caseDetail(k.id)}));
  return out}
 function updateBell(){const b=$('#bellbadge');if(!b)return;const n=alerts().length;b.textContent=n;b.style.display=n?'flex':'none'}
 function alertCenter(){const list=alerts();
@@ -1815,6 +1815,177 @@ caseDetail=function(id){_caseDetailBrief(id);const k=caseById(id);if(!k)return;
  const h2=d.querySelector('h2');
  if(h2&&h2.nextSibling)d.insertBefore(row,h2.nextSibling);else d.appendChild(row)};
 resetIdle();
+})();
+
+
+/* ===== Showcase fix 2026-12-15: scroll lock, no overlap/flicker, every row clickable ===== */
+(function(){
+/* --- detail popups for non-case entities --- */
+function detailPopup(title,rows,foot){
+ const d=document.querySelector('#dlg2'),b=document.querySelector('#dlg2body');if(!d||!b)return;
+ b.innerHTML=`<div class="row"><h2 style="margin:0">${esc(title)}</h2><span class="sp"></span>`+
+  `<button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>`+
+  `<dl class="kv">${rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>`<dt>${esc(r[0])}</dt><dd>${r[1]}</dd>`).join('')}</dl>`+(foot||'');
+ if(!d.open)d.showModal();syncScrollLock()}
+window.taskDetail=function(id){const x=DB.tasks.find(t=>t.id===id);if(!x)return;
+ const k=x.case?caseById(x.case):null;
+ detailPopup('Task — '+x.title,[['Assignee',esc(x.assignee||'—')],['Due',fmt(x.due)],
+  ['Status',esc(x.status)],['Case',k?esc(caseLabel(k)):'—']],
+  `<div class="row">${k?`<button class="btn small" onclick="document.querySelector('#dlg2').close();caseDetail('${k.id}')">Open case</button>`:''}`+
+  `<button class="btn ghost small" onclick="document.querySelector('#dlg2').close();page='work';render()">Open Work</button></div>`)};
+window.matterDetail=function(id){const m=DB.matters.find(t=>t.id===id);if(!m)return;
+ detailPopup('Matter — '+m.title,[['Client',esc(clientName(m.client))],['Opposite party',esc(m.opposite||'—')],
+  ['Nature',esc(m.nature||'—')],['Status',esc(m.status)],['Opened',fmt(m.opened)]],
+  `<div class="row"><button class="btn small" onclick="document.querySelector('#dlg2').close();clientDetail('${m.client}')">View client</button>`+
+  (m.status!=='Filed'?`<button class="btn ghost small" onclick="document.querySelector('#dlg2').close();fileMatter('${m.id}')">File as case</button>`:'')+`</div>`)};
+window.memberDetail=function(name){const m=DB.team.find(t=>t.name===name);if(!m)return;
+ const ks=DB.cases.filter(k=>k.handler===name),ts=DB.tasks.filter(x=>x.assignee===name);
+ detailPopup(m.name,[['Role',esc(m.role||'—')],['Running cases',ks.filter(k=>k.status==='Running').length],
+  ['Open tasks',ts.filter(x=>x.status!=='Done').length],['For review',ts.filter(x=>x.status==='For review').length],
+  ['Cases',ks.map(k=>esc(caseLabel(k))).join('<br>')||'—']],
+  `<div class="row"><button class="btn small" onclick="document.querySelector('#dlg2').close();page='work';render()">Open Work</button>`+
+  `<button class="btn ghost small" onclick="document.querySelector('#dlg2').close();actPerson='${name.replace(/'/g,"\\'")}';page='activity';render()">Activity</button></div>`)};
+window.noticeDetail=function(title){const n=DB.notices.find(t=>t.title===title);if(!n)return;
+ detailPopup(n.title,[['Source',esc(n.source||'—')],['Date',fmt(n.at)],
+  ['Note','Verify on the official Supreme Court list before court.']])};
+window.genericDetail=function(title,text){
+ detailPopup(title||'Detail',[['Detail',esc(text||'')]])};
+function goPage(p,setup){if(setup)setup();page=p;render();try{window.scrollTo(0,0)}catch(e){}}
+
+/* --- scroll lock manager: drawer/dialog/palette/lock/login --- */
+let _savedScrollY=null,_lockCount=0;
+function anyOverlayOpen(){
+ const dw=document.querySelector('#drawerwrap');
+ if(dw&&dw.style.display==='block')return true;
+ if(document.querySelector('dialog[open]'))return true;
+ const cm=document.querySelector('#cmdk-wrap');
+ if(cm&&cm.style.display==='flex')return true;
+ const lk=document.querySelector('#lockwrap');
+ if(lk&&lk.style.display==='flex')return true;
+ const lg=document.querySelector('#loginwrap');
+ if(lg&&lg.style.display!=='none'&&!SESSION)return true;
+ return false}
+function syncScrollLock(){
+ const open=anyOverlayOpen(),html=document.documentElement,body=document.body;
+ if(open&&!body.classList.contains('scroll-locked')){
+  _savedScrollY=window.scrollY||0;
+  body.style.top=(-_savedScrollY)+'px';
+  body.classList.add('scroll-locked');html.classList.add('scroll-locked');
+ }else if(!open&&body.classList.contains('scroll-locked')){
+  body.classList.remove('scroll-locked');html.classList.remove('scroll-locked');
+  body.style.top='';
+  if(_savedScrollY!=null){try{window.scrollTo(0,_savedScrollY)}catch(e){}}
+  _savedScrollY=null}}
+window.syncScrollLock=syncScrollLock;
+/* wrap drawer open/close (caseDetail/clientDetail call openDrawer; some set display directly) */
+const _openDrawer=openDrawer,_closeDrawer=closeDrawer;
+openDrawer=function(html){_openDrawer(html);const dr=document.querySelector('#drawer');
+ if(dr)dr.scrollTop=0;enhanceClickable(dr);syncScrollLock()};
+closeDrawer=function(){_closeDrawer();syncScrollLock()};
+/* dialogs: native showModal locks in real browsers, but body still chains in some; lock explicitly */
+['#dlg','#dlg2'].forEach(sel=>{const d=document.querySelector(sel);if(!d)return;
+ d.addEventListener('close',()=>setTimeout(syncScrollLock,0))});
+const _showModal=HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal=function(){_showModal.call(this);syncScrollLock()};
+const _dlgClose=HTMLDialogElement.prototype.close;
+HTMLDialogElement.prototype.close=function(){_dlgClose.call(this);setTimeout(syncScrollLock,0)};
+/* palette + lock + login display changes: observe style attr only, cheap, no text mutation */
+new MutationObserver(()=>syncScrollLock()).observe(document.body,
+ {attributes:true,attributeFilter:['style'],subtree:true});
+/* Escape closes drawer */
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){const dw=document.querySelector('#drawerwrap');
+  if(dw&&dw.style.display==='block')closeDrawer()}});
+
+/* --- clickability enhancer: no dead rows/cards/KPIs --- */
+function actionFor(el){
+ const text=(el.textContent||'').replace(/\s+/g,' ').trim();
+ if(!text)return null;
+ /* KPI cards by label */
+ if(el.classList.contains('kpi')){
+  const label=(el.querySelector('span')?.textContent||'').trim();
+  const L=label.toLowerCase();
+  if(/client/.test(L)&&!/fee|due/.test(L))return()=>goPage('clients');
+  if(/running case/.test(L))return()=>goPage('cases',()=>{statusTab='Running';courtTab='all'});
+  if(/disposed/.test(L))return()=>goPage('cases',()=>{statusTab='Disposed';courtTab='all'});
+  if(/matter/.test(L))return()=>goPage('matters');
+  if(/hearing|listed/.test(L))return()=>goPage('diary',()=>{diaryMode='day';diaryDate=todayISO()});
+  if(/order/.test(L))return()=>goPage('work');
+  if(/work due|overdue/.test(L))return()=>goPage('work');
+  if(/need.*date/.test(L))return()=>goPage('diary',()=>{diaryMode='week'});
+  if(/alert/.test(L))return()=>alertCenter();
+  if(/fee|payment|due|received|outstanding|retainer/.test(L))return()=>goPage('reminders');
+  if(/file|document|missing/.test(L))return()=>goPage('files');
+  if(/case/.test(L))return()=>goPage('cases',()=>{statusTab='All'});
+  return()=>goPage('command')}
+ /* onboarding steps */
+ if(el.classList.contains('step')){
+  if(/client/i.test(text))return()=>openForm('client');
+  if(/case/i.test(text))return()=>openForm('case');
+  if(/locker/i.test(text))return()=>goPage('files');
+  if(/reminder/i.test(text))return()=>goPage('reminders');
+  return null}
+ /* exact entity matches, longest first */
+ const byLen=(a,b)=>b.length-a.length;
+ const caseHit=DB.cases.map(k=>[caseLabel(k),k]).sort((a,b)=>byLen(a[0],b[0]))
+  .find(([l])=>l&&text.includes(l));
+ /* report handler rows / team cards before client (handler names contain client-ish words) */
+ const teamHit=DB.team.map(m=>m.name).sort(byLen).find(n=>text.includes(n));
+ const matterHit=DB.matters.map(m=>[m.title,m]).sort((a,b)=>byLen(a[0],b[0]))
+  .find(([l])=>l&&text.includes(l));
+ const taskHit=DB.tasks.map(x=>[x.title,x]).sort((a,b)=>byLen(a[0],b[0]))
+  .find(([l])=>l&&text.includes(l));
+ const clientHit=DB.clients.map(c=>[c.name,c]).sort((a,b)=>byLen(a[0],b[0]))
+  .find(([l])=>l&&text.includes(l));
+ const noticeHit=(DB.notices||[]).map(n=>n.title).sort(byLen).find(n=>text.includes(n));
+ if(page==='chamber'&&teamHit&&el.classList.contains('card'))return()=>memberDetail(teamHit);
+ if(matterHit&&!caseHit)return()=>matterDetail(matterHit[1].id);
+ if(taskHit&&!caseHit)return()=>taskDetail(taskHit[1].id);
+ if(caseHit)return()=>caseDetail(caseHit[1].id);
+ if(noticeHit)return()=>noticeDetail(noticeHit);
+ if(clientHit)return()=>clientDetail(clientHit[1].id);
+ if(teamHit)return()=>memberDetail(teamHit);
+ /* court names in reports */
+ const courtHit=Object.entries(COURTS).find(([,l])=>text.startsWith(l));
+ if(courtHit)return()=>goPage('cases',()=>{courtTab=courtHit[0];statusTab='Running'});
+ /* places/lockers */
+ const placeHit=[...new Set(DB.files.map(f=>f.place))].sort(byLen).find(p=>p&&text.includes(p));
+ if(placeHit)return()=>goPage('files');
+ /* fallback: detail popup with row text (notices, holidays, outbox, monthly, decided) */
+ return()=>genericDetail(text.slice(0,60),text)}
+function enhanceClickable(root){
+ const scope=root||document.querySelector('#view');if(!scope)return;
+ scope.querySelectorAll('.item,.card,tr,.step').forEach(el=>{
+  if(el.dataset.clickEnhanced)return;
+  if(el.closest('dialog'))return;
+  if(el.tagName==='TR'&&el.querySelector('th'))return;
+  if(el.classList.contains('onboard'))return;
+  if(el.querySelector('input,select,textarea')&&!el.classList.contains('item'))return;
+  if(el.classList.contains('card')&&!el.classList.contains('kpi')&&el.querySelector('.item,tr'))return;
+  const hasInline=el.hasAttribute('onclick');
+  const act=hasInline?null:actionFor(el);
+  if(!hasInline&&!act)return;
+  el.dataset.clickEnhanced='1';
+  el.classList.add('clickable');
+  el.setAttribute('role','button');el.setAttribute('tabindex','0');
+  if(act)el.addEventListener('click',e=>{
+   if(e.target.closest('button,a,input,select,textarea,label'))return;
+   const inner=e.target.closest('.item,tr,.card,.step');
+   if(inner&&inner!==el)return;
+   act()});
+  el.addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&e.target===el){e.preventDefault();el.click()}})})}
+window.enhanceClickable=enhanceClickable;
+/* run after every render (render already wrapped by lang layer; wrap outermost) */
+const _renderFix=render;
+render=function(){_renderFix();enhanceClickable(document.querySelector('#view'));
+ const dr=document.querySelector('#drawer');
+ if(dr&&document.querySelector('#drawerwrap').style.display==='block')enhanceClickable(dr);
+ syncScrollLock()};
+/* drawer content injected by later wrappers (health/retainer/brief) — enhance on open already;
+   also enhance alerts dialog items are inline-clickable already */
+enhanceClickable(document.querySelector('#view'));
+syncScrollLock();
 })();
 
 applyTheme();

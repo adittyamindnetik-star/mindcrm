@@ -446,3 +446,27 @@ html[data-theme="dark"] .tabs button.on { background: #6444c8; border-color: #64
   .top { position: static; backdrop-filter: none; }
   .empty::before, .drawer::before { display: none !important; }
 }
+
+/* Showcase fix 2026-12-15: scroll lock + no sticky overlap/flicker */
+html.scroll-locked, body.scroll-locked { overflow: hidden !important; }
+body.scroll-locked { position: fixed; left: 0; right: 0; width: 100%; }
+html, body { overscroll-behavior-y: contain; }
+.main { overscroll-behavior: contain; }
+.drawerwrap { overscroll-behavior: contain; }
+.drawer { overflow-y: auto; overscroll-behavior: contain; height: 100dvh; -webkit-overflow-scrolling: touch; }
+dialog { overscroll-behavior: contain; max-height: 92dvh; overflow-y: auto; }
+.cmdk-wrap, #lockwrap, .loginwrap { overscroll-behavior: contain; }
+/* sticky glass blur repaints whole page on scroll -> solid header, no blur */
+.top { backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  background: var(--bg); z-index: 30; border-bottom: 1px solid var(--line);
+  box-shadow: 0 6px 14px -12px rgb(17 26 49 / 35%); }
+/* sticky table headers overlapped content under header -> static */
+th { position: static !important; }
+/* hover transforms cause section shift/flicker while scrolling */
+.item:hover, .card:hover, .cal-d:not(.blank):hover, .nav button:hover, .btn:hover { transform: none !important; }
+.clickable { cursor: pointer; }
+.item.clickable:hover, .card.clickable:hover, tr.clickable:hover td { background: rgb(109 75 216 / 6%); }
+.card.clickable:hover { border-color: var(--violet2); }
+.kpi.clickable:hover { border-color: var(--violet2); }
+#view { scroll-margin-top: 96px; }
+h2 { scroll-margin-top: 96px; }
