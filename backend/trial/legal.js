@@ -1037,15 +1037,14 @@ function onboardCard(){
  let dismissed=false;try{dismissed=localStorage.getItem('mindlegal-onboard-dismissed')==='1'}catch(e){}
  if(dismissed)return '';
  const steps=onboardSteps(),done=steps.filter(s=>s.done).length;
- return `<div class="card onboard" id="onboard-card">
-  <div class="row"><h3 style="margin:0">Chamber setup — ${done}/${steps.length} done</h3>
+ return `<div class="card onboard onboard-compact" id="onboard-card">
+  <div class="onboard-head"><h3>Chamber setup — ${done}/${steps.length} done</h3>
   <span class="mut">${done===steps.length?'All set. Your chamber is ready.':'Four quick steps to a working chamber.'}</span>
-  <span class="sp"></span><button class="btn ghost small" onclick="dismissOnboard()">Dismiss</button></div>
-  <div class="fee-bar" style="margin-top:12px"><i style="width:${steps.length?done/steps.length*100:0}%"></i></div>
-  <div class="steps">${steps.map(s=>`<div class="step ${s.done?'done':''}">
-   <div><b>${s.done?'✓':'○'} ${esc(s.label)}</b></div>
-   ${s.done?'<div class="mut">Done</div>':`<button class="btn ghost small" style="margin-top:8px" onclick="${s.act}">${esc(s.btn)}</button>`}
-  </div>`).join('')}</div></div>`;
+  <span class="onboard-progress" aria-hidden="true"><i style="width:${steps.length?done/steps.length*100:0}%"></i></span>
+  <button class="btn ghost small" onclick="dismissOnboard()">Dismiss</button></div>
+  <div class="onboard-chips">${steps.map(s=>s.done
+   ?`<span class="onboard-chip done">✓ ${esc(s.label)}</span>`
+   :`<button type="button" class="onboard-chip todo" onclick="${s.act}">○ ${esc(s.label)} <b>${esc(s.btn)}</b></button>`).join('')}</div></div>`;
 }
 window.dismissOnboard=function(){try{localStorage.setItem('mindlegal-onboard-dismissed','1')}catch(e){}
  const el=$('#onboard-card');if(el)el.remove();toast('Setup checklist dismissed')};
