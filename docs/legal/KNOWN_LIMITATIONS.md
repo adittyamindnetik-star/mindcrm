@@ -1,3 +1,31 @@
+# Task 18 limitations and handover
+
+Branch `legal/deep-build-18` from `b27aa16`. No merge or deployment was performed. This task adds specifications, bilingual templates and a standalone CSP preview utility. Protected application files remain unchanged.
+
+## Phase evidence
+
+| Phase | Commit | Verification | Open work |
+| --- | --- | --- | --- |
+| 115 | `28645d2deaccfd4f4d1fe1be4e5e161e8e98dfb3` | Reviewed role and permission checks against source | Approve role bundles and verify legal permission provisioning |
+| 116 | `f33fee0d2269c3e18539d9831174500f752d0114` | Reviewed invitation flow and EN/BN templates | Verify provider email, expiry, claim and fallback |
+| 117 | `abfba4ccf133b9c1e1c04e302873ce3dfd4810d6` | Reviewed audit endpoint and event calls | Test complete event coverage and restricted reports |
+| 118 | `5ab6132d9af0a4713523c70dc5931dc99ccd2df8` | Three local extraction tests passed, both extracted baseline scripts passed node --check | Browser CSP enforcement and behavioral parity |
+| 119 | `f135ae83f8d8b52e16a614f00a72b8d15a893c0d` | Reviewed bilingual Q&A against current portal and RBAC code | Advocate review and staging access checks |
+| 120 | This commit | Preserves previous limitations below | Final integrated release review |
+
+## Release risks
+
+- Admin bypasses permission checks. Legal allow checks require all scope, so role labels do not enforce matter-specific access. Review actual workspace grants and confirm the admin permission registry supports legal permissions before provisioning.
+- The current audit endpoint returns at most 100 events. Complete access history and read-event coverage are not established.
+- The existing portal SQL permits null expiry and returns fee due for shared cases. Verify expiry policy, revocation and fee disclosure before a pilot.
+- The current HTML uses inline scripts, handlers and styles. Server Helmet policy can block them when served under those headers. The preview extracts classic script blocks only. Handler and style refactoring and browser tests remain necessary.
+- Invitation setup can return a temporary password when email setup fails. Review secure handling and external account creation failure paths before enabling invitations.
+- No live role assignment, invitation, portal, hosted browser, database or deployment tests were run. EN/BN copy requires review by an advocate and a Bangla reviewer.
+
+See [RBAC design](RBAC_DESIGN_EN_BN.md), [audit specification](ACCESS_AUDIT_REPORT_SPEC.md), [CSP plan](CSP_SECURITY_HARDENING_PLAN.md) and [showcase Q&A](SHOWCASE_RBAC_PORTAL_QA_EN_BN.md). Use the [Task 17 index](HANDOVER_INDEX_TASK17.md) for earlier documentation.
+
+---
+
 # Task 11 known limitations
 
 The preview pages and modules remain standalone. The existing legal page and backend routes are unchanged.
