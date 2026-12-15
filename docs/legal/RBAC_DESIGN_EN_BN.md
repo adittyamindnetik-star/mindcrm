@@ -35,3 +35,18 @@ R = legal:read, W = legal:write, F = legal:fees. A = all scope. Audit access is 
 ## Acceptance
 
 Test with separate fictional users and two workspaces. Verify denied writes, fee redaction, revoked membership, role changes and invitation claim. Test every route including exports and notifications. Record actual grants and exceptions before pilot approval.
+
+## বাংলা অনুমতি তালিকা
+
+এটি প্রস্তাবিত তালিকা। অনুমোদনের আগে বর্তমান API ও প্রকৃত ভূমিকার অনুমতি যাচাই করুন। পূর্ণ অর্থ হলো পুরো ওয়ার্কস্পেসে অনুমতি। ড্যাশ মানে প্রস্তাবিত অনুমতি নেই।
+
+| ভূমিকা | legal:read | legal:write | legal:fees | প্রশাসন ও নিরীক্ষা |
+| --- | --- | --- | --- | --- |
+| ওয়ার্কস্পেস প্রশাসক | পূর্ণ | পূর্ণ | Admin ব্যতিক্রমের মাধ্যমে | সদস্য ও ভূমিকা পরিচালনা |
+| দায়িত্বপ্রাপ্ত আইনজীবী | পূর্ণ | পূর্ণ | — | সদস্য পরিচালনা নয় |
+| জুনিয়র | পূর্ণ | পূর্ণ | — | সদস্য পরিচালনা নয় |
+| কেরানি | পূর্ণ | পূর্ণ | — | বিস্তৃত লেখার অনুমতি পৃথকভাবে পর্যালোচনা করুন |
+| হিসাব কর্মকর্তা | পূর্ণ | — | পূর্ণ | বিল লেখার জন্য অতিরিক্ত অনুমতি লাগতে পারে |
+| নিরীক্ষক | পূর্ণ | — | — | audit:read দেওয়ার আগে পরিসর পর্যালোচনা করুন |
+
+বর্তমান legal অনুমতি মামলা অনুযায়ী সীমিত বলে ধরে নেবেন না। কেরানি ও জুনিয়রের জন্য পূর্ণ লেখার অনুমতি বেশি বিস্তৃত হলে তা দেবেন না। ভূমিকা অনুযায়ী পরীক্ষা, অনুমোদন ও পুনঃপর্যালোচনা করুন।
