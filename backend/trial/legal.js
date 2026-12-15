@@ -2840,9 +2840,10 @@ if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{
  'Mark uploaded':'আপলোড হয়েছে','Fee paid vs due':'পরিশোধিত বনাম বকেয়া ফি','Next action':'পরবর্তী করণীয়',
  'Preview client dashboard':'মক্কেল ড্যাশবোর্ড দেখুন','Exit preview':'প্রিভিউ বন্ধ করুন','Welcome back':'আবার স্বাগতম',
  'Call counsel':'আইনজীবীকে কল করুন','Email counsel':'আইনজীবীকে ইমেইল করুন','WhatsApp counsel':'আইনজীবীকে হোয়াটসঅ্যাপ করুন',
- 'All':'সব','Payments':'পরিশোধ','Documents':'নথি','Meetings':'সাক্ষাৎ','Cases':'মামলা'});
+ 'All':'সব','Payments':'পরিশোধ','Documents':'নথি','Meetings':'সাক্ষাৎ','Cases':'মামলা',
+ 'Overview':'সারসংক্ষেপ','My Cases':'আমার মামলা','Documents & Meetings':'নথি ও সাক্ষাৎ'});
 const isClient=()=>!!(SESSION&&(SESSION.role==='Client'||SESSION.displayRole==='Client'));
-window._clientPreview=false;window.cdHist='all';window.cdOpen={};
+window._clientPreview=false;window.cdHist='all';window.cdOpen={};window.cdTab='overview';window._cdSessionKey=null;
 const raw=n=>'৳'+Number(n||0).toLocaleString('en-IN');
 const daysTo=iso=>iso?Math.round((new Date(iso+'T00:00')-new Date(todayISO()+'T00:00'))/864e5):null;
 const cdId=()=>isClient()?(SESSION.clientId||window.dashClient||(DB.clients[0]||{}).id):(window.dashClient||(DB.clients[0]||{}).id);
@@ -2885,6 +2886,7 @@ function guardClientNav(){document.querySelectorAll('#nav .nav-item').forEach(bt
   if(!isClient()&&/Client dashboard/.test(el.textContent))el.style.display='none'})}
 const _renderCD=render;
 render=function(){ensureCD();
+ if(!SESSION){window._cdSessionKey=null;window.cdTab='overview'}
  if(page==='clientdash'&&!isClient()&&!window._clientPreview){
   const order=['command','today','diary','cases','clients','files','deadlines','meetings','reminders','reports','hr','members'];
   page=order.find(p=>{try{return !window.rbacCan||rbacCan({command:'oneview',today:'oneview',diary:'diary',cases:'cases',clients:'clients',files:'files',deadlines:'deadlines',meetings:'meetings',reminders:'reminders',reports:'reports',hr:'hr',members:'settings'}[p],'view')}catch(e){return p==='command'}})||'command';
@@ -2892,8 +2894,10 @@ render=function(){ensureCD();
  if(isClient()&&!['clientdash','meetings'].includes(page))page='clientdash';
  _renderCD();guardClientNav()};
 /* preview only from Clients drawer */
-window.previewClientDash=function(id){window.dashClient=id;window._clientPreview=true;closeDrawer();page='clientdash';render();toast('Previewing client dashboard — exit preview to return')};
+window.previewClientDash=function(id){window.dashClient=id;window._clientPreview=true;window.cdTab='overview';window._cdSessionKey=null;closeDrawer();page='clientdash';render();toast('Previewing client dashboard — exit preview to return')};
 window.exitClientPreview=function(){window._clientPreview=false;page='clients';render()};
+const _doLogoutCD=doLogout;
+doLogout=function(){window.cdTab='overview';window._cdSessionKey=null;_doLogoutCD()};
 const _clientDetailCD=clientDetail;
 clientDetail=function(id){_clientDetailCD(id);
  if(isClient())return;const d=$('#drawer');if(!d||d.querySelector('#cd-preview-btn'))return;
@@ -2901,15 +2905,21 @@ clientDetail=function(id){_clientDetailCD(id);
  wrap.innerHTML=`<button class="btn ghost small" id="cd-preview-btn" onclick="previewClientDash('${id}')">🧑 Preview client dashboard</button>`;
  d.appendChild(wrap)};
 /* --- interactions (persisted) --- */
-window.cdScroll=id=>{const el=document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})};
-window.cdToggleCase=function(id){window.cdOpen[id]=!window.cdOpen[id];render();
+const CD_TAB_OF={'cd-cases':'cases','cd-timeline':'overview','cd-payments':'payments','cd-documents':'docs','cd-meetings':'docs','cd-message':'docs','cd-history':'overview','cd-notifications':'overview'};
+window.cdSetTab=function(tab,scrollId){window.cdTab=['overview','cases','payments','docs'].includes(tab)?tab:'overview';render();
+ if(scrollId)setTimeout(()=>{const el=document.getElementById(scrollId);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})},40);
+ else try{window.scrollTo(0,0)}catch(e){}};
+window.cdScroll=id=>{const tab=CD_TAB_OF[id]||(String(id).startsWith('cd-case-')?'cases':null);
+ if(tab&&window.cdTab!==tab){cdSetTab(tab,id);return}
+ const el=document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})};
+window.cdToggleCase=function(id){window.cdOpen[id]=!window.cdOpen[id];window.cdTab='cases';render();
  setTimeout(()=>cdScroll('cd-case-'+id),30)};
-window.cdExpandCase=function(id){window.cdOpen[id]=true;render();setTimeout(()=>cdScroll('cd-case-'+id),30)};
+window.cdExpandCase=function(id){window.cdOpen[id]=true;window.cdTab='cases';render();setTimeout(()=>cdScroll('cd-case-'+id),30)};
 window.cdSearch=function(q){q=String(q||'').toLowerCase();let shown=0;
  document.querySelectorAll('.cd-case-card').forEach(card=>{
   const hit=!q||(card.dataset.search||'').includes(q);card.style.display=hit?'':'none';if(hit)shown++});
  const n=$('#cd-search-count');if(n)n.textContent=shown+' case(s)'};
-window.cdHistFilter=f=>{window.cdHist=f;render();setTimeout(()=>cdScroll('cd-history'),30)};
+window.cdHistFilter=f=>{window.cdHist=f;window.cdTab='overview';render();setTimeout(()=>cdScroll('cd-history'),30)};
 window.cdAi=function(id){const host=document.getElementById('cd-ai-'+id);if(!host)return;
  if(host.innerHTML){host.innerHTML='';return}
  host.innerHTML=aiSummary(id)||''};
@@ -2961,6 +2971,10 @@ VIEWS.clientdash=function(){ensureCD();
  if(!isClient()&&!window._clientPreview)
   return '<div class="empty"><strong>Client dashboard is for client login only.</strong>Chamber roles use One View, Cases and Clients. Preview is available from a client drawer.</div>';
  const cid=cdId(),c=DB.clients.find(x=>x.id===cid);
+ const _cdKey=(SESSION?SESSION.email+'|'+(SESSION.displayRole||SESSION.role):'preview')+'|'+cid+'|'+(window._clientPreview?'p':'');
+ if(window._cdSessionKey!==_cdKey){window._cdSessionKey=_cdKey;window.cdTab='overview'}
+ if(!['overview','cases','payments','docs'].includes(window.cdTab))window.cdTab='overview';
+ const tab=window.cdTab;
  if(!c)return '<div class="empty">No client selected.</div>';
  const ks=DB.cases.filter(k=>k.client===cid);ks.forEach(ensureBillingCase);
  const running=ks.filter(k=>k.status==='Running'&&!k.archived);
@@ -3024,11 +3038,15 @@ VIEWS.clientdash=function(){ensureCD();
     <div id="cd-ai-${k.id}"></div>
    </div>`:''}
   </article>`};
- return `
+ return `<div class="cd-wrap">
  ${window._clientPreview&&!isClient()?`<div class="card cd-preview-bar"><b>Previewing client dashboard — ${esc(c.name)}</b>
   <span class="mut">Chamber preview only; this page is not in chamber navigation.</span><span class="sp"></span>
   <button class="btn ghost small" onclick="exitClientPreview()">Exit preview</button></div>`:''}
- <section class="cd-hero">
+ <nav class="cd-tabs" role="tablist" aria-label="Client dashboard">
+  ${[['overview','Overview'],['cases','My Cases'],['payments','Payments'],['docs','Documents & Meetings']]
+   .map(([t,l])=>`<button type="button" role="tab" aria-selected="${tab===t}" class="cd-tab ${tab===t?'on':''}" onclick="cdSetTab('${t}')">${l}</button>`).join('')}
+ </nav>
+ ${tab==='overview'?` <section class="cd-hero">
   <div><p class="cd-eyebrow">Client dashboard</p>
    <h2>${greet}, ${esc(c.name)}</h2>
    <p>${running.length} running case(s)${nextH?' · next hearing '+fmt(nextH.next)+' ('+(nd===0?'today':nd===1?'tomorrow':'in '+nd+' day(s)')+')':''}${missing.length?' · '+missing.length+' document(s) needed from you':''}${due>0?' · '+raw(due)+' payment due':' · no payment due'}.</p>
@@ -3045,30 +3063,33 @@ VIEWS.clientdash=function(){ensureCD();
   <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-payments')"><b>${raw(due)}</b><span>Payment due</span><small>${paidPct}% of fee paid</small></button>
   <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-documents')"><b>${missing.length}</b><span>Documents needed</span><small>${missing.length?'Tap to upload':'All documents ready ✓'}</small></button>
  </div>
- <section id="cd-cases" class="cd-section">
-  <div class="row"><h2 style="margin:0">My cases</h2><span class="sp"></span>
-   <input class="cd-search" placeholder="Search my cases" aria-label="Search my cases" oninput="cdSearch(this.value)">
-   <span class="mut" id="cd-search-count">${ks.length} case(s)</span></div>
-  <div class="cd-case-list">${ks.map(caseCard).join('')||'<div class="empty">No cases yet. Message the chamber to get started.</div>'}</div>
- </section>
  <div class="cd-two">
   <section id="cd-timeline" class="card cd-section"><h2>Hearing timeline</h2>
    <div class="cd-timeline">${upcoming.map(k=>`<button type="button" class="cd-tl-item" onclick="cdExpandCase('${k.id}')">
      <span class="cd-tl-dot"></span><span><b>${fmt(k.next)}</b> · ${daysTo(k.next)===0?'Today':daysTo(k.next)===1?'Tomorrow':'in '+daysTo(k.next)+' day(s)'}
      <span class="mut">${esc(caseLabel(k))} — ${esc(k.purpose||'')} · ${esc(k.bench||'')} · Counsel ${esc(k.handler||'—')}</span></span></button>`).join('')
     ||'<div class="empty">No upcoming hearings. Counsel will update you when a date is fixed.</div>'}</div></section>
-  <section id="cd-meetings" class="card cd-section"><h2>Upcoming meetings</h2>
-   <div class="list">${meetings.map(m=>`<div class="item cd-meeting">
-     <div><b>${fmt(m.date)} ${esc(m.time)}</b> · ${esc(m.purpose)}
-      <div class="mut">${esc(m.place)} · with ${esc(m.with||'—')}${m.case?' · '+esc(caseLabel(caseById(m.case))):''}</div>
-      ${m.clientConfirmed?'<span class="pill ok">Confirmed by you ✓</span>':''}
-      ${m.rescheduleRequest?`<span class="pill warn">Reschedule requested → ${fmt(m.rescheduleRequest.date)} ${esc(m.rescheduleRequest.time)}</span>`:''}</div>
-     <span class="sp"></span>
-     ${!m.clientConfirmed?`<button class="btn small" onclick="cdMeetingConfirm('${m.id}')">Confirm meeting</button>`:''}
-     <button class="btn ghost small" onclick="cdMeetingReschedule('${m.id}')">Request reschedule</button>
-    </div>`).join('')||'<div class="empty">No upcoming meetings.</div>'}</div></section>
+  <section id="cd-notifications" class="card cd-section"><h2>Notifications</h2>
+   <div class="list">${feed.map(n=>`<div class="item ${n.case?'clickable':''}" ${n.case?`onclick="cdExpandCase('${n.case}')"`:''}>
+     <span>${n.icon}</span><div><b>${esc(n.title)}</b> <span class="mut">${fmt(n.at)}</span>
+     <div class="mut">${esc(n.text||'')}</div></div></div>`).join('')
+    ||'<div class="empty">No notifications yet. Hearing, payment and document updates will appear here.</div>'}</div>
+  </section>
+ 
  </div>
- <div class="cd-two">
+ <section id="cd-history" class="card cd-section"><h2>My history</h2>
+  <div class="hist-filter">${[['all','All'],['cases','Cases'],['payments','Payments'],['expenses','Expenses'],['meetings','Meetings'],['documents','Documents'],['notifications','Notifications'],['activity','Activity']]
+   .map(([v,l])=>`<button class="btn ${window.cdHist===v?'small':'ghost small'}" onclick="cdHistFilter('${v}')">${l}</button>`).join('')}</div>
+  <div class="list">${hist.slice(0,25).map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="cdExpandCase('${e.case}')"`:''}>
+   <span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> — ${esc(e.text)}</div></div>`).join('')
+   ||'<div class="empty">No history for this filter.</div>'}</div>
+ </section>` : tab==='cases'?` <section id="cd-cases" class="cd-section">
+  <div class="row"><h2 style="margin:0">My cases</h2><span class="sp"></span>
+   <input class="cd-search" placeholder="Search my cases" aria-label="Search my cases" oninput="cdSearch(this.value)">
+   <span class="mut" id="cd-search-count">${ks.length} case(s)</span></div>
+  <div class="cd-case-list">${ks.map(caseCard).join('')||'<div class="empty">No cases yet. Message the chamber to get started.</div>'}</div>
+ </section>
+` : tab==='payments'?` <div class="cd-two">
   <section id="cd-payments" class="card cd-section"><h2>Payments &amp; invoices</h2>
    <div class="cd-fee"><div class="row"><b>Fee paid vs due</b><span class="sp"></span><span class="mut">Paid ${raw(paid)} · Due ${raw(due)}</span></div>
     <div class="cd-stacked"><i class="cd-paid" style="width:${paidPct}%"></i><i class="cd-due" style="width:${100-paidPct}%"></i></div></div>
@@ -3090,7 +3111,7 @@ VIEWS.clientdash=function(){ensureCD();
      <div><b>${esc(e.kind)}</b> · ${raw(e.amount)}<div class="mut">${fmt(e.date)} · ${esc(caseLabel(caseById(e.case)))}${e.note?' · '+esc(e.note):''}</div></div></div>`).join('')}</div>
   </section>
  </div>
- <section id="cd-documents" class="card cd-section"><h2>Upload documents</h2>
+` : ` <section id="cd-documents" class="card cd-section"><h2>Upload documents</h2>
   <p class="mut">Tick or upload each document counsel needs. Uploads are saved to your case file list and logged for the chamber.</p>
   <div class="list">${missing.map(({k,d,i})=>`<div class="item cd-upload-row">
     <div><b>${esc(d.name)}</b><div class="mut">${esc(caseLabel(k))} · Counsel ${esc(k.handler||'—')}</div></div>
@@ -3100,6 +3121,17 @@ VIEWS.clientdash=function(){ensureCD();
    </div>`).join('')||'<div class="empty">🎉 All documents are in file. Nothing needed from you right now.</div>'}</div>
  </section>
  <div class="cd-two">
+  <section id="cd-meetings" class="card cd-section"><h2>Upcoming meetings</h2>
+   <div class="list">${meetings.map(m=>`<div class="item cd-meeting">
+     <div><b>${fmt(m.date)} ${esc(m.time)}</b> · ${esc(m.purpose)}
+      <div class="mut">${esc(m.place)} · with ${esc(m.with||'—')}${m.case?' · '+esc(caseLabel(caseById(m.case))):''}</div>
+      ${m.clientConfirmed?'<span class="pill ok">Confirmed by you ✓</span>':''}
+      ${m.rescheduleRequest?`<span class="pill warn">Reschedule requested → ${fmt(m.rescheduleRequest.date)} ${esc(m.rescheduleRequest.time)}</span>`:''}</div>
+     <span class="sp"></span>
+     ${!m.clientConfirmed?`<button class="btn small" onclick="cdMeetingConfirm('${m.id}')">Confirm meeting</button>`:''}
+     <button class="btn ghost small" onclick="cdMeetingReschedule('${m.id}')">Request reschedule</button>
+    </div>`).join('')||'<div class="empty">No upcoming meetings.</div>'}</div></section>
+ 
   <section id="cd-message" class="card cd-section"><h2>Message the chamber</h2>
    <label>About case<select id="cd-msg-case"><option value="">General</option>
     ${ks.map(k=>`<option value="${k.id}">${esc(caseLabel(k))}</option>`).join('')}</select></label>
@@ -3108,20 +3140,8 @@ VIEWS.clientdash=function(){ensureCD();
    <div class="list" style="margin-top:14px">${(DB.clientMessages||[]).filter(m=>m.client===cid).slice().reverse().slice(0,5)
      .map(m=>`<div class="item"><div><b>You</b> · ${fmt(m.at)}<div class="mut">${esc(m.text)}</div></div><span class="sp"></span><span class="pill ok">${esc(m.status||'Sent')}</span></div>`).join('')}</div>
   </section>
-  <section class="card cd-section"><h2>Notifications</h2>
-   <div class="list">${feed.map(n=>`<div class="item ${n.case?'clickable':''}" ${n.case?`onclick="cdExpandCase('${n.case}')"`:''}>
-     <span>${n.icon}</span><div><b>${esc(n.title)}</b> <span class="mut">${fmt(n.at)}</span>
-     <div class="mut">${esc(n.text||'')}</div></div></div>`).join('')
-    ||'<div class="empty">No notifications yet. Hearing, payment and document updates will appear here.</div>'}</div>
-  </section>
  </div>
- <section id="cd-history" class="card cd-section"><h2>My history</h2>
-  <div class="hist-filter">${[['all','All'],['cases','Cases'],['payments','Payments'],['expenses','Expenses'],['meetings','Meetings'],['documents','Documents'],['notifications','Notifications'],['activity','Activity']]
-   .map(([v,l])=>`<button class="btn ${window.cdHist===v?'small':'ghost small'}" onclick="cdHistFilter('${v}')">${l}</button>`).join('')}</div>
-  <div class="list">${hist.slice(0,25).map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="cdExpandCase('${e.case}')"`:''}>
-   <span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> — ${esc(e.text)}</div></div>`).join('')
-   ||'<div class="empty">No history for this filter.</div>'}</div>
- </section>`};
+`}</div>`};
 ensureCD();guardClientNav();
 if(SESSION)try{render()}catch(e){}
 })();

@@ -904,3 +904,62 @@ html[data-theme="dark"] .access-chip.more-chip{background:#e8ebf7;color:#151c31;
  .member-form{padding:16px 18px 20px!important}
  .member-form-head{padding:20px 18px 0}
 }
+
+/* ===== Client dashboard v3: 4 tabs, soothing, chamber typography ===== */
+.cd-wrap{font-family:Manrope,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+ font-size:15px;line-height:1.6;color:var(--ink);letter-spacing:-.005em;max-width:1180px;margin:0 auto}
+.cd-wrap h2{font-size:19px;line-height:1.35;font-weight:750;letter-spacing:-.025em;margin:0 0 14px}
+.cd-wrap h3{font-size:15px;line-height:1.4;font-weight:700;letter-spacing:-.015em}
+.cd-wrap p{line-height:1.65}
+.cd-wrap .mut{font-size:13.5px;line-height:1.55}
+.cd-wrap .btn{font-weight:650;box-shadow:none}
+.cd-wrap .btn:hover{filter:none;border-color:var(--violet2)}
+.cd-wrap .card{border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 10px rgb(23 34 62 / 4%);padding:22px}
+.cd-wrap .item{box-shadow:none;border-radius:12px;padding:14px 16px}
+.cd-wrap .item:hover{transform:none;border-color:#d8d2f2;background:rgb(109 75 216 / 3%)}
+.cd-tabs{position:sticky;top:68px;z-index:15;display:flex;gap:6px;flex-wrap:wrap;
+ padding:8px;margin:0 0 22px;border:1px solid var(--line);border-radius:14px;
+ background:var(--card);box-shadow:0 6px 18px -12px rgb(23 34 62 / 25%)}
+.cd-tab{flex:1 1 auto;min-height:44px;padding:10px 18px;border:1px solid transparent;border-radius:10px;
+ background:transparent;color:var(--mut);font:inherit;font-size:14.5px;font-weight:650;line-height:1.35;
+ cursor:pointer;transition:background-color .15s ease,color .15s ease,border-color .15s ease}
+.cd-tab:hover{color:var(--ink);background:rgb(109 75 216 / 6%)}
+.cd-tab.on{background:var(--violet);border-color:var(--violet);color:#fff;
+ box-shadow:0 6px 14px -8px rgb(109 75 216 / 70%)}
+.cd-wrap .cd-hero{background:linear-gradient(135deg,#f4f2fb,#eef3f1);color:var(--ink);
+ border:1px solid #e3def3;border-radius:18px;padding:28px 30px;margin-bottom:20px;box-shadow:none}
+.cd-wrap .cd-hero h2{font-size:clamp(23px,2.6vw,30px);color:var(--ink);margin:4px 0 8px}
+.cd-wrap .cd-hero p{color:var(--mut);max-width:680px}
+.cd-wrap .cd-eyebrow{color:var(--violet)!important;letter-spacing:.1em}
+.cd-wrap .cd-hero .btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.cd-wrap .cd-hero-ring{background:conic-gradient(#7fb8a8 calc(var(--pct)*1%),#e2e5f0 0);width:118px;height:118px;flex-basis:118px}
+.cd-wrap .cd-hero-ring::before{background:#f7f7fb}
+.cd-wrap .cd-hero-ring b{color:var(--ink);font-size:26px}
+.cd-wrap .cd-hero-ring span{color:var(--mut)}
+.cd-wrap .cd-kpis{gap:16px;margin-bottom:22px}
+.cd-wrap .cd-kpi{min-height:104px;padding:18px 20px;background:var(--card);
+ box-shadow:inset 3px 0 0 #b9a8ec,0 2px 10px rgb(23 34 62 / 4%)}
+.cd-wrap .cd-kpi:nth-child(2){background:var(--card);box-shadow:inset 3px 0 0 #d9b8a6,0 2px 10px rgb(23 34 62 / 4%)}
+.cd-wrap .cd-kpi:nth-child(3){background:var(--card);box-shadow:inset 3px 0 0 #a8c3d9,0 2px 10px rgb(23 34 62 / 4%)}
+.cd-wrap .cd-kpi:nth-child(4){background:var(--card);box-shadow:inset 3px 0 0 #a8cbb8,0 2px 10px rgb(23 34 62 / 4%)}
+.cd-wrap .cd-kpi b{font-size:25px;font-weight:750;letter-spacing:-.03em}
+.cd-wrap .cd-kpi span{font-size:13.5px}
+.cd-wrap .cd-section{margin-bottom:20px;scroll-margin-top:150px}
+.cd-wrap .cd-two{gap:20px}
+.cd-wrap .cd-case-card{padding:22px}
+.cd-wrap .cd-case-head b{font-size:16px;line-height:1.4}
+.cd-wrap .cd-bar i{background:#8f7bd8}
+.cd-wrap .cd-stacked{height:12px}
+.cd-wrap .cd-stacked .cd-paid{background:#7fb8a8}
+.cd-wrap .cd-stacked .cd-due{background:#e8cfa8}
+.cd-wrap .cd-tl-item{padding:14px}
+.cd-wrap .cd-tl-item:hover{background:rgb(109 75 216 / 5%)}
+.cd-wrap .cd-tl-dot{background:#8f7bd8;box-shadow:0 0 0 5px rgb(143 123 216 / 14%)}
+.cd-wrap input,.cd-wrap select,.cd-wrap textarea{font:inherit;font-size:14.5px}
+.cd-wrap label{font-size:13.5px}
+html[data-theme="dark"] .cd-wrap .cd-hero{background:linear-gradient(135deg,#1b2242,#17262b);border-color:#2c3560}
+html[data-theme="dark"] .cd-wrap .cd-hero-ring::before{background:#151c31}
+html[data-theme="dark"] .cd-wrap .cd-hero-ring{background:conic-gradient(#5f9c8a calc(var(--pct)*1%),#26304e 0)}
+html[data-theme="dark"] .cd-tabs{background:var(--card)}
+@media(max-width:760px){.cd-tabs{top:60px;padding:6px}.cd-tab{flex:1 1 42%;padding:9px 10px;font-size:13.5px}
+ .cd-wrap{font-size:14.5px}.cd-wrap .card{padding:18px}.cd-wrap .cd-hero{padding:22px}}
