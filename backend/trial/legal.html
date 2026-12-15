@@ -107,7 +107,7 @@ html[data-theme=dark] .rolechips button.on{background:#6d4bd8;color:#fff;border-
 <div class="app">
 <aside class="side"><div class="brand">Mind<span>CRM</span> Legal</div><div class="sub">Chamber workspace</div>
 <nav class="nav" id="nav"></nav>
-<div class="foot"><div id="whoami"></div>Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="doLogout()" style="margin-top:8px">Sign out</button> <button class="btn ghost small" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
+<div class="foot"><div id="whoami"></div>Fees &amp; notes stay owner-private.<br><button class="btn ghost small" onclick="doLogout()" style="margin-top:8px">Sign out</button> <button class="btn ghost small" id="reset-workspace-btn" onclick="resetData()" style="margin-top:8px">Reset workspace</button></div></aside>
 <main class="main">
 <div class="top"><div class="pagehead"><h1 id="title">Today</h1><div class="pagesub" id="pagesub"></div></div>
 <div class="searchwrap"><input class="search" id="q" placeholder="Find a case, client, matter…  ( / )" autocomplete="off" oninput="render();searchDrop()" onfocus="searchDrop()"><div id="sdrop"></div></div>
@@ -3251,6 +3251,42 @@ if(SESSION)try{render()}catch(e){}
   if(SESSION){
    const want=(SESSION.role==='Client'||SESSION.displayRole==='Client')?'clientdash':'command';
    if(page!==want){page=want;lastPage=null;render()}}};
+})();
+</script>
+
+
+<script>
+/* Permission: Reset workspace + backup export/restore are Super Admin/Owner only.
+   Effective role uses displayRole first: RBAC maps fee-capable members to
+   SESSION.role='Owner' for fee visibility, so Admin/Counsel-with-fees must
+   not inherit reset rights from that mapping. */
+(function(){
+ const isSuperAdminOwner=function(){
+  if(!SESSION)return false;
+  const role=SESSION.displayRole||SESSION.role;
+  return role==='Owner'||role==='Super Admin'||role==='SuperAdmin'};
+ window.isSuperAdminOwner=isSuperAdminOwner;
+ const deny=function(){toast('No permission — Super Admin / Owner only');return false};
+ function syncResetVisibility(){
+  const ok=isSuperAdminOwner();
+  document.querySelectorAll('#reset-workspace-btn,[onclick*="resetData()"],#export-workspace,#import-workspace-file').forEach(el=>{
+   const target=(el.id==='import-workspace-file'&&el.closest('label'))?el.closest('label'):el;
+   target.style.display=ok?'':'none'})}
+ window.syncResetVisibility=syncResetVisibility;
+ const _resetData=resetData;
+ resetData=function(){if(!isSuperAdminOwner())return deny();return _resetData.apply(this,arguments)};
+ if(typeof window.exportWorkspace==='function'){const _export=window.exportWorkspace;
+  window.exportWorkspace=function(){if(!isSuperAdminOwner())return deny();return _export.apply(this,arguments)}}
+ if(typeof window.restoreWorkspaceData==='function'){const _restore=window.restoreWorkspaceData;
+  window.restoreWorkspaceData=function(){if(!isSuperAdminOwner())return deny();return _restore.apply(this,arguments)}}
+ if(typeof window.importWorkspaceFile==='function'){const _import=window.importWorkspaceFile;
+  window.importWorkspaceFile=function(input){if(!isSuperAdminOwner()){if(input)input.value='';return deny()}
+   return _import.apply(this,arguments)}}
+ const _applySessionReset=applySession;
+ applySession=function(){_applySessionReset();syncResetVisibility()};
+ const _renderReset=render;
+ render=function(){_renderReset();syncResetVisibility()};
+ syncResetVisibility();
 })();
 </script>
 
