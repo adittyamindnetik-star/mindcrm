@@ -43,7 +43,7 @@
     return `<p class="mut">Read-only API preview · page ${Math.floor(state.offset/pageSize)+1}</p>${overview}${table}<div class="formfoot"><button class="btn ghost" data-next-page="${kind}" data-offset="${Math.max(0,state.offset-pageSize)}" ${state.offset===0?'disabled':''}>Previous</button> <button class="btn ghost" data-next-page="${kind}" data-offset="${state.offset+pageSize}">Next</button></div>`;
   }
   function install(env){
-    const doc=env.document;let preview=null,query='',timer;
+    const doc=env.document;let preview=null,directoryApi=null,query='',timer;
     const message=()=>'<div class="empty" role="status">Connect a configured chamber session to read live records.</div>';
     const view=kind=>{
       if(!preview)return message();
@@ -53,24 +53,47 @@
     };
     // The preview page exposes VIEWS and render as classic script bindings.
     VIEWS.command=()=>view('board');VIEWS.cases=()=>view('cases');
-    function refresh(){if(page==='command'||page==='cases')render();}
+    const directory=env.MindCrmNextDirectory.createDirectory({getApi:()=>directoryApi,onChange:()=>refresh()});
+    function directoryView(kind){
+      if(!directoryApi)return message();
+      const states=directory.states(),state=states[kind];
+      if(state.status==='idle')Promise.resolve().then(()=>{if(directoryApi&&directory.states()[kind].status==='idle')directory.load(kind);});
+      return kind==='diary'?env.MindCrmNextDirectory.renderDiary(state):
+        env.MindCrmNextDirectory.renderClients(state,states.history,directory.limit);
+    }
+    VIEWS.diary=()=>directoryView('diary');VIEWS.clients=()=>directoryView('clients');
+    function refresh(){if(['command','cases','diary','clients'].includes(page))render();}
     function connect(){
       const button=doc.getElementById('legal-next-connect');
-      if(preview){preview=null;if(button)button.textContent='Connect API preview';
+      if(preview){preview=null;directoryApi=null;directory.reset();if(button)button.textContent='Connect API preview';
         const status=doc.getElementById('legal-next-status');if(status)status.textContent='API preview disconnected.';refresh();return;}
       const cfg=env.MINDCRM_LEGAL_PREVIEW;
       if(!cfg?.supabase?.auth?.getSession||!cfg.getWorkspaceId||!env.MindCrmLegalApi){
         const status=doc.getElementById('legal-next-status');if(status)status.textContent='Configure a chamber session and workspace to connect.';return;
       }
       const api=env.MindCrmLegalApi.createLegalApi({...cfg,onSessionExpired:()=>{
-        preview=null;if(button)button.textContent='Connect API preview';
+        preview=null;directoryApi=null;directory.reset();if(button)button.textContent='Connect API preview';
         const status=doc.getElementById('legal-next-status');if(status)status.textContent='Session expired. Sign in again.';refresh();
       }});
-      preview=createPreview({api,onChange:refresh});if(button)button.textContent='Disconnect API preview';
+      directoryApi=api;directory.reset();directory.setClients(query);preview=createPreview({api,onChange:refresh});if(button)button.textContent='Disconnect API preview';
       const status=doc.getElementById('legal-next-status');if(status)status.textContent='Read-only API preview connected.';refresh();
     }
-    function search(value){query=String(value||'').trim();clearTimeout(timer);timer=setTimeout(()=>{if(preview){preview.reset('board');preview.reset('cases');}refresh();},250);}
+    function search(value){query=String(value||'').trim();clearTimeout(timer);timer=setTimeout(()=>{if(preview){preview.reset('board');preview.reset('cases');directory.setClients(query);}refresh();},250);}
+    doc.addEventListener('change',event=>{
+      const t=event.target;if(!directoryApi||!t.matches?.('[data-dir-date],[data-dir-view]'))return;
+      const date=doc.querySelector('[data-dir-date]').value,view=doc.querySelector('[data-dir-view]').value;
+      directory.setDiary(date,view);directory.load('diary');
+    });
     doc.addEventListener('click',event=>{
+      const t=event.target.closest?.('[data-dir-history],[data-dir-offset],[data-dir-close],[data-dir-retry]');
+      if(t&&directoryApi){
+        if(t.dataset.dirHistory)directory.openHistory(t.dataset.dirHistory);
+        else if(t.hasAttribute('data-dir-offset')){directory.setClients(query,Number(t.dataset.dirOffset));directory.load('clients');}
+        else if(t.hasAttribute('data-dir-close'))directory.closeHistory();
+        else if(t.dataset.dirRetry==='history')directory.openHistory(directory.states().history.id);
+        else directory.load(t.dataset.dirRetry);
+        return;
+      }
       const b=event.target.closest?.('[data-next-page],[data-next-retry]');if(!b||!preview)return;
       const kind=b.dataset.nextPage||b.dataset.nextRetry;
       if(b.dataset.nextRetry)preview.reset(kind);
