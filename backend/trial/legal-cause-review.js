@@ -38,13 +38,18 @@
   }
   function card(m){
     const link=sourceLink(m.source_url);
+    const p=globalThis.MindCrmCauseRehearsal?.diaryPreview(m);
+    const preview=p?'<details><summary>Diary preview / ডায়েরি প্রিভিউ</summary><p>'+
+      esc(p.may_create?'Confirmation may create a listed diary entry.':'A diary entry is already linked.')+
+      '</p><p>'+esc(p.entry_date||'—')+' · '+esc(p.court_name||'—')+' · '+esc(p.purpose||'—')+
+      '</p><p>'+esc(p.notes)+'</p><p>Server rules determine the final outcome.</p></details>':'';
     return '<article class="card"><h2>'+esc(m.case_type)+' '+esc(m.our_case_no)+'/'+esc(m.our_case_year)+'</h2>'+
       '<p>Client: '+esc(m.client_name||'—')+' · '+esc(m.party_a)+' / '+esc(m.party_b)+'</p>'+
       '<h3>Listed entry</h3><p>'+esc(m.list_date)+' · '+esc(m.court_label||m.division)+' · '+esc(m.bench_label||'')+'</p>'+
       '<p>'+esc(m.case_cell_raw||[m.case_type_raw,m.case_no,m.case_year].join(' '))+'</p>'+
       '<p>Match reason: '+esc(m.reason||'—')+'</p>'+
       (link?'<p><a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">Open court source</a></p>':'<p>Source link unavailable or unverified.</p>')+
-      '<div class="actions"><button data-id="'+esc(m.id)+'" data-decision="confirm">Confirm / নিশ্চিত করুন</button>'+
+      preview+'<div class="actions"><button data-id="'+esc(m.id)+'" data-decision="confirm">Confirm / নিশ্চিত করুন</button>'+
       '<button data-id="'+esc(m.id)+'" data-decision="reject">Reject / বাতিল করুন</button></div></article>';
   }
   function mount(env){
@@ -53,14 +58,10 @@
     if(cfg?.api){api=cfg.api;doc.getElementById('mode').textContent='Connected review · decisions change server records';}
     else{
       doc.getElementById('mode').textContent='Fictional preview · decisions stay in memory';
-      let matches=[{id:'preview-1',status:'pending',case_type:'Example petition',our_case_no:'12',our_case_year:2026,
+      api=env.MindCrmCauseRehearsal.createFakeCauseApi([{id:'preview-1',status:'pending',
+        tier:'fuzzy',case_id:'example-case',case_type:'Example petition',our_case_no:'12',our_case_year:2026,
         client_name:'Fictional client',party_a:'Example A',party_b:'Example B',list_date:'2026-12-16',
-        court_label:'Illustrative court',case_cell_raw:'Example petition 12/2026',reason:'Illustrative number match'}];
-      api={async request(method,path,options){
-        if(method==='GET')return {total:matches.length,matches:matches.slice(options.query.offset,options.query.offset+options.query.limit)};
-        const id=decodeURIComponent(path.split('/').at(-1));matches=matches.filter(m=>m.id!==id);
-        return {diary_created:options.body.decision==='confirm'};
-      }};
+        court_label:'Illustrative court',case_cell_raw:'Example petition 12/2026',reason:'Illustrative number match'}]);
     }
     let c;
     function draw(s){
