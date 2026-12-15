@@ -520,3 +520,6 @@ h2 { margin: 20px 0 10px; font-size: 16px; }
   .kpi b { font-size: 20px; }
   .top .btn { min-height: 36px; }
 }
+/* client requirements layer */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.workload{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px}

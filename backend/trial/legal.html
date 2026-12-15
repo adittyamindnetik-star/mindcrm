@@ -81,7 +81,7 @@ kbd{background:var(--line);border-radius:5px;padding:1px 7px;font:12px ui-monosp
 .rolechips button.on{background:var(--violet);color:#fff;border-color:var(--violet)}
 .loginerr{color:var(--bad);min-height:20px;margin-top:10px;font-size:13px}
 </style><link rel="stylesheet" href="legal-ui.css"></head><body>
-<div class="loginwrap" id="loginwrap"><div class="loginbrand" aria-hidden="true"><div class="lb-mark">⚖</div><h2>Your whole chamber,<br><span>one view.</span></h2><p>Clients, cases, hearings, files, fees and next actions — every handler, locker and due date in a single workspace.</p><ul><li>One View command table for the whole chamber</li><li>Court diary with cause-list matching</li><li>Quotation, invoice &amp; partial payments</li><li>WhatsApp, email &amp; SMS client reminders</li></ul></div><div class="logincard">
+<div class="loginwrap" id="loginwrap"><div class="loginbrand" aria-hidden="true"><div class="lb-mark">⚖</div><h2>Your whole chamber,<br><span>one view.</span></h2><p>Clients, cases, hearings, files, fees and next actions — every counsel, locker and due date in a single workspace.</p><ul><li>One View command table for the whole chamber</li><li>Court diary with cause-list matching</li><li>Quotation, invoice &amp; partial payments</li><li>WhatsApp, email &amp; SMS client reminders</li></ul></div><div class="logincard">
 <div class="brand2">MindCRM Legal</div><h1>Chamber sign in</h1>
 <div class="mut">One view of your clients, cases, hearings, files and fees.</div>
 <div class="rolechips" id="rolechips">
@@ -259,10 +259,10 @@ command(){const t=todayISO();
  <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running'&&k.next===t).length}</b><span>Hearings today</span></div>
  <div class="card kpi"><b>${money(due)}</b><span>Payment due</span></div>
  <div class="card kpi"><b>${alerts().length}</b><span>Alerts needing action</span></div></div>
- <div class="row"><h2 style="margin:0">Everything, one view</h2><span class="mut">Click any row for full case detail. Search above filters client, case, handler, locker…</span><span class="sp"></span>
+ <div class="row"><h2 style="margin:0">Everything, one view</h2><span class="mut">Click any row for full case detail. Search above filters client, case, counsel, locker…</span><span class="sp"></span>
  <button class="btn ghost small" onclick="page='reminders';render()">🔔 Reminders queue</button>
  <button class="btn ghost small" onclick="page='activity';render()">☰ Activity log</button></div>
- <div style="overflow:auto;margin-top:14px"><table><tr><th>Client</th><th>Case</th><th>Handler</th><th>Next hearing</th><th>File folder / locker</th><th>Payment due</th><th>Next action</th><th>Notify</th></tr>
+ <div style="overflow:auto;margin-top:14px"><table><tr><th>Client</th><th>Case</th><th>Counsel</th><th>Next hearing</th><th>File folder / locker</th><th>Payment due</th><th>Next action</th><th>Notify</th></tr>
  ${ks.map(k=>`<tr class="clickable" onclick="caseDetail('${k.id}')">
   <td><b>${esc(clientName(k.client))}</b></td>
   <td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(COURTS[k.court]||'')}</div></td>
@@ -278,7 +278,7 @@ reminders(){const t=todayISO(),tm=addDays(t,1);
  const payments=DB.clients.map(c=>({c,due:DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)})).filter(x=>x.due>0).sort((a,b)=>b.due-a.due);
  return `<h2 style="margin-top:0">Hearing reminders due</h2><div class="list">
  ${hearings.map(k=>`<div class="item"><span class="pill ${k.next===t?'bad':k.next===tm?'warn':''}">${k.next===t?'Today':k.next===tm?'Tomorrow':fmt(k.next)}</span>
-  <div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(clientName(k.client))} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')}</div></div><span class="sp"></span>
+  <div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(clientName(k.client))} · ${esc(k.purpose||'')} · Counsel ${esc(k.handler||'—')}</div></div><span class="sp"></span>
   <button class="btn small" onclick="notifyComposer('${k.client}','${k.id}','hearing')">Send reminder</button></div>`).join('')||'<div class="empty">No hearings in the next 2 days.</div>'}</div>
  <h2>Payment reminders due</h2><div class="list">
  ${payments.map(({c,due})=>`<div class="item"><div><b>${esc(c.name)}</b><div class="mut">Prefers ${esc(c.pref)} · ${esc(c.phone)}</div></div><span class="sp"></span><b>${money(due)}</b>
@@ -365,7 +365,7 @@ function conflict(){const q=$('#confq').value.trim().toLowerCase();const out=$('
  DB.cases.forEach(k=>{if((k.petitioner+' '+k.respondent).toLowerCase().includes(q))hits.push(['Case party',caseLabel(k)+' — '+k.petitioner+' vs '+k.respondent,'Appears in a running/disposed case'])});
  DB.matters.forEach(m=>{if(m.opposite.toLowerCase().includes(q))hits.push(['Opposite party',m.title,'Opposite party in an open matter — HIGH RISK'])});
  out.innerHTML=hits.length?`<div class="list">${hits.map(h=>`<div class="item"><span class="pill ${h[0]==='Opposite party'?'bad':'warn'}">${h[0]}</span><div><b>${esc(h[1])}</b><div class="mut">${esc(h[2])}</div></div></div>`).join('')}</div>`:'<div class="empty">No matches found. Still confirm verbally before accepting the brief.</div>'}
-const PAGE_SUB={command:'Every client, case, handler, locker, due and next action',today:'Listed today, tomorrow brief and orders running out',diary:'Day, week and month court diary',courtlists:'Supreme Court cause lists and confirm queue',cases:'Case register across all court systems',matters:'Pre-filing matters and conflict check',work:'Chamber tasks, review and assignment',clients:'Client files, history and balances',files:'Physical file register, lockers and pull list',chamber:'Team, supervision and chamber settings',reminders:'Hearing and payment reminders to send',activity:'Who did what — take charge from the log',reports:'Registers, aging, workload and exports'};
+const PAGE_SUB={command:'Every client, case, counsel, locker, due and next action',today:'Listed today, tomorrow brief and orders running out',diary:'Day, week and month court diary',courtlists:'Supreme Court cause lists and confirm queue',cases:'Case register across all court systems',matters:'Pre-filing matters and conflict check',work:'Chamber tasks, review and assignment',clients:'Client files, history and balances',files:'Physical file register, lockers and pull list',chamber:'Team, supervision and chamber settings',reminders:'Hearing and payment reminders to send',activity:'Who did what — take charge from the log',reports:'Registers, aging, workload and exports'};
 function render(){nav();const pg=PAGES.find(p=>p[0]===page);$('#title').textContent=pg[2];
  const grp=(NAV_GROUPS.find(g=>g[2].includes(page))||[])[1];const sub=$('#pagesub');
  if(sub)sub.innerHTML=(grp?'<b>'+esc(grp)+'</b> › ':'')+esc(PAGE_SUB[page]||'');
@@ -451,7 +451,7 @@ function caseDetail(id){const k=caseById(id);if(!k)return;
  <dt>Next date</dt><dd>${k.next?fmt(k.next)+(isHoliday(k.next)?' <span class="pill warn">⚠ '+esc(holidayName(k.next))+'</span>':''):'<span class="pill warn">Needs a date</span>'} ${esc(k.purpose||'')}</dd>
  <dt>Opposite advocate</dt><dd>${esc(k.oppAdv||'—')}</dd>
  <dt>Instructed by</dt><dd>${esc(k.instructed||'—')}</dd>
- <dt>Handler</dt><dd><b>${esc(k.handler||'—')}</b></dd>
+ <dt>Counsel</dt><dd><b>${esc(k.handler||'—')}</b></dd>
  <dt>File folder / locker</dt><dd>${esc(k.locker||'—')} <button class="btn ghost small" onclick="editLocker('${k.id}')">Move</button></dd>
  <dt>Tell client</dt><dd>${k.tell?'Yes — client gets updates':'No'}</dd></dl>
  <div class="card" style="box-shadow:none"><h3>Next course of action</h3><p style="margin:4px 0 10px">${esc(k.nextAction||'—')}</p>
@@ -481,7 +481,7 @@ function clientDetail(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;
  <div class="row"><button class="btn small" onclick="notifyComposer('${c.id}','','hearing')">🔔 Hearing reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','payment')">Payment reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','document')">Document needed</button></div>
- <h3>Cases (${ks.length})</h3><div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(caseDue(k))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
+ <h3>Cases (${ks.length})</h3><div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Counsel ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(caseDue(k))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
  ${ms.length?`<h3>Matters (${ms.length})</h3><div class="list">${ms.map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} · Opposite: ${esc(m.opposite)}</div></div><span class="sp"></span><span class="pill">${esc(m.status)}</span></div>`).join('')}</div>`:''}`)}
 function searchDrop(){const q=$('#q').value.trim().toLowerCase(),box=$('#sdrop');if(!q){box.innerHTML='';return}
  const cases=DB.cases.filter(k=>(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)).toLowerCase().includes(q)).slice(0,6);
@@ -529,11 +529,11 @@ function confirmImport(){let created=0;
    side:(PARTIES[k.court]||['Petitioner'])[0],client:client?client.id:'',instructed:'',section:'',district:'',bench:'',filed:todayISO(),
    next:k.next,purpose:k.purpose,status:'Running',feeAgreed:k.feeAgreed,feeReceived:k.feeReceived,tell:true,own:true,oppAdv:''});created++});
  importRows=[];save();document.querySelector('#dlg2').close();page='cases';render();toast(created+' case(s) imported from register')}
-/* ===== Client observation: handler, locker, checklist, notifications, activity ===== */
+/* ===== Client observation: counsel, locker, checklist, notifications, activity ===== */
 function logActivity(action,caseId,clientId,actor){DB.activity.push({id:'a'+Date.now()+Math.random().toString(36).slice(2,6),at:todayISO(),actor:actor||'Owner (Advocate)',action,case:caseId||'',client:clientId||''})}
 function takeCharge(id){const k=caseById(id);if(!k)return;
  const names=DB.team.map(m=>m.name);
- const who=prompt('Take charge — handler name ('+names.join(' / ')+')','Owner (Advocate)');
+ const who=prompt('Take charge — counsel name ('+names.join(' / ')+')','Owner (Advocate)');
  if(!who)return;const prev=k.handler;k.handler=who;
  logActivity('Took charge of case (was: '+(prev||'unassigned')+')',id,k.client,who);
  save();render();caseDetail(id);toast(who+' is now handling '+caseLabel(k))}
@@ -613,7 +613,7 @@ function diaryDayHtml(d){const ks=diaryCases(d);
   const benches=[...new Set(inCourt.map(k=>k.bench||'Bench TBC'))];
   return `<h2>${esc(COURTS[c])} <span class="pill">${inCourt.length}</span></h2>`+benches.map(b=>`
    <div class="card" style="margin-bottom:12px"><h3>${esc(b)}</h3>
-   <div style="overflow:auto"><table><tr><th>Sl.</th><th>Case</th><th>Purpose</th><th>Client</th><th>Handler</th><th>File locker</th><th></th></tr>
+   <div style="overflow:auto"><table><tr><th>Sl.</th><th>Case</th><th>Purpose</th><th>Client</th><th>Counsel</th><th>File locker</th><th></th></tr>
    ${inCourt.filter(k=>(k.bench||'Bench TBC')===b).map((k,i)=>`<tr class="clickable" onclick="caseDetail('${k.id}')">
     <td><b>${esc(k.serial||'—')}</b></td>
     <td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</div></td>
@@ -623,7 +623,7 @@ function diaryDayHtml(d){const ks=diaryCases(d);
    </table></div></div>`).join('')}).join('')}
 function printDayList(){printSection(printHead('Court diary — day list',fmt(diaryDate))+
  diaryCases(diaryDate).map(k=>`<div class="print-row"><b>Sl. ${esc(k.serial||'—')} · ${esc(caseLabel(k))}</b> — ${esc(k.petitioner)} vs ${esc(k.respondent)}<br>
- ${esc(COURTS[k.court])} · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Client ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')} · File ${esc(k.locker||'—')}</div>`).join('')
+ ${esc(COURTS[k.court])} · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Client ${esc(clientName(k.client))} · Counsel ${esc(k.handler||'—')} · File ${esc(k.locker||'—')}</div>`).join('')
  ||'<p>No hearings this day.</p>')}
 VIEWS.diary=function(){const t=todayISO(),tm=addDays(t,1);
  const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
@@ -640,7 +640,7 @@ VIEWS.diary=function(){const t=todayISO(),tm=addDays(t,1);
  else if(diaryMode==='week'){const days=[...Array(7)].map((_,i)=>addDays(t,i));
   body=days.map(d=>{const ks=diaryCases(d),os=DB.orders.filter(o=>o.expires===d);
    return `<h2>${fmt(d)}${d===t?' · Today':''}${isHoliday(d)?' <span class="pill warn">'+esc(holidayName(d))+'</span>':''}</h2>
-   <div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill">${esc(COURTS[k.court])}</span><div><b>Sl. ${esc(k.serial||'—')} · ${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div><span class="sp"></span><span class="pill">${esc(k.purpose||'')}</span></div>`).join('')}
+   <div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill">${esc(COURTS[k.court])}</span><div><b>Sl. ${esc(k.serial||'—')} · ${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(k.bench||'')} · Counsel ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div><span class="sp"></span><span class="pill">${esc(k.purpose||'')}</span></div>`).join('')}
    ${os.map(o=>`<div class="item"><span class="pill bad">Order runs out</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span></div>`).join('')}
    ${(!ks.length&&!os.length)?'<div class="empty">No dates.</div>':''}</div>`}).join('')}
  else{const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+diaryMonthOff);
@@ -665,7 +665,7 @@ VIEWS.diary=function(){const t=todayISO(),tm=addDays(t,1);
  <div style="margin-top:16px">${body}</div>
  <h2>Tomorrow brief — ${fmt(tm)}</h2><div class="grid">
   <div class="card"><h3>Hearings tomorrow (${tomorrow.length})</h3><div class="list" style="margin-top:10px">
-   ${tomorrow.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.purpose||'')} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')}</div></div><span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}','hearing')">Remind client</button></div>`).join('')||'<div class="empty">No hearings tomorrow.</div>'}</div></div>
+   ${tomorrow.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.purpose||'')} · ${esc(k.bench||'')} · Counsel ${esc(k.handler||'—')}</div></div><span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}','hearing')">Remind client</button></div>`).join('')||'<div class="empty">No hearings tomorrow.</div>'}</div></div>
   <div class="card"><h3>Pull these files tonight (${pull.length})</h3><div class="list" style="margin-top:10px">
    ${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} · ${esc(f.status)}${f.outTo?' · out to '+esc(f.outTo):''}</span></div>`).join('')||'<div class="empty">No paper files to pull.</div>'}</div>
    <button class="btn ghost small" style="margin-top:10px" onclick="page='files';render()">Open file register</button>
@@ -673,7 +673,7 @@ VIEWS.diary=function(){const t=todayISO(),tm=addDays(t,1);
  <div class="card"><h3>Court holidays</h3><p class="mut">Friday–Saturday weekend is automatic. Add vacation / public holidays — diary warns if a next date falls on a holiday.</p>
  <div class="row"><input type="date" id="hol-date" style="flex:0 1 180px"><input id="hol-name" placeholder="Holiday name (e.g. Court vacation)" style="flex:1"><button class="btn small" onclick="addHoliday()">Add holiday</button></div>
  <div class="list" style="margin-top:12px">${DB.holidays.map((x,i)=>({x,i})).sort((a,b)=>a.x.date.localeCompare(b.x.date)).map(({x,i})=>`<div class="item"><b>${fmt(x.date)}</b><span>${esc(x.name)}</span><span class="sp"></span><button class="btn ghost small" onclick="DB.holidays.splice(${i},1);save();render()">Remove</button></div>`).join('')||'<div class="empty">No extra holidays added.</div>'}</div></div>
- <h2>Needs a date (${needs.length})</h2><div class="list">${needs.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="mut">Handler ${esc(k.handler||'—')}</span><span class="sp"></span><button class="btn small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')||'<div class="empty">Every running case has a date.</div>'}</div>`};
+ <h2>Needs a date (${needs.length})</h2><div class="list">${needs.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="mut">Counsel ${esc(k.handler||'—')}</span><span class="sp"></span><button class="btn small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')||'<div class="empty">Every running case has a date.</div>'}</div>`};
 /* ---- Files ---- */
 FORMS.file={title:'Add paper file',fields:()=>F('no','File no.',inp('no','MF-005','text','required'))+F('case','Case',caseSel())+F('place','Folder / locker place',inp('place','Locker A · Shelf 2','text','required'),1)+F('status','Status',sel('status',['In place','Out','Missing'])),
  save:d=>{DB.files.unshift({id:'f'+Date.now(),outTo:'',since:'',...d});logActivity('Added paper file '+d.no+' at '+d.place,d.case,(caseById(d.case)||{}).client)},go:'files'};
@@ -711,7 +711,7 @@ VIEWS.files=function(){const tm=addDays(todayISO(),1);
  <td>${esc(clientName(d.client||(caseById(d.case)||{}).client))}</td><td>${d.link?'<a href="'+esc(d.link)+'" target="_blank" rel="noopener">Open link</a>':esc(d.place||'—')}</td>
  <td>${fmt(d.date)}</td><td>${d.priv?'<span class="pill grey">Only me</span>':'<span class="pill ok">Team</span>'}</td></tr>`).join('')||'<tr><td colspan="7"><div class="empty">No documents registered.</div></td></tr>'}</table></div>
  <h2>Missing documents across chamber (${missingDocs.length})</h2><div class="list">
- ${missingDocs.map(({k,name})=>`<div class="item"><span class="pill bad">Missing</span><b>${esc(name)}</b><span>${esc(caseLabel(k))}</span><span class="mut">${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</span><span class="sp"></span>
+ ${missingDocs.map(({k,name})=>`<div class="item"><span class="pill bad">Missing</span><b>${esc(name)}</b><span>${esc(caseLabel(k))}</span><span class="mut">${esc(clientName(k.client))} · Counsel ${esc(k.handler||'—')}</span><span class="sp"></span>
  <button class="btn ghost small" onclick="caseDetail('${k.id}')">Open case</button><button class="btn small" onclick="notifyComposer('${k.client}','${k.id}','document')">Ask client</button></div>`).join('')||'<div class="empty">No missing documents. 🎉</div>'}</div>`};
 /* ---- Client history summary ---- */
 function clientSummary(c){const ks=DB.cases.filter(k=>k.client===c.id),ms=DB.matters.filter(m=>m.client===c.id);
@@ -770,7 +770,7 @@ clientDetail=function(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;ens
  <div class="row"><button class="btn small" onclick="notifyComposer('${c.id}','','hearing')">🔔 Hearing reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','payment')">Payment reminder</button>
  <button class="btn ghost small" onclick="notifyComposer('${c.id}','','document')">Document needed</button></div>
- <h3>Cases (${s.ks.length})</h3><div class="list">${s.ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(caseDue(k))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
+ <h3>Cases (${s.ks.length})</h3><div class="list">${s.ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Counsel ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.locker||'')} · Due ${money(caseDue(k))} · Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
  ${s.ms.length?`<h3>Matters (${s.ms.length})</h3><div class="list">${s.ms.map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} · Opposite: ${esc(m.opposite)}</div></div><span class="sp"></span><span class="pill">${esc(m.status)}</span></div>`).join('')}</div>`:''}
  ${clientBillingSection(c)}
  ${clientLinkSection(c)}
@@ -789,7 +789,7 @@ VIEWS.courtlists=function(){const t=todayISO();
  <span class="mut">Supreme Court cause lists matched to your cases. Verify on the official list before court.</span></div>
  <h2>My cases listed today (${listed.length})</h2><div class="list">
  ${listed.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill">${esc(COURTS[k.court])}</span>
- <div><b>Sl. ${esc(k.serial||'—')} · ${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div>
+ <div><b>Sl. ${esc(k.serial||'—')} · ${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Counsel ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div>
  <span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}','hearing')">Notify client</button></div>`).join('')||'<div class="empty">No Supreme Court listings matched today. Judge Court dates stay in the diary.</div>'}</div>
  <h2>Confirm uncertain matches (${pending.length})</h2><p class="mut">Fuzzy matches never auto-alert. Confirm only if this is truly your case.</p><div class="list">
  ${pending.map(q=>{const k=caseById(q.case);return `<div class="item"><div><b>${esc(q.entry)}</b><div class="mut">Possible match: ${esc(caseLabel(k))} — ${esc(clientName(k?k.client:''))} · ${esc(q.score)}</div></div>
@@ -816,9 +816,9 @@ VIEWS.clients=function(){return _clientsView().replace(/<p class="mut">Client pa
 function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
  const courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;
  const cases=DB.cases.filter(k=>courtOk(k)&&handlerOk(k));
- if(repType==='register')return{title:'Case register',cols:['Case','Parties','Court / Bench','Client','Handler','Next date','Status','Fee due'],
+ if(repType==='register')return{title:'Case register',cols:['Case','Parties','Court / Bench','Client','Counsel','Next date','Status','Fee due'],
   rows:cases.map(k=>[caseLabel(k),k.petitioner+' vs '+k.respondent,(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'Needs date',k.status,money(caseDue(k))])};
- if(repType==='hearings')return{title:'Hearing list '+fmt(repFrom)+' – '+fmt(repTo),cols:['Date','Sl.','Case','Purpose','Court / Bench','Client','Handler','Locker'],
+ if(repType==='hearings')return{title:'Hearing list '+fmt(repFrom)+' – '+fmt(repTo),cols:['Date','Sl.','Case','Purpose','Court / Bench','Client','Counsel','Locker'],
   rows:cases.filter(k=>k.status==='Running'&&inRange(k.next)).sort((a,b)=>a.next.localeCompare(b.next))
    .map(k=>[fmt(k.next),k.serial||'—',caseLabel(k),k.purpose||'—',(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.locker||'—'])};
  if(repType==='fees'){const t=todayISO();const bucket=d=>{const age=Math.floor((new Date(t)-new Date(d||t))/864e5);
@@ -826,8 +826,8 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
   return{title:'Fees due aging',cols:['Client','Case','Filed','Aging','Agreed','Received','Due'],
    rows:cases.filter(k=>k.feeAgreed>k.feeReceived).sort((a,b)=>(b.feeAgreed-b.feeReceived)-(a.feeAgreed-a.feeReceived))
     .map(k=>[clientName(k.client),caseLabel(k),fmt(k.filed),bucket(k.filed),money(k.feeAgreed),money(k.feeReceived),money(k.feeAgreed-k.feeReceived)])}}
- if(repType==='handlers'){const names=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
-  return{title:'Handler workload',cols:['Handler','Running cases','Hearings next 7 days','Needs date','Open tasks','Overdue tasks','Fee due on cases'],
+ if(repType==='counselNames'){const names=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
+  return{title:'Counsel workload',cols:['Counsel','Running cases','Hearings next 7 days','Needs date','Open tasks','Overdue tasks','Fee due on cases'],
    rows:names.map(n=>{const ks=DB.cases.filter(k=>k.handler===n&&k.status==='Running'&&courtOk(k));
     const ts=DB.tasks.filter(x=>x.assignee===n&&x.status!=='Done');
     return[n,ks.length,ks.filter(k=>k.next&&k.next<=addDays(todayISO(),7)).length,ks.filter(k=>!k.next).length,
@@ -844,7 +844,7 @@ function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
     rows.push([inv.number,fmt(inv.date),fmt(inv.due),clientName(k.client),caseLabel(k),money(inv.amount),money(paid),money(Math.max(0,inv.amount-paid)),invoiceStatus(k,inv),
      (k.payments||[]).filter(x=>x.invoiceId===inv.id).map(x=>fmt(x.date)+' '+money(x.amount)+' '+x.method).join('; ')||'—'])})});
   return{title:'Invoices & partial payments',cols:['Invoice','Issued','Due','Client','Case','Amount','Paid','Outstanding','Status','Partial payments'],rows}}
- if(repType==='docs')return{title:'Documents missing',cols:['Document','Case','Client','Handler','Next hearing'],
+ if(repType==='docs')return{title:'Documents missing',cols:['Document','Case','Client','Counsel','Next hearing'],
   rows:cases.flatMap(k=>(k.checklist||[]).filter(d=>!d.done).map(d=>[d.name,caseLabel(k),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'—']))};
  const months=[];const base=new Date();base.setDate(1);
  for(let i=5;i>=0;i--){const d=new Date(base.getFullYear(),base.getMonth()-i,1);
@@ -868,8 +868,8 @@ function printReport(){const r=reportData();
  ${r.rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')}</table>
  <p>${r.rows.length} row(s)</p>`)}
 VIEWS.reports=function(){const r=reportData();
- const handlers=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];
- const types=[['register','Case register'],['hearings','Hearing list'],['fees','Fees due aging'],['handlers','Handler workload'],
+ const counselNames=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];
+ const types=[['register','Case register'],['hearings','Hearing list'],['fees','Fees due aging'],['counselNames','Counsel workload'],
   ['clients','Client summary'],['billing','Invoices & partial payments'],['orders','Orders expiring'],['docs','Documents missing'],['monthly','Monthly practice']];
  return `<div class="card"><h3>Report builder</h3>
  <div class="row">
@@ -878,8 +878,8 @@ VIEWS.reports=function(){const r=reportData();
  <label style="flex:0 1 170px">To<input type="date" value="${repTo}" onchange="repTo=this.value;render()"></label>
  <select style="flex:0 1 190px" onchange="repCourt=this.value;render()"><option value="all">All courts</option>
  ${Object.entries(COURTS).map(([v,l])=>`<option value="${v}" ${repCourt===v?'selected':''}>${l}</option>`).join('')}</select>
- <select style="flex:0 1 190px" onchange="repHandler=this.value;render()"><option value="all">All handlers</option>
- ${handlers.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}</select>
+ <select style="flex:0 1 190px" onchange="repHandler=this.value;render()"><option value="all">All counsel</option>
+ ${counselNames.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}</select>
  <button class="btn small" onclick="printReport()">🖨 Print / Save PDF</button>
  <button class="btn ghost small" onclick="exportReportCsv()">⬇ Export CSV</button></div></div>
  <h2>${esc(r.title)} <span class="pill">${r.rows.length} row(s)</span></h2>
@@ -1068,7 +1068,7 @@ function cmdkAll(){
  DB.cases.forEach(k=>{
   items.push({kind:'Case',label:caseLabel(k),hint:k.petitioner+' vs '+k.respondent+' · '+clientName(k.client),run:()=>caseDetail(k.id)});
   if(k.status==='Running'){
-   items.push({kind:'Action',label:'Take charge — '+caseLabel(k),hint:'Handler: '+(k.handler||'—'),run:()=>takeCharge(k.id)});
+   items.push({kind:'Action',label:'Take charge — '+caseLabel(k),hint:'Counsel: '+(k.handler||'—'),run:()=>takeCharge(k.id)});
    items.push({kind:'Action',label:'Mark heard — '+caseLabel(k),hint:'Record hearing outcome',run:()=>hearingOutcome(k.id)});
    if(canFees()&&caseDue(k)>0)items.push({kind:'Action',label:'Record payment — '+caseLabel(k),hint:'Due '+money(caseDue(k))+' · '+clientName(k.client),run:()=>billingForm('payment',k.id)});
   }});
@@ -1197,8 +1197,8 @@ function bulkBarHtml(){
  const names=[...new Set([...(DB.team||[]).map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
  return `<div class="bulkbar" id="bulkbar">
   <b><span id="bulk-count">${bulkSel.size}</span> selected</b>
-  <select id="bulk-handler" aria-label="Assign handler">
-   <option value="">Assign handler…</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>
+  <select id="bulk-handler" aria-label="Assign counsel">
+   <option value="">Assign counsel…</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>
   <button class="btn small" onclick="bulkAssign()">Assign</button>
   <button class="btn ghost small" onclick="bulkExport()">Export selected CSV</button>
   <button class="btn ghost small" onclick="bulkClear()">Clear</button>
@@ -1215,14 +1215,14 @@ window.bulkToggleAll=function(cb){document.querySelectorAll('.bulk-check').forEa
 window.bulkClear=function(){bulkSel.clear();bulkPaint()};
 window.bulkAssign=function(){const who=($('#bulk-handler')||{}).value;
  if(!bulkSel.size){toast('Select at least one case');return}
- if(!who){toast('Choose a handler');return}
+ if(!who){toast('Choose a counsel');return}
  let n=0;bulkSel.forEach(id=>{const k=caseById(id);if(!k)return;
   const prev=k.handler;k.handler=who;n++;
-  logActivity('Bulk assigned handler to '+who+' (was: '+(prev||'unassigned')+')',id,k.client)});
+  logActivity('Bulk assigned counsel to '+who+' (was: '+(prev||'unassigned')+')',id,k.client)});
  save();bulkSel.clear();render();toast(n+' case(s) assigned to '+who)};
 window.bulkExport=function(){if(!bulkSel.size){toast('Select at least one case');return}
  const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- const rows=[['Case','Court','Client','Handler','Next date','Purpose','Locker','Status','Payment due']];
+ const rows=[['Case','Court','Client','Counsel','Next date','Purpose','Locker','Status','Payment due']];
  bulkSel.forEach(id=>{const k=caseById(id);if(!k)return;
   rows.push([caseLabel(k),COURTS[k.court]||k.court,clientName(k.client),k.handler||'',
    k.next||'',k.purpose||'',k.locker||'',k.status,canFees()?caseDue(k):''])});
@@ -1251,7 +1251,7 @@ VIEWS.cases=function(){
 
 
 /* ===== EN/BN language toggle (subset of backend/data/i18n-bn.json, 233 strings; billing terms added) ===== */
-const BN_MAP={"Refund":"ফেরত","Deposit":"জমা","Deadlines":"সময়সীমা","Deadline":"সময়সীমা","Retainer":"অগ্রিম ফি (রিটেইনার)","Health":"মামলার অবস্থা","MindCRM Legal — Chamber": "মাইন্ডসিআরএম লিগ্যাল — চেম্বার", "MindCRM Legal": "মাইন্ডসিআরএম লিগ্যাল", "Chamber workspace": "চেম্বার ওয়ার্কস্পেস", "Chamber sign in": "চেম্বারে সাইন ইন", "One view of your clients, cases, hearings, files and fees.": "আপনার মক্কেল, মামলা, শুনানি, ফাইল ও ফি—সব এক জায়গায়।", "Email": "ইমেইল", "Password": "পাসওয়ার্ড", "Sign in": "সাইন ইন", "Sign out": "সাইন আউট", "Reset workspace": "ওয়ার্কস্পেস রিসেট করুন", "Owner": "মালিক", "Junior": "জুনিয়র আইনজীবী", "Clerk": "মুহুরি", "Fees & notes stay owner-private.": "ফি ও নোট মালিকের জন্য ব্যক্তিগত থাকবে।", "Today": "আজ", "One View": "এক নজরে", "Cases": "মামলা", "Matters": "প্রাক্‌-মামলা বিষয়", "Work": "কাজ", "Clients": "মক্কেল", "Chamber": "চেম্বার", "Court diary": "আদালত ডায়েরি", "Court lists": "আদালতের কার্যতালিকা", "Reports": "প্রতিবেদন", "Find a case, client, matter…": "মামলা, মক্কেল বা বিষয় খুঁজুন…", "Find a case, client, matter... (/)": "মামলা, মক্কেল বা বিষয় খুঁজুন... (/)", "Alerts": "সতর্কবার্তা", "Toggle dark mode": "ডার্ক মোড চালু বা বন্ধ করুন", "Connect API": "API সংযোগ করুন", "Print": "প্রিন্ট", "Add case": "মামলা যোগ করুন", "Add client": "মক্কেল যোগ করুন", "New matter": "নতুন বিষয়", "Save": "সংরক্ষণ করুন", "Cancel": "বাতিল", "Close": "বন্ধ করুন", "Delete": "মুছুন", "Edit": "সম্পাদনা", "Confirm": "নিশ্চিত করুন", "Reject": "বাতিল করুন", "Open case": "মামলা খুলুন", "Everything, one view": "সব তথ্য, এক নজরে", "Click any row for full case detail. Search above filters client, case, handler, locker…": "মামলার বিস্তারিত দেখতে যেকোনো সারিতে নির্বাচন করুন। ওপরের অনুসন্ধানে মক্কেল, মামলা, দায়িত্বপ্রাপ্ত ব্যক্তি বা ফাইলের স্থান দিয়ে ফিল্টার করুন…", "Running cases": "চলমান মামলা", "Hearings today": "আজকের শুনানি", "Payment due": "বকেয়া ফি", "Alerts needing action": "করণীয় সতর্কবার্তা", "Reminders queue": "স্মরণবার্তার সারি", "Activity log": "কার্যক্রমের লগ", "All clear.": "এ মুহূর্তে কোনো করণীয় নেই।", "Needs you": "আপনার করণীয়", "Order expires": "আদেশের মেয়াদ শেষ", "Work due / overdue": "কাজের সময়সীমা আজ / পেরিয়ে গেছে", "Cases need a date": "তারিখ নির্ধারণ প্রয়োজন এমন মামলা", "No matches.": "কোনো মিল পাওয়া যায়নি।", "No matches found. Still confirm verbally before accepting the brief.": "কোনো মিল পাওয়া যায়নি। মামলা গ্রহণের আগে সংশ্লিষ্ট ব্যক্তির সঙ্গে সরাসরি যাচাই করুন।", "Case register": "মামলা রেজিস্টার", "Running": "চলমান", "Disposed": "নিষ্পত্তিকৃত", "All cases": "সব মামলা", "Court / Bench": "আদালত / বেঞ্চ", "Next date": "পরবর্তী তারিখ", "Status": "অবস্থা", "Handler": "দায়িত্বপ্রাপ্ত", "Party A": "পক্ষ ক", "Party B": "পক্ষ খ", "Petitioner / Appellant": "আবেদনকারী / আপিলকারী", "Respondent": "প্রতিবাদী", "Plaintiff / Complainant": "বাদী / অভিযোগকারী", "Defendant / Accused": "বিবাদী / আসামি", "We appear for": "আমরা যে পক্ষের আইনজীবী", "Section / law": "ধারা / আইন", "Filed": "দায়েরের তারিখ", "Opposite advocate": "বিপক্ষের আইনজীবী", "Instructed by": "নির্দেশনাদাতা", "Payment due (owner-private)": "বকেয়া ফি (শুধু মালিকের জন্য)", "Needs a date": "তারিখ প্রয়োজন", "Set date": "তারিখ নির্ধারণ করুন", "Dispose": "নিষ্পত্তি হিসেবে চিহ্নিত করুন", "Import register (CSV)": "রেজিস্টার আমদানি (CSV)", "Sample CSV": "নমুনা CSV", "No cases here. Add your first case or import the register.": "এখানে কোনো মামলা নেই। প্রথম মামলা যোগ করুন অথবা রেজিস্টার আমদানি করুন।", "Matters — before filing": "মামলা দায়েরের আগের বিষয়সমূহ", "Conflict check": "স্বার্থের সংঘাত যাচাই", "Search a name across clients, parties and opposite parties before accepting a brief.": "মামলা গ্রহণের আগে মক্কেল, পক্ষসমূহ ও বিপক্ষের নামে অনুসন্ধান করুন।", "Check": "যাচাই করুন", "Opened": "শুরুর তারিখ", "Opposite party": "বিপক্ষ", "File as case": "মামলা হিসেবে নথিভুক্ত করুন", "No matters.": "কোনো বিষয় নথিভুক্ত নেই।", "Hearings tomorrow": "আগামীকালের শুনানি", "Tomorrow brief": "আগামীকালের সারসংক্ষেপ", "Remind client": "মক্কেলকে স্মরণ করান", "Pull these files tonight": "আজ রাতে এই ফাইলগুলো প্রস্তুত করুন", "Print day list": "দিনের তালিকা প্রিন্ট করুন", "Previous": "আগের", "Next": "পরের", "Purpose": "কার্যক্রম", "File locker": "ফাইলের আলমারি / স্থান", "No hearings this day.": "এই দিনে কোনো শুনানি নথিভুক্ত নেই।", "Add holiday": "ছুটি যোগ করুন", "Holiday name (e.g. Court vacation)": "ছুটির নাম (যেমন: আদালতের অবকাশ)", "Holiday": "ছুটির দিন", "Manual diary date": "ম্যানুয়ালি লেখা ডায়েরির তারিখ", "Verify the latest official list and order sheet.": "সর্বশেষ সরকারি কার্যতালিকা ও আদেশপত্র যাচাই করুন।", "Desk": "কাজের ডেস্ক", "Assign task": "কাজ বরাদ্দ করুন", "Send for review": "পর্যালোচনার জন্য পাঠান", "Approve": "অনুমোদন করুন", "Send back": "সংশোধনের জন্য ফেরত দিন", "Due": "সময়সীমা", "Orders running out": "মেয়াদ শেষ হচ্ছে এমন আদেশ", "No orders tracked.": "কোনো আদেশের তথ্য রাখা হয়নি।", "Type": "ধরন", "Contact": "যোগাযোগ", "Fee due": "বকেয়া ফি", "Prefers": "পছন্দের যোগাযোগমাধ্যম", "Referred by": "রেফার করেছেন", "Client pages": "মক্কেল পোর্টাল পৃষ্ঠা", "Revoke": "প্রবেশাধিকার বাতিল করুন", "Copy": "কপি করুন", "History summary": "মামলার ইতিহাসের সারাংশ", "Client timeline": "মক্কেলের কার্যক্রমের ধারাবাহিকতা", "No history yet.": "এখনও কোনো ইতিহাস নেই।", "Client file management": "মক্কেলের ফাইল ব্যবস্থাপনা", "Add file": "ফাইল যোগ করুন", "Physical files": "কাগজের ফাইল", "Files out": "বাইরে নেওয়া ফাইল", "Files missing": "নিখোঁজ ফাইল", "Documents missing": "অনুপস্থিত নথি", "Pull list": "ফাইল প্রস্তুতির তালিকা", "Places — folders & lockers": "ফাইলের স্থান — ফোল্ডার ও আলমারি", "File no.": "ফাইল নম্বর", "Folder / locker": "ফোল্ডার / আলমারি", "Out to / since": "যাঁর কাছে / নেওয়ার তারিখ", "Physical file register": "কাগজের ফাইল রেজিস্টার", "Document register": "নথি রেজিস্টার", "Document": "নথি", "Link / place": "লিংক / সংরক্ষণের স্থান", "Visibility": "দৃশ্যমানতা", "Team": "দল", "Only me": "শুধু আমি", "Document checklist": "নথির যাচাইতালিকা", "Missing": "অনুপস্থিত", "Received": "পাওয়া গেছে", "Not applicable": "প্রযোজ্য নয়", "Ask client": "মক্কেলের কাছে চাইুন", "No missing documents. 🎉": "কোনো নথি বাকি নেই। 🎉", "Next course of action": "পরবর্তী করণীয়", "Edit next action": "পরবর্তী করণীয় সম্পাদনা করুন", "Take charge": "দায়িত্ব গ্রহণ করুন", "No activity yet.": "এখনও কোনো কার্যক্রম নেই।", "Hearing reminder": "শুনানির স্মরণবার্তা", "Payment reminder": "ফি পরিশোধের স্মরণবার্তা", "Document needed": "প্রয়োজনীয় নথির অনুরোধ", "Notify client": "মক্কেলকে বার্তা দিন", "WhatsApp": "হোয়াটসঅ্যাপ", "SMS": "এসএমএস", "Send": "পাঠান", "Outbox": "আউটবক্স", "Sent": "পাঠানো হয়েছে", "Queued": "সারিতে আছে", "Failed": "ব্যর্থ", "Draft": "খসড়া", "No hearings in the next 2 days.": "আগামী ২ দিনে কোনো শুনানি নথিভুক্ত নেই।", "No payments due.": "কোনো ফি বকেয়া নেই।", "Nothing sent yet.": "এখনও কোনো বার্তা পাঠানোর তথ্য নেই।", "From": "শুরুর তারিখ", "To": "শেষের তারিখ", "All handlers": "সব দায়িত্বপ্রাপ্ত ব্যক্তি", "Print / Save PDF": "প্রিন্ট / PDF সংরক্ষণ", "Export CSV": "CSV এক্সপোর্ট", "Running cases by court": "আদালত অনুযায়ী চলমান মামলা", "Fees due by client": "মক্কেল অনুযায়ী বকেয়া ফি", "Fees due (owner-private)": "বকেয়া ফি (শুধু মালিকের জন্য)", "No rows for these filters.": "এই ফিল্টারে কোনো সারি নেই।", "Court lists — matched matters": "আদালতের কার্যতালিকা — মিলে যাওয়া মামলা", "Supreme Court cause lists matched to your cases. Verify on the official list before court.": "সুপ্রিম কোর্টের কার্যতালিকার সঙ্গে আপনার মামলার মিল দেখানো হয়েছে। আদালতে যাওয়ার আগে সরকারি তালিকায় যাচাই করুন।", "No Supreme Court listings matched today. Judge Court dates stay in the diary.": "আজ সুপ্রিম কোর্টের তালিকায় কোনো মিল পাওয়া যায়নি। জজ আদালতের তারিখ ডায়েরিতে দেখুন।", "Fuzzy matches never auto-alert. Confirm only if this is truly your case.": "অনিশ্চিত মিল থেকে স্বয়ংক্রিয় সতর্কবার্তা যায় না। এটি আপনার মামলা নিশ্চিত হলেই মিলটি গ্রহণ করুন।", "Confirm uncertain matches": "অনিশ্চিত মিল যাচাই করুন", "Phone": "ফোন", "Address": "ঠিকানা", "Client type": "মক্কেলের ধরন", "Contact preference": "পছন্দের যোগাযোগমাধ্যম", "Case type": "মামলার ধরন", "Case number": "মামলা নম্বর", "Case year": "মামলার সাল", "District": "জেলা", "Next hearing date": "পরবর্তী শুনানির তারিখ", "Hearing purpose": "শুনানির কার্যক্রম", "File number": "ফাইল নম্বর", "Due date": "সময়সীমা", "Notes": "নোট", "Day list": "দিনের কার্যতালিকা", "Paper pull list": "কাগজের ফাইল প্রস্তুতির তালিকা", "Client history summary": "মক্কেলের মামলার ইতিহাসের সারাংশ", "Nothing listed today.": "আজ কোনো শুনানি তালিকাভুক্ত নেই।", "Nothing tomorrow yet.": "আগামীকালের জন্য এখনো কিছু তালিকাভুক্ত নেই।", "No files to pull for tomorrow.": "আগামীকালের জন্য প্রস্তুত করার ফাইল নেই।", "No places yet.": "এখনো কোনো সংরক্ষণস্থল নথিভুক্ত নেই।", "No documents registered.": "কোনো নথি রেজিস্টারে যোগ করা হয়নি।", "Overview": "সারসংক্ষেপ", "Practice": "মামলা পরিচালনা", "Clients & Files": "মক্কেল ও ফাইল", "Chamber Ops": "চেম্বার পরিচালনা", "Insights": "বিশ্লেষণ", "Diary": "ডায়েরি", "Files": "ফাইল", "Reminders": "স্মরণবার্তা", "Activity": "কার্যক্রম", "Every client, case, handler, locker, due and next action": "সব মক্কেল, মামলা, দায়িত্বপ্রাপ্ত, ফাইলের স্থান, বকেয়া ও পরবর্তী করণীয়", "Listed today, tomorrow brief and orders running out": "আজকের তালিকা, আগামীকালের সারসংক্ষেপ ও মেয়াদ শেষ হওয়া আদেশ", "Day, week and month court diary": "দিন, সপ্তাহ ও মাসের আদালত ডায়েরি", "Supreme Court cause lists and confirm queue": "সুপ্রিম কোর্টের কার্যতালিকা ও যাচাইয়ের সারি", "Case register across all court systems": "সব আদালত ব্যবস্থার মামলা রেজিস্টার", "Pre-filing matters and conflict check": "দায়েরের আগের বিষয় ও স্বার্থের সংঘাত যাচাই", "Chamber tasks, review and assignment": "চেম্বারের কাজ, পর্যালোচনা ও বরাদ্দ", "Client files, history and balances": "মক্কেলের ফাইল, ইতিহাস ও বকেয়া", "Physical file register, lockers and pull list": "কাগজের ফাইল রেজিস্টার, আলমারি ও প্রস্তুতির তালিকা", "Team, supervision and chamber settings": "দল, তত্ত্বাবধান ও চেম্বার সেটিংস", "Hearing and payment reminders to send": "পাঠানোর জন্য শুনানি ও ফি পরিশোধের স্মরণবার্তা", "Who did what — take charge from the log": "কে কী করেছেন — লগ থেকে দায়িত্ব নিন", "Registers, aging, workload and exports": "রেজিস্টার, বকেয়ার বয়স, কাজের চাপ ও এক্সপোর্ট", "Client": "মক্কেল", "Case": "মামলা", "Next hearing": "পরবর্তী শুনানি", "File folder / locker": "ফোল্ডার / আলমারি", "Next action": "পরবর্তী করণীয়", "Notify": "বার্তা দিন", "Parties": "পক্ষসমূহ", "Description": "বিবরণ", "Amount": "পরিমাণ", "Date": "তারিখ", "In file": "ফাইলে আছে", "Tomorrow": "আগামীকাল", "Billing": "বিলিং", "Quotation": "কোটেশন", "Quotations": "কোটেশন", "Invoice": "ইনভয়েস", "Invoices": "ইনভয়েস", "Outstanding": "বকেয়া", "Paid": "পরিশোধিত", "Invoiced": "ইনভয়েস করা", "Fee agreed": "সম্মত ফি", "Partial payment": "আংশিক পরিশোধ", "Record partial payment": "আংশিক পরিশোধ লিখুন", "Create quotation": "কোটেশন তৈরি করুন", "Create invoice": "ইনভয়েস তৈরি করুন", "Convert to invoice": "ইনভয়েসে রূপান্তর করুন", "Payment history": "পরিশোধের ইতিহাস", "Cash": "নগদ", "Bank": "ব্যাংক", "Cheque": "চেক", "Amount received": "প্রাপ্ত পরিমাণ", "Total paid": "মোট পরিশোধিত", "Print invoice": "ইনভয়েস প্রিন্ট", "Print receipt": "রসিদ প্রিন্ট", "Send payment reminder": "ফি পরিশোধের স্মরণবার্তা পাঠান", "Mark heard": "শুনানি সম্পন্ন", "Search": "অনুসন্ধান", "New case": "নতুন মামলা", "View client": "মক্কেল দেখুন", "Day": "দিন", "Week": "সপ্তাহ", "Month": "মাস", "Hearing": "শুনানি", "Adjourned": "মুলতবি"};
+const BN_MAP={"Refund":"ফেরত","Deposit":"জমা","Deadlines":"সময়সীমা","Deadline":"সময়সীমা","Retainer":"অগ্রিম ফি (রিটেইনার)","Health":"মামলার অবস্থা","MindCRM Legal — Chamber": "মাইন্ডসিআরএম লিগ্যাল — চেম্বার", "MindCRM Legal": "মাইন্ডসিআরএম লিগ্যাল", "Chamber workspace": "চেম্বার ওয়ার্কস্পেস", "Chamber sign in": "চেম্বারে সাইন ইন", "One view of your clients, cases, hearings, files and fees.": "আপনার মক্কেল, মামলা, শুনানি, ফাইল ও ফি—সব এক জায়গায়।", "Email": "ইমেইল", "Password": "পাসওয়ার্ড", "Sign in": "সাইন ইন", "Sign out": "সাইন আউট", "Reset workspace": "ওয়ার্কস্পেস রিসেট করুন", "Owner": "মালিক", "Junior": "জুনিয়র আইনজীবী", "Clerk": "মুহুরি", "Fees & notes stay owner-private.": "ফি ও নোট মালিকের জন্য ব্যক্তিগত থাকবে।", "Today": "আজ", "One View": "এক নজরে", "Cases": "মামলা", "Matters": "প্রাক্‌-মামলা বিষয়", "Work": "কাজ", "Clients": "মক্কেল", "Chamber": "চেম্বার", "Court diary": "আদালত ডায়েরি", "Court lists": "আদালতের কার্যতালিকা", "Reports": "প্রতিবেদন", "Find a case, client, matter…": "মামলা, মক্কেল বা বিষয় খুঁজুন…", "Find a case, client, matter... (/)": "মামলা, মক্কেল বা বিষয় খুঁজুন... (/)", "Alerts": "সতর্কবার্তা", "Toggle dark mode": "ডার্ক মোড চালু বা বন্ধ করুন", "Connect API": "API সংযোগ করুন", "Print": "প্রিন্ট", "Add case": "মামলা যোগ করুন", "Add client": "মক্কেল যোগ করুন", "New matter": "নতুন বিষয়", "Save": "সংরক্ষণ করুন", "Cancel": "বাতিল", "Close": "বন্ধ করুন", "Delete": "মুছুন", "Edit": "সম্পাদনা", "Confirm": "নিশ্চিত করুন", "Reject": "বাতিল করুন", "Open case": "মামলা খুলুন", "Everything, one view": "সব তথ্য, এক নজরে", "Click any row for full case detail. Search above filters client, case, counsel, locker…": "মামলার বিস্তারিত দেখতে যেকোনো সারিতে নির্বাচন করুন। ওপরের অনুসন্ধানে মক্কেল, মামলা, দায়িত্বপ্রাপ্ত ব্যক্তি বা ফাইলের স্থান দিয়ে ফিল্টার করুন…", "Running cases": "চলমান মামলা", "Hearings today": "আজকের শুনানি", "Payment due": "বকেয়া ফি", "Alerts needing action": "করণীয় সতর্কবার্তা", "Reminders queue": "স্মরণবার্তার সারি", "Activity log": "কার্যক্রমের লগ", "All clear.": "এ মুহূর্তে কোনো করণীয় নেই।", "Needs you": "আপনার করণীয়", "Order expires": "আদেশের মেয়াদ শেষ", "Work due / overdue": "কাজের সময়সীমা আজ / পেরিয়ে গেছে", "Cases need a date": "তারিখ নির্ধারণ প্রয়োজন এমন মামলা", "No matches.": "কোনো মিল পাওয়া যায়নি।", "No matches found. Still confirm verbally before accepting the brief.": "কোনো মিল পাওয়া যায়নি। মামলা গ্রহণের আগে সংশ্লিষ্ট ব্যক্তির সঙ্গে সরাসরি যাচাই করুন।", "Case register": "মামলা রেজিস্টার", "Running": "চলমান", "Disposed": "নিষ্পত্তিকৃত", "All cases": "সব মামলা", "Court / Bench": "আদালত / বেঞ্চ", "Next date": "পরবর্তী তারিখ", "Status": "অবস্থা", "Counsel": "দায়িত্বপ্রাপ্ত", "Party A": "পক্ষ ক", "Party B": "পক্ষ খ", "Petitioner / Appellant": "আবেদনকারী / আপিলকারী", "Respondent": "প্রতিবাদী", "Plaintiff / Complainant": "বাদী / অভিযোগকারী", "Defendant / Accused": "বিবাদী / আসামি", "We appear for": "আমরা যে পক্ষের আইনজীবী", "Section / law": "ধারা / আইন", "Filed": "দায়েরের তারিখ", "Opposite advocate": "বিপক্ষের আইনজীবী", "Instructed by": "নির্দেশনাদাতা", "Payment due (owner-private)": "বকেয়া ফি (শুধু মালিকের জন্য)", "Needs a date": "তারিখ প্রয়োজন", "Set date": "তারিখ নির্ধারণ করুন", "Dispose": "নিষ্পত্তি হিসেবে চিহ্নিত করুন", "Import register (CSV)": "রেজিস্টার আমদানি (CSV)", "Sample CSV": "নমুনা CSV", "No cases here. Add your first case or import the register.": "এখানে কোনো মামলা নেই। প্রথম মামলা যোগ করুন অথবা রেজিস্টার আমদানি করুন।", "Matters — before filing": "মামলা দায়েরের আগের বিষয়সমূহ", "Conflict check": "স্বার্থের সংঘাত যাচাই", "Search a name across clients, parties and opposite parties before accepting a brief.": "মামলা গ্রহণের আগে মক্কেল, পক্ষসমূহ ও বিপক্ষের নামে অনুসন্ধান করুন।", "Check": "যাচাই করুন", "Opened": "শুরুর তারিখ", "Opposite party": "বিপক্ষ", "File as case": "মামলা হিসেবে নথিভুক্ত করুন", "No matters.": "কোনো বিষয় নথিভুক্ত নেই।", "Hearings tomorrow": "আগামীকালের শুনানি", "Tomorrow brief": "আগামীকালের সারসংক্ষেপ", "Remind client": "মক্কেলকে স্মরণ করান", "Pull these files tonight": "আজ রাতে এই ফাইলগুলো প্রস্তুত করুন", "Print day list": "দিনের তালিকা প্রিন্ট করুন", "Previous": "আগের", "Next": "পরের", "Purpose": "কার্যক্রম", "File locker": "ফাইলের আলমারি / স্থান", "No hearings this day.": "এই দিনে কোনো শুনানি নথিভুক্ত নেই।", "Add holiday": "ছুটি যোগ করুন", "Holiday name (e.g. Court vacation)": "ছুটির নাম (যেমন: আদালতের অবকাশ)", "Holiday": "ছুটির দিন", "Manual diary date": "ম্যানুয়ালি লেখা ডায়েরির তারিখ", "Verify the latest official list and order sheet.": "সর্বশেষ সরকারি কার্যতালিকা ও আদেশপত্র যাচাই করুন।", "Desk": "কাজের ডেস্ক", "Assign task": "কাজ বরাদ্দ করুন", "Send for review": "পর্যালোচনার জন্য পাঠান", "Approve": "অনুমোদন করুন", "Send back": "সংশোধনের জন্য ফেরত দিন", "Due": "সময়সীমা", "Orders running out": "মেয়াদ শেষ হচ্ছে এমন আদেশ", "No orders tracked.": "কোনো আদেশের তথ্য রাখা হয়নি।", "Type": "ধরন", "Contact": "যোগাযোগ", "Fee due": "বকেয়া ফি", "Prefers": "পছন্দের যোগাযোগমাধ্যম", "Referred by": "রেফার করেছেন", "Client pages": "মক্কেল পোর্টাল পৃষ্ঠা", "Revoke": "প্রবেশাধিকার বাতিল করুন", "Copy": "কপি করুন", "History summary": "মামলার ইতিহাসের সারাংশ", "Client timeline": "মক্কেলের কার্যক্রমের ধারাবাহিকতা", "No history yet.": "এখনও কোনো ইতিহাস নেই।", "Client file management": "মক্কেলের ফাইল ব্যবস্থাপনা", "Add file": "ফাইল যোগ করুন", "Physical files": "কাগজের ফাইল", "Files out": "বাইরে নেওয়া ফাইল", "Files missing": "নিখোঁজ ফাইল", "Documents missing": "অনুপস্থিত নথি", "Pull list": "ফাইল প্রস্তুতির তালিকা", "Places — folders & lockers": "ফাইলের স্থান — ফোল্ডার ও আলমারি", "File no.": "ফাইল নম্বর", "Folder / locker": "ফোল্ডার / আলমারি", "Out to / since": "যাঁর কাছে / নেওয়ার তারিখ", "Physical file register": "কাগজের ফাইল রেজিস্টার", "Document register": "নথি রেজিস্টার", "Document": "নথি", "Link / place": "লিংক / সংরক্ষণের স্থান", "Visibility": "দৃশ্যমানতা", "Team": "দল", "Only me": "শুধু আমি", "Document checklist": "নথির যাচাইতালিকা", "Missing": "অনুপস্থিত", "Received": "পাওয়া গেছে", "Not applicable": "প্রযোজ্য নয়", "Ask client": "মক্কেলের কাছে চাইুন", "No missing documents. 🎉": "কোনো নথি বাকি নেই। 🎉", "Next course of action": "পরবর্তী করণীয়", "Edit next action": "পরবর্তী করণীয় সম্পাদনা করুন", "Take charge": "দায়িত্ব গ্রহণ করুন", "No activity yet.": "এখনও কোনো কার্যক্রম নেই।", "Hearing reminder": "শুনানির স্মরণবার্তা", "Payment reminder": "ফি পরিশোধের স্মরণবার্তা", "Document needed": "প্রয়োজনীয় নথির অনুরোধ", "Notify client": "মক্কেলকে বার্তা দিন", "WhatsApp": "হোয়াটসঅ্যাপ", "SMS": "এসএমএস", "Send": "পাঠান", "Outbox": "আউটবক্স", "Sent": "পাঠানো হয়েছে", "Queued": "সারিতে আছে", "Failed": "ব্যর্থ", "Draft": "খসড়া", "No hearings in the next 2 days.": "আগামী ২ দিনে কোনো শুনানি নথিভুক্ত নেই।", "No payments due.": "কোনো ফি বকেয়া নেই।", "Nothing sent yet.": "এখনও কোনো বার্তা পাঠানোর তথ্য নেই।", "From": "শুরুর তারিখ", "To": "শেষের তারিখ", "All counsel": "সব দায়িত্বপ্রাপ্ত ব্যক্তি", "Print / Save PDF": "প্রিন্ট / PDF সংরক্ষণ", "Export CSV": "CSV এক্সপোর্ট", "Running cases by court": "আদালত অনুযায়ী চলমান মামলা", "Fees due by client": "মক্কেল অনুযায়ী বকেয়া ফি", "Fees due (owner-private)": "বকেয়া ফি (শুধু মালিকের জন্য)", "No rows for these filters.": "এই ফিল্টারে কোনো সারি নেই।", "Court lists — matched matters": "আদালতের কার্যতালিকা — মিলে যাওয়া মামলা", "Supreme Court cause lists matched to your cases. Verify on the official list before court.": "সুপ্রিম কোর্টের কার্যতালিকার সঙ্গে আপনার মামলার মিল দেখানো হয়েছে। আদালতে যাওয়ার আগে সরকারি তালিকায় যাচাই করুন।", "No Supreme Court listings matched today. Judge Court dates stay in the diary.": "আজ সুপ্রিম কোর্টের তালিকায় কোনো মিল পাওয়া যায়নি। জজ আদালতের তারিখ ডায়েরিতে দেখুন।", "Fuzzy matches never auto-alert. Confirm only if this is truly your case.": "অনিশ্চিত মিল থেকে স্বয়ংক্রিয় সতর্কবার্তা যায় না। এটি আপনার মামলা নিশ্চিত হলেই মিলটি গ্রহণ করুন।", "Confirm uncertain matches": "অনিশ্চিত মিল যাচাই করুন", "Phone": "ফোন", "Address": "ঠিকানা", "Client type": "মক্কেলের ধরন", "Contact preference": "পছন্দের যোগাযোগমাধ্যম", "Case type": "মামলার ধরন", "Case number": "মামলা নম্বর", "Case year": "মামলার সাল", "District": "জেলা", "Next hearing date": "পরবর্তী শুনানির তারিখ", "Hearing purpose": "শুনানির কার্যক্রম", "File number": "ফাইল নম্বর", "Due date": "সময়সীমা", "Notes": "নোট", "Day list": "দিনের কার্যতালিকা", "Paper pull list": "কাগজের ফাইল প্রস্তুতির তালিকা", "Client history summary": "মক্কেলের মামলার ইতিহাসের সারাংশ", "Nothing listed today.": "আজ কোনো শুনানি তালিকাভুক্ত নেই।", "Nothing tomorrow yet.": "আগামীকালের জন্য এখনো কিছু তালিকাভুক্ত নেই।", "No files to pull for tomorrow.": "আগামীকালের জন্য প্রস্তুত করার ফাইল নেই।", "No places yet.": "এখনো কোনো সংরক্ষণস্থল নথিভুক্ত নেই।", "No documents registered.": "কোনো নথি রেজিস্টারে যোগ করা হয়নি।", "Overview": "সারসংক্ষেপ", "Practice": "মামলা পরিচালনা", "Clients & Files": "মক্কেল ও ফাইল", "Chamber Ops": "চেম্বার পরিচালনা", "Insights": "বিশ্লেষণ", "Diary": "ডায়েরি", "Files": "ফাইল", "Reminders": "স্মরণবার্তা", "Activity": "কার্যক্রম", "Every client, case, counsel, locker, due and next action": "সব মক্কেল, মামলা, দায়িত্বপ্রাপ্ত, ফাইলের স্থান, বকেয়া ও পরবর্তী করণীয়", "Listed today, tomorrow brief and orders running out": "আজকের তালিকা, আগামীকালের সারসংক্ষেপ ও মেয়াদ শেষ হওয়া আদেশ", "Day, week and month court diary": "দিন, সপ্তাহ ও মাসের আদালত ডায়েরি", "Supreme Court cause lists and confirm queue": "সুপ্রিম কোর্টের কার্যতালিকা ও যাচাইয়ের সারি", "Case register across all court systems": "সব আদালত ব্যবস্থার মামলা রেজিস্টার", "Pre-filing matters and conflict check": "দায়েরের আগের বিষয় ও স্বার্থের সংঘাত যাচাই", "Chamber tasks, review and assignment": "চেম্বারের কাজ, পর্যালোচনা ও বরাদ্দ", "Client files, history and balances": "মক্কেলের ফাইল, ইতিহাস ও বকেয়া", "Physical file register, lockers and pull list": "কাগজের ফাইল রেজিস্টার, আলমারি ও প্রস্তুতির তালিকা", "Team, supervision and chamber settings": "দল, তত্ত্বাবধান ও চেম্বার সেটিংস", "Hearing and payment reminders to send": "পাঠানোর জন্য শুনানি ও ফি পরিশোধের স্মরণবার্তা", "Who did what — take charge from the log": "কে কী করেছেন — লগ থেকে দায়িত্ব নিন", "Registers, aging, workload and exports": "রেজিস্টার, বকেয়ার বয়স, কাজের চাপ ও এক্সপোর্ট", "Client": "মক্কেল", "Case": "মামলা", "Next hearing": "পরবর্তী শুনানি", "File folder / locker": "ফোল্ডার / আলমারি", "Next action": "পরবর্তী করণীয়", "Notify": "বার্তা দিন", "Parties": "পক্ষসমূহ", "Description": "বিবরণ", "Amount": "পরিমাণ", "Date": "তারিখ", "In file": "ফাইলে আছে", "Tomorrow": "আগামীকাল", "Billing": "বিলিং", "Quotation": "কোটেশন", "Quotations": "কোটেশন", "Invoice": "ইনভয়েস", "Invoices": "ইনভয়েস", "Outstanding": "বকেয়া", "Paid": "পরিশোধিত", "Invoiced": "ইনভয়েস করা", "Fee agreed": "সম্মত ফি", "Partial payment": "আংশিক পরিশোধ", "Record partial payment": "আংশিক পরিশোধ লিখুন", "Create quotation": "কোটেশন তৈরি করুন", "Create invoice": "ইনভয়েস তৈরি করুন", "Convert to invoice": "ইনভয়েসে রূপান্তর করুন", "Payment history": "পরিশোধের ইতিহাস", "Cash": "নগদ", "Bank": "ব্যাংক", "Cheque": "চেক", "Amount received": "প্রাপ্ত পরিমাণ", "Total paid": "মোট পরিশোধিত", "Print invoice": "ইনভয়েস প্রিন্ট", "Print receipt": "রসিদ প্রিন্ট", "Send payment reminder": "ফি পরিশোধের স্মরণবার্তা পাঠান", "Mark heard": "শুনানি সম্পন্ন", "Search": "অনুসন্ধান", "New case": "নতুন মামলা", "View client": "মক্কেল দেখুন", "Day": "দিন", "Week": "সপ্তাহ", "Month": "মাস", "Hearing": "শুনানি", "Adjourned": "মুলতবি"};
 const EN_MAP={};Object.entries(BN_MAP).forEach(([en,b])=>{if(!(b in EN_MAP))EN_MAP[b]=en});
 /* Exact-restore layer: reverse-map alone cannot undo translation (duplicate
    Bangla values collide, symbol prefixes/composites/counts don't exact-match),
@@ -1267,7 +1267,7 @@ function _trCore(core,map){
  // trailing count / punctuation: "Alerts (6)", "Case register · 4 row(s)" handled below, "Close:"
  m=core.match(/^([\s\S]+?)(\s*\(\d+\)|\s+\d+|\s*[:：]|\s*[.…]+)$/);
  if(m&&map[m[1].trim()])return m[1].trim()+m[2];
- // composite labels: "Overview › subtitle", "Client · Handler", "A — B"
+ // composite labels: "Overview › subtitle", "Client · Counsel", "A — B"
  const parts=core.split(/(\s*[›·—–]\s*|\s+\/\s+)/);
  if(parts.length>1){
   let changed=false;
@@ -1398,7 +1398,7 @@ function caseHealth(k){
  const staleDays=last?Math.floor((new Date(t)-new Date(last))/864e5):999;
  if(staleDays>14){score-=15;reasons.push(last?'No activity for '+staleDays+' days':'No activity logged yet')}
  else if(staleDays>7){score-=8;reasons.push('Last activity '+staleDays+' days ago')}
- if(!k.handler){score-=15;reasons.push('No handler assigned')}
+ if(!k.handler){score-=15;reasons.push('No counsel assigned')}
  const overdue=(k.deadlines||[]).filter(d=>!d.done&&d.date<t);
  if(overdue.length){score-=Math.min(20,overdue.length*10);
   reasons.push(overdue.length+' deadline(s) overdue: '+overdue.map(d=>d.label).join(', '))}
@@ -1497,7 +1497,7 @@ VIEWS.today=function(){ensureRHD();const t=todayISO();
  const section=`<h2>Deadlines needing attention (${items.length})</h2>
  <div class="list" id="deadlines-attention">${items.map(({k,d})=>{const[lvl,cls]=deadlineLevel(d);
   return `<div class="item"><span class="pill ${cls}">${lvl} · ${fmt(d.date)}</span>
-  <div><b>${esc(d.label)}</b><div class="mut">${esc(caseLabel(k))} · ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</div></div>
+  <div><b>${esc(d.label)}</b><div class="mut">${esc(caseLabel(k))} · ${esc(clientName(k.client))} · Counsel ${esc(k.handler||'—')}</div></div>
   <span class="sp"></span>
   <button class="btn ghost small" onclick="caseDetail('${k.id}')">Open case</button>
   <button class="btn small" onclick="deadlineDone('${k.id}','${d.id}')">Mark done</button></div>`}).join('')
@@ -1815,12 +1815,12 @@ window.printCaseBrief=function(id){const k=caseById(id);if(!k)return;
  const bn=(typeof LANG!=='undefined'&&LANG==='bn');
  const L=bn?{title:'মামলার সারসংক্ষেপ',facts:'মামলার তথ্য',ready:'প্রস্তুত নথি',missing:'অনুপস্থিত নথি',
    steps:'পরবর্তী করণীয়',fee:'ফি অবস্থা',activity:'সাম্প্রতিক কার্যক্রম',none:'—',client:'মক্কেল',
-   court:'আদালত / বেঞ্চ',next:'পরবর্তী তারিখ',handler:'দায়িত্বপ্রাপ্ত',locker:'ফাইলের স্থান',
+   court:'আদালত / বেঞ্চ',next:'পরবর্তী তারিখ',counsel:'দায়িত্বপ্রাপ্ত',locker:'ফাইলের স্থান',
    agreed:'সম্মত ফি',received:'প্রাপ্ত',due:'বকেয়া',
    note:'এই সারসংক্ষেপ ওয়ার্কস্পেসের নথি থেকে তৈরি। আদালতে যাওয়ার আগে সরকারি কার্যতালিকা ও আদেশপত্র যাচাই করুন।'}
   :{title:'Case brief',facts:'Facts',ready:'Documents ready',missing:'Documents missing',
    steps:'Next steps',fee:'Fee status',activity:'Recent activity',none:'—',client:'Client',
-   court:'Court / Bench',next:'Next date',handler:'Handler',locker:'File folder / locker',
+   court:'Court / Bench',next:'Next date',counsel:'Counsel',locker:'File folder / locker',
    agreed:'Fee agreed',received:'Received',due:'Outstanding',
    note:'Generated from workspace records. Verify the official cause list and order sheet before court.'};
  const labels=PARTIES[k.court]||['Party A','Party B'];
@@ -1975,7 +1975,7 @@ function actionFor(el){
  const byLen=(a,b)=>b.length-a.length;
  const caseHit=DB.cases.map(k=>[caseLabel(k),k]).sort((a,b)=>byLen(a[0],b[0]))
   .find(([l])=>l&&text.includes(l));
- /* report handler rows / team cards before client (handler names contain client-ish words) */
+ /* report counsel rows / team cards before client (counsel names contain client-ish words) */
  const teamHit=DB.team.map(m=>m.name).sort(byLen).find(n=>text.includes(n));
  const matterHit=DB.matters.map(m=>[m.title,m]).sort((a,b)=>byLen(a[0],b[0]))
   .find(([l])=>l&&text.includes(l));
@@ -2032,6 +2032,455 @@ render=function(){_renderFix();enhanceClickable(document.querySelector('#view'))
    also enhance alerts dialog items are inline-clickable already */
 enhanceClickable(document.querySelector('#view'));
 syncScrollLock();
+})();
+
+/* ===== Client requirements: Counsel, expenses, HR, workload, deadlines, meetings, archive, client dashboard+gateway, AI summary, categories, full history ===== */
+(function(){
+const css=document.createElement('style');css.textContent=`
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font-weight:600}.chips button.on{background:var(--violet);color:#fff;border-color:var(--violet)}
+.workload{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px}
+body.client-mode .top .searchwrap,body.client-mode .top .btn:not(#langbtn):not(#themebtn){display:none!important}
+body.client-mode .nav-item:not([onclick*="clientdash"]):not([onclick*="meetings"]){display:none!important}
+body.client-mode .nav-group-head{display:none!important}
+.gw-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.gw-methods button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px 8px;font-weight:700}.gw-methods button.on{border-color:var(--violet);background:rgba(109,75,216,.1)}
+.ai-panel{background:linear-gradient(135deg,rgba(109,75,216,.1),rgba(56,182,165,.1));border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.hist-filter{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}`;
+document.head.appendChild(css);
+if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{Counsel:'আইনজীবী',HR:'মানবসম্পদ',Deadlines:'সময়সীমা',Meetings:'সাক্ষাৎ',Meeting:'সাক্ষাৎ',Expenses:'খরচ',Expense:'খরচ','Client dashboard':'মক্কেল ড্যাশবোর্ড',Archive:'আর্কাইভ',Archived:'আর্কাইভকৃত',Corporate:'কর্পোরেট',Advisory:'পরামর্শমূলক',Active:'সক্রিয়','AI Summary':'AI সারসংক্ষেপ','Pay now':'এখন পরিশোধ করুন','All counsel':'সব আইনজীবী','Counsel workload':'আইনজীবীর কাজের চাপ',Attendance:'উপস্থিতি','Leave requests':'ছুটির আবেদন',Payroll:'বেতন',Present:'উপস্থিত',Absent:'অনুপস্থিত',Leave:'ছুটি',Upcoming:'আসন্ন',History:'ইতিহাস','Gateway demo':'গেটওয়ে ডেমো'});
+window.catFilter='All';window.filesTab='active';window.dlCounsel='all';window.dlStatus='open';window.histFilter='all';window.archiveQ='';window.dashClient='';
+const rawMoney=n=>'৳'+Number(n||0).toLocaleString('en-IN');
+const uid=p=>p+Date.now()+Math.random().toString(36).slice(2,6);
+function ensureNew(){const t=todayISO();
+ ['expenses','meetings','leaveRequests','paymentRequests'].forEach(k=>DB[k]=DB[k]||[]);
+ DB.attendance=DB.attendance||{};DB.staff=DB.staff||[];
+ if(!DB._clientReqSeeded){DB._clientReqSeeded=true;
+  if(!DB.cases.some(k=>k.id==='k-corp'))DB.cases.push({id:'k-corp',court:'judge_court',type:'Company Compliance',no:'—',year:2026,petitioner:'Delta Textiles Ltd',respondent:'RJSC filing',side:'Company',client:'c2',instructed:'Board',section:'Companies Act',district:'Dhaka',bench:'Corporate desk',filed:addDays(t,-25),next:addDays(t,4),purpose:'Board approval',status:'Running',feeAgreed:180000,feeReceived:90000,tell:true,own:true,oppAdv:'',counsel:'Owner (Advocate)',locker:'Locker C · Folder MF-010',nextAction:'File annual return after board sign-off',category:'Corporate',checklist:[{name:'Board resolution',done:true},{name:'Annual return',done:false},{name:'Audit report',done:true}]});
+  if(!DB.cases.some(k=>k.id==='k-adv'))DB.cases.push({id:'k-adv',court:'judge_court',type:'Legal Opinion',no:'—',year:2026,petitioner:'Nasrin Akter',respondent:'Property title opinion',side:'Client',client:'c3',instructed:'',section:'Transfer of Property Act',district:'Dhaka',bench:'Advisory desk',filed:addDays(t,-6),next:addDays(t,2),purpose:'Opinion delivery',status:'Running',feeAgreed:60000,feeReceived:30000,tell:true,own:true,oppAdv:'',counsel:'Junior — Tanvir',locker:'Locker A · Folder MF-011',nextAction:'Deliver signed title opinion',category:'Advisory',checklist:[{name:'Title deeds',done:true},{name:'Mutation khatian',done:true},{name:'Opinion draft',done:false}]});
+  if(!DB.cases.some(k=>k.id==='k-arch'))DB.cases.push({id:'k-arch',court:'judge_court',type:'Title Suit',no:'77',year:2022,petitioner:'Arif Rahman',respondent:'Local Union Parishad',side:'Plaintiff',client:'c1',instructed:'',section:'CPC',district:'Dhaka',bench:'Assistant Judge',filed:addDays(t,-700),next:'',purpose:'',status:'Disposed',feeAgreed:120000,feeReceived:120000,tell:false,own:true,oppAdv:'',counsel:'Owner (Advocate)',locker:'Archive room · Box 4',nextAction:'Closed — archived',category:'Archive',archived:true,checklist:[{name:'Judgment',done:true},{name:'Decree',done:true}]});
+  if(!DB.expenses.length)DB.expenses=[
+   {id:'ex1',case:'k1',client:'c1',kind:'Court fee',amount:8500,date:addDays(t,-30),by:'Clerk — Mamun',note:'Writ filing'},
+   {id:'ex2',case:'k1',client:'c1',kind:'Copies',amount:2400,date:addDays(t,-5),by:'Junior — Tanvir',note:'Paper book copies'},
+   {id:'ex3',case:'k2',client:'c2',kind:'Process',amount:6000,date:addDays(t,-20),by:'Clerk — Mamun',note:'Summons service'},
+   {id:'ex4',case:'k2',client:'c2',kind:'Travel',amount:4500,date:addDays(t,-2),by:'Owner (Advocate)',note:'Gazipur court travel'},
+   {id:'ex5',case:'k-corp',client:'c2',kind:'Misc',amount:12000,date:addDays(t,-10),by:'Junior — Tanvir',note:'RJSC fees'}];
+  if(!DB.meetings.length)DB.meetings=[
+   {id:'mt1',client:'c1',case:'k1',date:addDays(t,1),time:'16:00',place:'Chamber',purpose:'Hearing preparation',status:'Upcoming',with:'Owner (Advocate)'},
+   {id:'mt2',client:'c2',case:'k-corp',date:addDays(t,3),time:'11:30',place:'Client office',purpose:'Board compliance review',status:'Upcoming',with:'Junior — Tanvir'},
+   {id:'mt3',client:'c3',case:'k-adv',date:addDays(t,-4),time:'17:00',place:'Chamber',purpose:'Title documents review',status:'Done',with:'Owner (Advocate)'}];
+  if(!DB.leaveRequests.length)DB.leaveRequests=[
+   {id:'lv1',name:'Junior — Tanvir',from:addDays(t,5),to:addDays(t,6),reason:'Family programme',status:'Pending'},
+   {id:'lv2',name:'Clerk — Mamun',from:addDays(t,-3),to:addDays(t,-3),reason:'Medical',status:'Approved'}];
+  DB.files.forEach(f=>{if(f.id==='f3'&&f.archived===undefined)f.archived=false});
+  if(!DB.files.some(f=>f.id==='f-arch'))DB.files.push({id:'f-arch',no:'MF-077',case:'k-arch',place:'Archive room · Box 4',status:'In place',archived:true,outTo:'',since:''});
+ }
+ DB.cases.forEach(k=>{if(!k.category)k.category=k.archived?'Archive':(k.client==='c2'?'Corporate':'Active');if(k.archived===undefined)k.archived=k.category==='Archive'});
+ DB.files.forEach(f=>{if(f.archived===undefined)f.archived=false});
+ DB.docs.forEach(d=>{if(d.archived===undefined)d.archived=false});
+ if(!DB.staff.length){const sal={'Owner (Advocate)':0,'Junior — Tanvir':45000,'Clerk — Mamun':28000};
+  DB.staff=(DB.team||[]).map(m=>({name:m.name,role:m.role,salary:sal[m.name]||30000,phone:'',joined:'',status:'Active'}));
+  DB.staff.push({name:'Associate — Rifat',role:'Associate',salary:38000,phone:'01700000009',joined:addDays(t,-90),status:'Active'})}
+ if(!DB.attendance[t]){DB.attendance[t]={};DB.staff.forEach((s,i)=>DB.attendance[t][s.name]=i===3?'Leave':'Present')}}
+window.ensureNew=ensureNew;
+const _ensureNewBase=ensureData;ensureData=function(){_ensureNewBase();ensureNew()};
+/* pages + nav */
+[['deadlines','⏰','Deadlines'],['meetings','🤝','Meetings'],['hr','👥','HR'],['clientdash','🧑','Client dashboard']].forEach(p=>{if(!PAGES.some(x=>x[0]===p[0]))PAGES.push(p)});
+const addToGroup=(gid,id)=>{const g=NAV_GROUPS.find(x=>x[0]===gid);if(g&&!g[2].includes(id))g[2].push(id)};
+addToGroup('overview','deadlines');addToGroup('overview','meetings');addToGroup('chamber-ops','hr');addToGroup('clients-files','clientdash');
+Object.assign(PAGE_SUB,{deadlines:'Every deadline in the chamber — counsel, status, escalation',meetings:'Client meeting appointments and reminders',hr:'Staff, attendance, leave and payroll',clientdash:'Client login — own cases, hearings, documents and payments'});
+/* category chips */
+const CATS=['All','Active','Archive','Corporate','Advisory'];
+window.setCat=c=>{catFilter=c;render()};
+const catChips=()=>`<div class="chips" role="tablist" aria-label="Case category">${CATS.map(c=>`<button class="${catFilter===c?'on':''}" onclick="setCat('${c}')">${c} (${c==='All'?DB.cases.length:DB.cases.filter(k=>(k.category||'Active')===c).length})</button>`).join('')}</div>`;
+const _cmdCat=VIEWS.command;VIEWS.command=function(){ensureNew();return catChips()+_cmdCat()};
+const _casesCat=VIEWS.cases;VIEWS.cases=function(){ensureNew();
+ if(catFilter!=='All'){const ks=DB.cases.filter(k=>(k.category||'Active')===catFilter&&matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)));
+  return catChips()+`<h2>${esc(catFilter)} cases (${ks.length})</h2>`+(ks.length?`<table><tr><th>Case</th><th>Court / Bench</th><th>Client</th><th>Next date</th><th>Status</th><th></th></tr>${ks.map(caseRow).join('')}</table>`:'<div class="empty">No '+esc(catFilter)+' cases.</div>')}
+ return catChips()+_casesCat()};
+/* expenses */
+const expForCase=id=>DB.expenses.filter(e=>e.case===id),expForClient=id=>DB.expenses.filter(e=>e.client===id);
+const expTotal=list=>list.reduce((s,e)=>s+(+e.amount||0),0);
+function expenseList(list){return list.length?`<div class="list">${list.slice().reverse().map(e=>`<div class="item clickable" onclick="caseDetail('${e.case}')"><div><b>${esc(e.kind)}</b> · ${rawMoney(e.amount)}<div class="mut">${fmt(e.date)} · by ${esc(e.by||'—')}${e.note?' · '+esc(e.note):''} · ${esc(caseLabel(caseById(e.case)))}</div></div></div>`).join('')}</div>`:'<div class="empty">No expenses recorded.</div>'}
+window.expenseForm=function(caseId,clientId){ensureNew();const k=caseId?caseById(caseId):null;
+ const cid=clientId||(k?k.client:'');
+ $('#dlg2body').innerHTML=`<h2>Add expense</h2><p class="mut">${k?esc(caseLabel(k))+' · ':''}${esc(clientName(cid))}</p>
+ <form id="expform" style="padding:0">
+ ${k?'':`<label class="full">Case<select id="exp-case">${DB.cases.filter(x=>x.client===cid).map(x=>`<option value="${x.id}">${esc(caseLabel(x))}</option>`).join('')}</select></label>`}
+ <label>Expense type<select id="exp-kind"><option>Court fee</option><option>Process</option><option>Travel</option><option>Copies</option><option>Misc</option></select></label>
+ <label>Amount (৳)<input id="exp-amount" type="number" min="1" required></label>
+ <label>Date<input id="exp-date" type="date" value="${todayISO()}"></label>
+ <label>Paid by<select id="exp-by">${DB.staff.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>
+ <label class="full">Note<input id="exp-note" placeholder="What was this for?"></label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Save expense</button></div></form>`;
+ $('#expform').onsubmit=e=>{e.preventDefault();const amount=+$('#exp-amount').value;if(!(amount>0)){toast('Enter amount');return}
+  const caseId2=k?k.id:$('#exp-case').value;const kk=caseById(caseId2);
+  DB.expenses.push({id:uid('ex'),case:caseId2,client:kk?kk.client:cid,kind:$('#exp-kind').value,amount,date:$('#exp-date').value||todayISO(),by:$('#exp-by').value,note:$('#exp-note').value.trim()});
+  logActivity('Recorded expense '+$('#exp-kind').value+' '+rawMoney(amount),caseId2,kk?kk.client:cid);
+  save();$('#dlg2').close();render();if(k)caseDetail(k.id);else if(cid)clientDetail(cid);toast('Expense recorded')};
+ $('#dlg2').showModal()};
+function caseExpenseSection(k){const list=expForCase(k.id);
+ return `<div id="case-expenses"><h3>Expenses — this case</h3>
+ <p class="mut">Total expenses <b>${rawMoney(expTotal(list))}</b>${canFees()?' · Fee agreed '+money(k.feeAgreed)+' · Expenses are separate from professional fee':''}</p>
+ ${expenseList(list)}<button class="btn ghost small" style="margin-top:10px" onclick="expenseForm('${k.id}')">+ Add expense</button></div>`}
+function clientExpenseSection(c){const list=expForClient(c.id);const ks=DB.cases.filter(k=>k.client===c.id);
+ const fees=ks.reduce((s,k)=>s+(k.feeAgreed||0),0),paid=ks.reduce((s,k)=>s+caseDue(k),0);
+ return `<div id="client-expenses"><h3>Expenses — per client</h3>
+ <p class="mut">Total expenses <b>${rawMoney(expTotal(list))}</b>${canFees()?' · Fees agreed '+money(fees)+' · Payment due '+money(paid):''}</p>
+ ${expenseList(list)}<button class="btn ghost small" style="margin-top:10px" onclick="expenseForm('','${c.id}')">+ Add expense</button></div>`}
+/* AI summary */
+window.aiSummary=function(id){const k=caseById(id);if(!k)return;ensureNew();
+ const acts=DB.activity.filter(a=>a.case===id).slice().reverse();
+ const done=(k.checklist||[]).filter(d=>d.done),missing=(k.checklist||[]).filter(d=>!d.done);
+ const tasks=DB.tasks.filter(x=>x.case===id&&x.status!=='Done');
+ const dls=(k.deadlines||[]).filter(d=>!d.done);
+ const orders=DB.orders.filter(o=>o.case===id);
+ const risks=[...missing.map(d=>'Missing document: '+d.name),...(!k.next&&k.status==='Running'?['No next hearing date fixed']:[]),
+  ...dls.filter(d=>d.date<todayISO()).map(d=>'Overdue deadline: '+d.label),
+  ...orders.filter(o=>o.expires<=addDays(todayISO(),3)).map(o=>'Order expiring '+fmt(o.expires)+': '+o.type),
+  ...(canFees()&&caseDue(k)>0?['Payment due '+money(caseDue(k))]:[])];
+ const html=`<div class="ai-panel" id="ai-summary-panel"><h3>🤖 AI Summary</h3>
+ <p class="mut">AI-style summary from chamber records — verify against the case file before court.</p>
+ <p><b>Current status:</b> ${esc(k.status)} · ${esc(k.category||'Active')} · ${esc(COURTS[k.court]||'')} ${esc(k.bench||'')} · Counsel ${esc(k.handler||'—')} · Next ${k.next?fmt(k.next)+' ('+esc(k.purpose||'')+')':'not fixed'}.</p>
+ <p><b>What work was done:</b> ${acts.length?acts.slice(0,5).map(a=>esc(a.action)+' ('+fmt(a.at)+')').join('; '):'No activity logged yet'}. Documents in file: ${done.map(d=>esc(d.name)).join(', ')||'none'}.</p>
+ <p><b>Next steps:</b> ${esc(k.nextAction||'Review file')}${tasks.length?'; open tasks: '+tasks.map(x=>esc(x.title)+' ('+esc(x.assignee)+', due '+fmt(x.due)+')').join('; '):''}${dls.length?'; deadlines: '+dls.map(d=>esc(d.label)+' '+fmt(d.date)).join('; '):''}.</p>
+ <p><b>Risks / attention:</b> ${risks.length?risks.map(esc).join('; '):'No major risk flagged from records.'}</p></div>`;
+ const host=document.querySelector('#ai-summary-host');if(host)host.innerHTML=html;return html};
+/* archive */
+window.toggleArchiveCase=function(id){const k=caseById(id);if(!k)return;ensureNew();
+ k.archived=!k.archived;if(k.archived){k._prevCategory=k.category;k.category='Archive'}else k.category=k._prevCategory||'Active';
+ DB.files.filter(f=>f.case===id).forEach(f=>f.archived=k.archived);
+ logActivity((k.archived?'Archived case ':'Unarchived case ')+caseLabel(k),id,k.client);
+ save();render();caseDetail(id);toast(k.archived?'Case archived':'Case unarchived')};
+window.toggleArchiveFile=function(id){const f=DB.files.find(x=>x.id===id);if(!f)return;ensureNew();
+ f.archived=!f.archived;const k=caseById(f.case);
+ logActivity((f.archived?'Archived file ':'Unarchived file ')+f.no,f.case,k?k.client:'');
+ save();render();toast(f.archived?'File archived':'File unarchived')};
+/* case drawer append: category, AI, expenses, archive */
+const _caseDetailNew=caseDetail;
+caseDetail=function(id){_caseDetailNew(id);const k=caseById(id);if(!k)return;ensureNew();
+ const d=$('#drawer');if(!d||d.querySelector('#case-expenses'))return;
+ const wrap=document.createElement('div');
+ wrap.innerHTML=`<div class="row" style="margin-top:14px"><span class="pill">${esc(k.category||'Active')}</span>
+ <button class="btn small" onclick="aiSummary('${k.id}')">🤖 AI Summary</button>
+ <button class="btn ghost small" onclick="toggleArchiveCase('${k.id}')">${k.archived?'Unarchive case':'Archive case'}</button></div>
+ <div id="ai-summary-host"></div>`+caseExpenseSection(k);
+ d.appendChild(wrap)};
+/* client drawer append: expenses, meetings, full history */
+function clientHistoryEvents(c){ensureNew();const ks=DB.cases.filter(k=>k.client===c.id);const ev=[];
+ ks.forEach(k=>{ev.push({at:k.filed,kind:'cases',text:'Case filed: '+caseLabel(k)+' ('+(k.category||'Active')+')',case:k.id});
+  if(k.next)ev.push({at:k.next,kind:'cases',text:'Hearing: '+caseLabel(k)+' — '+(k.purpose||''),case:k.id});
+  ensureBillingCase(k);(k.payments||[]).forEach(p=>ev.push({at:p.date,kind:'payments',text:'Payment '+rawMoney(p.amount)+' via '+p.method+' — '+caseLabel(k),case:k.id}));
+  (k.invoices||[]).forEach(i=>ev.push({at:i.date,kind:'payments',text:'Invoice '+i.number+' '+rawMoney(i.amount)+' — '+caseLabel(k),case:k.id}))});
+ expForClient(c.id).forEach(e=>ev.push({at:e.date,kind:'expenses',text:'Expense '+e.kind+' '+rawMoney(e.amount)+' — '+caseLabel(caseById(e.case)),case:e.case}));
+ DB.meetings.filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.date,kind:'meetings',text:'Meeting '+m.time+' at '+m.place+': '+m.purpose+' ('+m.status+')',case:m.case}));
+ DB.notifications.filter(n=>n.client===c.id).forEach(n=>ev.push({at:n.at,kind:'notifications',text:n.channel+' sent: '+n.template,case:n.case}));
+ DB.docs.filter(x=>x.client===c.id||ks.some(k=>k.id===x.case)).forEach(x=>ev.push({at:x.date,kind:'documents',text:'Document: '+x.title+' ('+x.type+')',case:x.case}));
+ DB.activity.filter(a=>a.client===c.id).forEach(a=>ev.push({at:a.at,kind:'activity',text:a.actor+': '+a.action,case:a.case}));
+ DB.matters.filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.opened,kind:'cases',text:'Matter opened: '+m.title+' ('+m.status+')',case:''}));
+ return ev.sort((a,b)=>(b.at||'').localeCompare(a.at||''))}
+window.setHistFilter=f=>{histFilter=f;const id=window._histClient;if(id)clientDetail(id)};
+function clientHistorySection(c){window._histClient=c.id;
+ const ev=clientHistoryEvents(c).filter(e=>histFilter==='all'||e.kind===histFilter);
+ const filters=[['all','All'],['cases','Cases'],['payments','Payments'],['expenses','Expenses'],['meetings','Meetings'],['notifications','Notifications'],['documents','Documents'],['activity','Activity']];
+ return `<div id="client-full-history"><h3>Client history — full details</h3>
+ <div class="hist-filter">${filters.map(([v,l])=>`<button class="btn ${histFilter===v?'small':'ghost small'}" onclick="setHistFilter('${v}')">${l}</button>`).join('')}</div>
+ <div class="list">${ev.map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="caseDetail('${e.case}')"`:''}><span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> — ${esc(e.text)}</div></div>`).join('')||'<div class="empty">No history for this filter.</div>'}</div></div>`}
+const _clientDetailNew=clientDetail;
+clientDetail=function(id){_clientDetailNew(id);const c=DB.clients.find(x=>x.id===id);if(!c)return;ensureNew();
+ const d=$('#drawer');if(!d||d.querySelector('#client-expenses'))return;
+ const wrap=document.createElement('div');
+ const ms=DB.meetings.filter(m=>m.client===id).sort((a,b)=>a.date.localeCompare(b.date));
+ wrap.innerHTML=clientExpenseSection(c)+`<div id="client-meetings"><h3>Meeting appointments</h3>
+ <div class="list">${ms.map(m=>`<div class="item clickable" onclick="meetingDetail('${m.id}')"><div><b>${fmt(m.date)} ${esc(m.time)}</b> · ${esc(m.purpose)}<div class="mut">${esc(m.place)} · with ${esc(m.with||'—')}</div></div><span class="sp"></span><span class="pill ${m.status==='Upcoming'?'warn':'grey'}">${esc(m.status)}</span></div>`).join('')||'<div class="empty">No meetings yet.</div>'}</div>
+ <button class="btn ghost small" style="margin-top:10px" onclick="meetingForm('${c.id}')">+ Schedule meeting</button></div>`
+ +clientHistorySection(c);
+ d.appendChild(wrap)};
+/* workload: who has what pending */
+function pendingFor(name){const t=todayISO();
+ const tasks=DB.tasks.filter(x=>x.assignee===name&&x.status!=='Done');
+ const cases=DB.cases.filter(k=>k.handler===name&&k.status==='Running'&&!k.archived);
+ const dls=cases.flatMap(k=>(k.deadlines||[]).filter(d=>!d.done).map(d=>({k,d})));
+ return{tasks,cases,dls,overdue:tasks.filter(x=>x.due<t).length+dls.filter(x=>x.d.date<t).length}}
+window.personDetail=function(name){ensureNew();const p=pendingFor(name);const s=DB.staff.find(x=>x.name===name);
+ openDrawer(`<div class="row"><span class="pill">${esc(s?s.role:'Team')}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">✕ Close</button></div>
+ <h2>${esc(name)}</h2><p class="mut">Pending work: <b>${p.tasks.length} tasks</b> · ${p.cases.length} running cases · ${p.dls.length} deadlines · <b>${p.overdue} overdue</b></p>
+ <h3>Pending tasks</h3><div class="list">${p.tasks.map(x=>`<div class="item clickable" onclick="${x.case?`caseDetail('${x.case}')`:`taskDetail('${x.id}')`}"><div><b>${esc(x.title)}</b><div class="mut">Due ${fmt(x.due)} · ${esc(x.status)}${x.case?' · '+esc(caseLabel(caseById(x.case))):''}</div></div><span class="sp"></span><span class="pill ${x.due<todayISO()?'bad':'warn'}">${x.due<todayISO()?'Overdue':'Pending'}</span></div>`).join('')||'<div class="empty">No pending tasks. 🎉</div>'}</div>
+ <h3>Cases as Counsel</h3><div class="list">${p.cases.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(clientName(k.client))} · Next ${k.next?fmt(k.next):'needs date'} · ${esc(k.nextAction||'')}</div></div></div>`).join('')||'<div class="empty">No running cases.</div>'}</div>
+ <h3>Deadlines</h3><div class="list">${p.dls.map(({k,d})=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(d.label)}</b><div class="mut">${esc(caseLabel(k))} · ${fmt(d.date)}</div></div><span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();deadlineDone('${k.id}','${d.id}');personDetail('${esc(name)}')">Mark done</button></div>`).join('')||'<div class="empty">No open deadlines.</div>'}</div>`)};
+function workloadBoard(){ensureNew();
+ const names=[...new Set([...DB.staff.map(s=>s.name),...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
+ return `<h2>Who has what work pending</h2><div class="workload">${names.map(n=>{const p=pendingFor(n);
+  return `<div class="card clickable" onclick="personDetail('${esc(n)}')"><h3>${esc(n)}</h3>
+  <p class="mut" style="margin:4px 0">${p.tasks.length} pending tasks · ${p.cases.length} cases · ${p.dls.length} deadlines</p>
+  <span class="pill ${p.overdue?'bad':'ok'}">${p.overdue?p.overdue+' overdue':'Nothing overdue'}</span></div>`}).join('')}</div>`}
+const _workNew=VIEWS.work;VIEWS.work=function(){ensureNew();return workloadBoard()+_workNew()};
+const _chamberNew=VIEWS.chamber;VIEWS.chamber=function(){ensureNew();return workloadBoard()+_chamberNew()};
+/* deadlines page */
+VIEWS.deadlines=function(){ensureNew();const t=todayISO();
+ let items=DB.cases.flatMap(k=>(k.deadlines||[]).map(d=>({k,d})));
+ if(dlCounsel!=='all')items=items.filter(x=>x.k.handler===dlCounsel);
+ if(dlStatus==='open')items=items.filter(x=>!x.d.done);
+ if(dlStatus==='overdue')items=items.filter(x=>!x.d.done&&x.d.date<t);
+ if(dlStatus==='done')items=items.filter(x=>x.d.done);
+ items=items.filter(x=>matchQ(x.d.label+' '+caseLabel(x.k)+' '+clientName(x.k.client)+' '+(x.k.handler||'')))
+  .sort((a,b)=>(a.d.done-b.d.done)||a.d.date.localeCompare(b.d.date));
+ const counsel=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];
+ const lvl=d=>d.done?['Done','ok']:d.date<t?['Overdue','bad']:d.date<=addDays(t,2)?['Critical','bad']:d.date<=addDays(t,7)?['Warn','warn']:['OK','ok'];
+ return `<div class="row"><h2 style="margin:0">Deadlines for all</h2><span class="sp"></span>
+ <select style="flex:0 1 200px" onchange="dlCounsel=this.value;render()"><option value="all">All counsel</option>${counsel.map(n=>`<option ${dlCounsel===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
+ <select style="flex:0 1 170px" onchange="dlStatus=this.value;render()">${[['open','Open'],['overdue','Overdue'],['done','Done'],['all','All']].map(([v,l])=>`<option value="${v}" ${dlStatus===v?'selected':''}>${l}</option>`).join('')}</select>
+ <button class="btn small" onclick="deadlineForm()">+ Add deadline</button></div>
+ <div class="grid" style="margin-top:16px">
+ <div class="card kpi clickable" onclick="dlStatus='open';render()"><b>${DB.cases.flatMap(k=>(k.deadlines||[]).filter(d=>!d.done)).length}</b><span>Open deadlines</span></div>
+ <div class="card kpi clickable" onclick="dlStatus='overdue';render()"><b>${DB.cases.flatMap(k=>(k.deadlines||[]).filter(d=>!d.done&&d.date<t)).length}</b><span>Overdue</span></div>
+ <div class="card kpi clickable" onclick="dlStatus='done';render()"><b>${DB.cases.flatMap(k=>(k.deadlines||[]).filter(d=>d.done)).length}</b><span>Done</span></div></div>
+ <div class="list">${items.map(({k,d})=>{const[l,cls]=lvl(d);return `<div class="item clickable" onclick="caseDetail('${k.id}')">
+  <span class="pill ${cls}">${l} · ${fmt(d.date)}</span><div><b>${esc(d.label)}</b>
+  <div class="mut">${esc(caseLabel(k))} · ${esc(clientName(k.client))} · Counsel ${esc(k.handler||'—')}</div></div>
+  <span class="sp"></span>${d.done?'':`<button class="btn small" onclick="event.stopPropagation();deadlineDone('${k.id}','${d.id}')">Mark done</button>`}</div>`}).join('')||'<div class="empty">No deadlines for these filters.</div>'}</div>`};
+window.deadlineForm=function(){ensureNew();
+ $('#dlg2body').innerHTML=`<h2>Add deadline</h2><form id="dlform" style="padding:0">
+ <label class="full">Case<select id="dlf-case">${DB.cases.filter(k=>k.status==='Running').map(k=>`<option value="${k.id}">${esc(caseLabel(k))} — ${esc(clientName(k.client))}</option>`).join('')}</select></label>
+ <label class="full">Deadline label<input id="dlf-label" required placeholder="Limitation / filing / compliance"></label>
+ <label>Date<input id="dlf-date" type="date" value="${addDays(todayISO(),7)}"></label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Save deadline</button></div></form>`;
+ $('#dlform').onsubmit=e=>{e.preventDefault();const k=caseById($('#dlf-case').value);if(!k)return;
+  k.deadlines=k.deadlines||[];k.deadlines.push({id:uid('dl'),label:$('#dlf-label').value.trim(),date:$('#dlf-date').value,done:false});
+  logActivity('Added deadline '+$('#dlf-label').value.trim()+' '+fmt($('#dlf-date').value),k.id,k.client);
+  save();$('#dlg2').close();render();toast('Deadline added')};
+ $('#dlg2').showModal()};
+/* meetings */
+window.meetingForm=function(clientId){ensureNew();
+ $('#dlg2body').innerHTML=`<h2>Schedule meeting appointment</h2><form id="mtform" style="padding:0">
+ <label>Client<select id="mt-client">${DB.clients.map(c=>`<option value="${c.id}" ${c.id===clientId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+ <label>With<select id="mt-with">${DB.staff.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>
+ <label>Date<input id="mt-date" type="date" value="${addDays(todayISO(),1)}"></label>
+ <label>Time<input id="mt-time" type="time" value="16:00"></label>
+ <label>Place<input id="mt-place" value="Chamber"></label>
+ <label>Case (optional)<select id="mt-case"><option value="">—</option>${DB.cases.map(k=>`<option value="${k.id}">${esc(caseLabel(k))}</option>`).join('')}</select></label>
+ <label class="full">Purpose<input id="mt-purpose" required placeholder="Hearing preparation / document review"></label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Schedule meeting</button></div></form>`;
+ $('#mtform').onsubmit=e=>{e.preventDefault();
+  const m={id:uid('mt'),client:$('#mt-client').value,case:$('#mt-case').value,date:$('#mt-date').value,time:$('#mt-time').value,place:$('#mt-place').value.trim(),purpose:$('#mt-purpose').value.trim(),status:'Upcoming',with:$('#mt-with').value};
+  DB.meetings.push(m);logActivity('Scheduled meeting '+fmt(m.date)+' '+m.time+' — '+m.purpose,m.case,m.client);
+  save();$('#dlg2').close();page='meetings';render();toast('Meeting scheduled')};
+ $('#dlg2').showModal()};
+window.meetingDetail=function(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;ensureNew();
+ openDrawer(`<div class="row"><span class="pill ${m.status==='Upcoming'?'warn':'grey'}">${esc(m.status)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">✕ Close</button></div>
+ <h2>Meeting — ${esc(clientName(m.client))}</h2>
+ <dl class="kv"><dt>When</dt><dd>${fmt(m.date)} at ${esc(m.time)}</dd><dt>Place</dt><dd>${esc(m.place)}</dd>
+ <dt>With</dt><dd>${esc(m.with||'—')}</dd><dt>Purpose</dt><dd>${esc(m.purpose)}</dd>
+ <dt>Case</dt><dd>${m.case?esc(caseLabel(caseById(m.case))):'—'}</dd></dl>
+ <div class="row"><button class="btn small" onclick="meetingNotify('${m.id}')">🔔 Notify client (WhatsApp)</button>
+ ${m.status==='Upcoming'?`<button class="btn ghost small" onclick="meetingStatus('${m.id}','Done')">Mark done</button>
+ <button class="btn ghost small" onclick="meetingStatus('${m.id}','Cancelled')">Cancel meeting</button>`:''}
+ ${m.case?`<button class="btn ghost small" onclick="caseDetail('${m.case}')">Open case</button>`:''}
+ <button class="btn ghost small" onclick="clientDetail('${m.client}')">View client</button></div>`)};
+window.meetingStatus=function(id,s){const m=DB.meetings.find(x=>x.id===id);if(!m)return;m.status=s;
+ logActivity('Meeting '+s.toLowerCase()+': '+m.purpose+' '+fmt(m.date),m.case,m.client);save();render();meetingDetail(id);toast('Meeting '+s)};
+window.meetingNotify=function(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;
+ const c=DB.clients.find(x=>x.id===m.client);const text='Assalamu alaikum '+clientName(m.client)+', reminder: meeting on '+fmt(m.date)+' at '+m.time+' at '+m.place+' regarding '+m.purpose+'. — MindCRM Legal Chamber';
+ DB.notifications.push({id:uid('n'),at:todayISO(),channel:'WhatsApp',to:clientName(m.client),template:'Meeting appointment',case:m.case||'',client:m.client,text});
+ logActivity('Sent WhatsApp meeting reminder to '+clientName(m.client),m.case,m.client);save();
+ const phone=(c&&c.phone||'').replace(/\D/g,'');const intl=phone.startsWith('880')?phone:'880'+phone.replace(/^0/,'');
+ try{window.open('https://wa.me/'+intl+'?text='+encodeURIComponent(text),'_blank')}catch(e){}
+ toast('WhatsApp meeting reminder opened — logged')};
+VIEWS.meetings=function(){ensureNew();const t=todayISO();
+ const up=DB.meetings.filter(m=>m.status==='Upcoming'&&matchQ(m.purpose+' '+clientName(m.client))).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ const past=DB.meetings.filter(m=>m.status!=='Upcoming').sort((a,b)=>b.date.localeCompare(a.date));
+ const row=m=>`<div class="item clickable" onclick="meetingDetail('${m.id}')"><span class="pill ${m.date===t?'bad':m.status==='Upcoming'?'warn':'grey'}">${fmt(m.date)} ${esc(m.time)}</span>
+  <div><b>${esc(clientName(m.client))}</b> · ${esc(m.purpose)}<div class="mut">${esc(m.place)} · with ${esc(m.with||'—')}${m.case?' · '+esc(caseLabel(caseById(m.case))):''}</div></div>
+  <span class="sp"></span><span class="pill grey">${esc(m.status)}</span>
+  ${m.status==='Upcoming'?`<button class="btn small" onclick="event.stopPropagation();meetingNotify('${m.id}')">Notify client</button>`:''}</div>`;
+ return `<div class="row"><h2 style="margin:0">Meeting appointments</h2><span class="sp"></span><button class="btn small" onclick="meetingForm('')">+ Schedule meeting</button></div>
+ <h2>Upcoming (${up.length})</h2><div class="list">${up.map(row).join('')||'<div class="empty">No upcoming meetings.</div>'}</div>
+ <h2>Past / cancelled</h2><div class="list">${past.map(row).join('')||'<div class="empty">No past meetings.</div>'}</div>`};
+/* HR */
+window.markAttendance=function(name,status){ensureNew();const t=todayISO();
+ DB.attendance[t]=DB.attendance[t]||{};DB.attendance[t][name]=status;
+ logActivity('Attendance '+status+': '+name,'','');save();render();toast(name+' marked '+status)};
+window.leaveDecision=function(id,s){const l=DB.leaveRequests.find(x=>x.id===id);if(!l)return;l.status=s;
+ logActivity('Leave '+s.toLowerCase()+': '+l.name+' '+fmt(l.from)+'–'+fmt(l.to),'','');save();render();toast('Leave '+s)};
+window.leaveForm=function(){ensureNew();
+ $('#dlg2body').innerHTML=`<h2>Leave request</h2><form id="lvform" style="padding:0">
+ <label>Staff<select id="lv-name">${DB.staff.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>
+ <label>Reason<input id="lv-reason" required></label>
+ <label>From<input id="lv-from" type="date" value="${addDays(todayISO(),1)}"></label>
+ <label>To<input id="lv-to" type="date" value="${addDays(todayISO(),1)}"></label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Submit request</button></div></form>`;
+ $('#lvform').onsubmit=e=>{e.preventDefault();
+  DB.leaveRequests.push({id:uid('lv'),name:$('#lv-name').value,from:$('#lv-from').value,to:$('#lv-to').value,reason:$('#lv-reason').value.trim(),status:'Pending'});
+  save();$('#dlg2').close();render();toast('Leave request submitted')};
+ $('#dlg2').showModal()};
+window.staffDetail=function(name){ensureNew();const s=DB.staff.find(x=>x.name===name);if(!s)return;const p=pendingFor(name);
+ openDrawer(`<div class="row"><span class="pill">${esc(s.role)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">✕ Close</button></div>
+ <h2>${esc(s.name)}</h2><dl class="kv"><dt>Role</dt><dd>${esc(s.role)}</dd><dt>Phone</dt><dd>${esc(s.phone||'—')}</dd>
+ <dt>Joined</dt><dd>${s.joined?fmt(s.joined):'—'}</dd><dt>Attendance today</dt><dd>${esc((DB.attendance[todayISO()]||{})[name]||'Not marked')}</dd>
+ ${canFees()?`<dt>Monthly salary</dt><dd>${money(s.salary)}</dd>`:''}
+ <dt>Pending work</dt><dd>${p.tasks.length} tasks · ${p.cases.length} cases · ${p.overdue} overdue</dd></dl>
+ <div class="row"><button class="btn small" onclick="personDetail('${esc(name)}')">View pending work</button>
+ <button class="btn ghost small" onclick="markAttendance('${esc(name)}','Present')">Present</button>
+ <button class="btn ghost small" onclick="markAttendance('${esc(name)}','Absent')">Absent</button>
+ <button class="btn ghost small" onclick="markAttendance('${esc(name)}','Leave')">Leave</button></div>`)};
+VIEWS.hr=function(){ensureNew();const t=todayISO();const att=DB.attendance[t]||{};
+ const present=DB.staff.filter(s=>att[s.name]==='Present').length;
+ return `<div class="row"><h2 style="margin:0">HR — staff, attendance, leave, payroll</h2><span class="sp"></span>
+ <button class="btn small" onclick="leaveForm()">+ Leave request</button></div>
+ <div class="grid" style="margin-top:16px">
+ <div class="card kpi clickable" onclick="page='hr';render()"><b>${DB.staff.length}</b><span>Staff</span></div>
+ <div class="card kpi"><b>${present}/${DB.staff.length}</b><span>Present today</span></div>
+ <div class="card kpi"><b>${DB.leaveRequests.filter(l=>l.status==='Pending').length}</b><span>Leave pending</span></div>
+ <div class="card kpi"><b>${canFees()?money(DB.staff.reduce((s,x)=>s+(x.salary||0),0)):'•••'}</b><span>Monthly payroll (owner-private)</span></div></div>
+ <h2>Staff &amp; attendance today — ${fmt(t)}</h2><div class="list">
+ ${DB.staff.map(s=>`<div class="item clickable" onclick="staffDetail('${esc(s.name)}')"><div><b>${esc(s.name)}</b>
+  <div class="mut">${esc(s.role)}${canFees()?' · Salary '+money(s.salary):''} · ${pendingFor(s.name).tasks.length} pending tasks</div></div>
+  <span class="sp"></span><span class="pill ${att[s.name]==='Present'?'ok':att[s.name]==='Absent'?'bad':'warn'}">${esc(att[s.name]||'Not marked')}</span>
+  ${['Present','Absent','Leave'].map(x=>`<button class="btn ghost small" onclick="event.stopPropagation();markAttendance('${esc(s.name)}','${x}')">${x}</button>`).join('')}</div>`).join('')}</div>
+ <h2>Leave requests</h2><div class="list">
+ ${DB.leaveRequests.slice().reverse().map(l=>`<div class="item clickable" onclick="staffDetail('${esc(l.name)}')"><div><b>${esc(l.name)}</b>
+  <div class="mut">${fmt(l.from)} – ${fmt(l.to)} · ${esc(l.reason)}</div></div><span class="sp"></span>
+  <span class="pill ${l.status==='Approved'?'ok':l.status==='Rejected'?'bad':'warn'}">${esc(l.status)}</span>
+  ${l.status==='Pending'?`<button class="btn small" onclick="event.stopPropagation();leaveDecision('${l.id}','Approved')">Approve</button>
+  <button class="btn ghost small" onclick="event.stopPropagation();leaveDecision('${l.id}','Rejected')">Reject</button>`:''}</div>`).join('')||'<div class="empty">No leave requests.</div>'}</div>
+ <h2>Payroll summary</h2>${canFees()?`<div class="list">${DB.staff.map(s=>`<div class="item clickable" onclick="staffDetail('${esc(s.name)}')"><b>${esc(s.name)}</b><span class="mut">${esc(s.role)}</span><span class="sp"></span><b>${money(s.salary)}</b></div>`).join('')}
+ <div class="item"><b>Total monthly payroll</b><span class="sp"></span><b>${money(DB.staff.reduce((s,x)=>s+(x.salary||0),0))}</b></div></div>`
+ :'<div class="empty">Payroll is visible to the Owner only.</div>'}`};
+/* archive tab on Files */
+const _filesNew=VIEWS.files;
+VIEWS.files=function(){ensureNew();
+ const tabs=`<div class="chips"><button class="${filesTab==='active'?'on':''}" onclick="filesTab='active';render()">Active files</button>
+ <button class="${filesTab==='archive'?'on':''}" onclick="filesTab='archive';render()">Archive (${DB.cases.filter(k=>k.archived).length+DB.files.filter(f=>f.archived).length})</button></div>`;
+ if(filesTab!=='archive')return tabs+_filesNew();
+ const q=archiveQ.toLowerCase();
+ const ac=DB.cases.filter(k=>k.archived&&(!q||(caseLabel(k)+' '+clientName(k.client)).toLowerCase().includes(q)));
+ const af=DB.files.filter(f=>f.archived&&(!q||(f.no+' '+f.place+' '+caseLabel(caseById(f.case))).toLowerCase().includes(q)));
+ return tabs+`<div class="row"><h2 style="margin:0">Archive — files &amp; cases</h2><span class="sp"></span>
+ <input placeholder="Search archive…" value="${esc(archiveQ)}" style="flex:0 1 260px" oninput="archiveQ=this.value;render()"></div>
+ <h2>Archived cases (${ac.length})</h2><div class="list">${ac.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b>
+ <div class="mut">${esc(clientName(k.client))} · ${esc(k.status)} · ${esc(k.locker||'')}</div></div><span class="sp"></span>
+ <span class="pill grey">Archive</span><button class="btn ghost small" onclick="event.stopPropagation();toggleArchiveCase('${k.id}')">Unarchive</button></div>`).join('')||'<div class="empty">No archived cases match.</div>'}</div>
+ <h2>Archived files (${af.length})</h2><div class="list">${af.map(f=>`<div class="item clickable" onclick="caseDetail('${f.case}')"><b>${esc(f.no)}</b>
+ <span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} · ${esc(f.status)}</span><span class="sp"></span>
+ <button class="btn ghost small" onclick="event.stopPropagation();toggleArchiveFile('${f.id}')">Unarchive file</button></div>`).join('')||'<div class="empty">No archived files match.</div>'}</div>
+ <h2>Active files — archive from here</h2><div class="list">${DB.files.filter(f=>!f.archived).map(f=>`<div class="item clickable" onclick="caseDetail('${f.case}')"><b>${esc(f.no)}</b>
+ <span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)}</span><span class="sp"></span>
+ <button class="btn ghost small" onclick="event.stopPropagation();toggleArchiveFile('${f.id}')">Archive file</button></div>`).join('')}</div>`};
+/* reports: client expenses kind */
+const _reportDataNew=reportData;
+reportData=function(){ensureNew();
+ if(repType==='expenses'){const rows=DB.expenses.filter(e=>e.date>=repFrom&&e.date<=repTo)
+   .sort((a,b)=>b.date.localeCompare(a.date))
+   .map(e=>[clientName(e.client),caseLabel(caseById(e.case)),e.kind,fmt(e.date),e.by||'—',rawMoney(e.amount),e.note||'']);
+  return{title:'Client expenses',cols:['Client','Case','Expense type','Date','Paid by','Amount','Note'],rows}}
+ return _reportDataNew()};
+const _reportsNew=VIEWS.reports;
+VIEWS.reports=function(){ensureNew();let html=_reportsNew();
+ html=html.replace('<option value="monthly">','<option value="expenses" '+(repType==='expenses'?'selected':'')+'>Client expenses</option><option value="monthly">');
+ if(repType==='expenses')html=html.replace(/<option value="register" selected>/,'<option value="register">');
+ return html};
+/* client dashboard + gateway */
+function dashClientId(){if(SESSION&&SESSION.role==='Client'&&SESSION.clientId)return SESSION.clientId;
+ return dashClient||(DB.clients[0]&&DB.clients[0].id)||''}
+window.setDashClient=id=>{dashClient=id;render()};
+VIEWS.clientdash=function(){ensureNew();const cid=dashClientId();const c=DB.clients.find(x=>x.id===cid);
+ if(!c)return '<div class="empty">No client selected.</div>';
+ const ks=DB.cases.filter(k=>k.client===cid);ks.forEach(ensureBillingCase);
+ const due=ks.reduce((s,k)=>s+caseDue(k),0),exp=expTotal(expForClient(cid));
+ const upcoming=ks.filter(k=>k.status==='Running'&&k.next).sort((a,b)=>a.next.localeCompare(b.next));
+ const meetings=DB.meetings.filter(m=>m.client===cid&&m.status==='Upcoming').sort((a,b)=>a.date.localeCompare(b.date));
+ const hist=clientHistoryEvents(c).slice(0,12);
+ return `<div class="row"><h2 style="margin:0">Client dashboard — ${esc(c.name)}</h2><span class="sp"></span>
+ ${SESSION&&SESSION.role==='Client'?'<span class="pill ok">Signed in as client</span>':
+ `<label style="flex:0 1 240px">Preview as client<select onchange="setDashClient(this.value)">${DB.clients.map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`}</div>
+ <div class="grid" style="margin-top:16px">
+ <div class="card kpi clickable" onclick="page='clientdash';render()"><b>${ks.filter(k=>k.status==='Running').length}</b><span>My running cases</span></div>
+ <div class="card kpi"><b>${upcoming.length?fmt(upcoming[0].next):'—'}</b><span>Next hearing</span></div>
+ <div class="card kpi"><b>${rawMoney(due)}</b><span>Payment due</span></div>
+ <div class="card kpi"><b>${rawMoney(exp)}</b><span>Case expenses</span></div></div>
+ ${due>0?`<div class="card" style="margin-bottom:16px"><div class="row"><div><h3 style="margin:0">Payment due ${rawMoney(due)}</h3>
+ <div class="mut">Pay online by bKash, card or bank. <span class="pill warn">Gateway demo</span></div></div>
+ <span class="sp"></span><button class="btn" onclick="gatewayPay('${cid}')">Pay now</button></div></div>`
+ :'<div class="card" style="margin-bottom:16px"><b>No payment due.</b> <span class="mut">Thank you — your account is clear.</span></div>'}
+ <h2>My cases</h2><div class="list">${ks.map(k=>{const miss=(k.checklist||[]).filter(d=>!d.done);
+  return `<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b> <span class="pill">${esc(k.category||'Active')}</span>
+  <div class="mut">Counsel ${esc(k.handler||'—')} · Next hearing ${k.next?fmt(k.next)+' ('+esc(k.purpose||'')+')':'to be fixed'} · Documents ${miss.length?miss.length+' needed: '+miss.map(d=>esc(d.name)).join(', '):'complete ✓'} · Due ${rawMoney(caseDue(k))}</div></div>
+  <span class="sp"></span>${caseDue(k)>0?`<button class="btn small" onclick="event.stopPropagation();gatewayPay('${cid}','${k.id}')">Pay now</button>`:''}</div>`}).join('')||'<div class="empty">No cases yet.</div>'}</div>
+ <h2>Upcoming hearings &amp; meetings</h2><div class="list">
+ ${upcoming.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill warn">${fmt(k.next)}</span><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.purpose||'')} · ${esc(k.bench||'')}</div></div></div>`).join('')}
+ ${meetings.map(m=>`<div class="item clickable" onclick="meetingDetail('${m.id}')"><span class="pill">${fmt(m.date)} ${esc(m.time)}</span><div><b>Meeting</b> · ${esc(m.purpose)}<div class="mut">${esc(m.place)} · with ${esc(m.with||'—')}</div></div></div>`).join('')}
+ ${(!upcoming.length&&!meetings.length)?'<div class="empty">Nothing upcoming.</div>':''}</div>
+ <h2>My history</h2><div class="list">${hist.map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="caseDetail('${e.case}')"`:''}><span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> — ${esc(e.text)}</div></div>`).join('')||'<div class="empty">No history yet.</div>'}</div>`};
+let gwMethod='bKash';
+window.gwPick=function(m,btn){gwMethod=m;document.querySelectorAll('.gw-methods button').forEach(b=>b.classList.toggle('on',b===btn))};
+window.gatewayPay=function(clientId,caseId){ensureNew();
+ const ks=DB.cases.filter(k=>k.client===clientId&&(!caseId||k.id===caseId)&&caseDue(k)>0);
+ if(!ks.length){toast('No payment due');return}
+ const k=ks[0],due=caseDue(k);gwMethod='bKash';
+ $('#dlg2body').innerHTML=`<h2>Online payment</h2>
+ <p class="mut">${esc(caseLabel(k))} · ${esc(clientName(clientId))} · Outstanding <b>${rawMoney(due)}</b></p>
+ <p><span class="pill warn">Gateway demo</span> <span class="mut">Checkout flow preview — live gateway (bKash / card / bank) connects at deployment. No real money moves in this demo.</span></p>
+ <div class="gw-methods">
+ <button class="on" onclick="gwPick('bKash',this)">📱 bKash</button>
+ <button onclick="gwPick('card',this)">💳 Card</button>
+ <button onclick="gwPick('bank',this)">🏦 Bank</button></div>
+ <form id="gwform" style="padding:0">
+ <label class="full">Amount (৳)<input id="gw-amount" type="number" min="1" max="${due}" value="${due}" required></label>
+ <label class="full">Mobile / card / account reference<input id="gw-ref" placeholder="01XXXXXXXXX or last 4 digits"></label>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
+ <button class="btn">Confirm payment (demo)</button></div></form>`;
+ $('#gwform').onsubmit=e=>{e.preventDefault();const amount=+$('#gw-amount').value;
+  if(!(amount>0)){toast('Enter amount');return}
+  if(amount>due){toast('Amount exceeds outstanding '+rawMoney(due));return}
+  ensureBillingCase(k);
+  const inv=(k.invoices||[]).find(x=>invoicePaid(k,x.id)<x.amount);
+  const pay={id:uid('pay'),date:todayISO(),amount,method:'gateway-'+gwMethod.toLowerCase(),ref:($('#gw-ref').value.trim()||'Gateway demo')+' · GW-'+Date.now().toString(36).toUpperCase(),invoiceId:inv?inv.id:''};
+  k.payments.push(pay);k.feeReceived=billTotals(k).paid;
+  DB.paymentRequests.push({id:uid('pr'),client:clientId,case:k.id,amount,method:gwMethod,status:'Paid (gateway demo)',at:todayISO(),ref:pay.ref});
+  logActivity('Client paid online ('+gwMethod+', gateway demo) '+rawMoney(amount),k.id,clientId);
+  save();render();
+  $('#dlg2body').innerHTML=`<h2>✅ Payment recorded (gateway demo)</h2>
+  <p>${rawMoney(amount)} via ${esc(gwMethod)} for ${esc(caseLabel(k))}.<br>
+  Reference: ${esc(pay.ref)}<br>Remaining due: <b>${rawMoney(caseDue(k))}</b></p>
+  <p class="mut">Demo checkout — no real money moved. Live gateway receipt will be issued here after integration.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="printReceipt('${k.id}','${pay.id}')">Print receipt</button>
+  <button class="btn" onclick="document.querySelector('#dlg2').close()">Done</button></div>`;
+  toast('Payment recorded (gateway demo)')};
+ $('#dlg2').showModal()};
+/* client login role */
+const chips=document.querySelector('#rolechips');
+if(chips&&!chips.querySelector('[data-role="Client"]')){
+ const b=document.createElement('button');b.dataset.role='Client';b.textContent='Client';
+ b.onclick=()=>pickRole(b);chips.appendChild(b);
+ const sel=document.createElement('label');sel.id='loginclient-wrap';sel.style.display='none';
+ sel.innerHTML='Select client<select id="loginclient"></select>';
+ chips.after(sel)}
+function fillLoginClients(){const s=$('#loginclient');if(!s)return;ensureNew();
+ s.innerHTML=DB.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+fillLoginClients();
+const _pickRoleNew=pickRole;
+pickRole=function(b){_pickRoleNew(b);const r=b.dataset.role;
+ const wrap=$('#loginclient-wrap');if(wrap)wrap.style.display=r==='Client'?'grid':'none';
+ if(r==='Client'){fillLoginClients();$('#loginemail').value='client@chamber.example'}};
+const _doLoginNew=doLogin;
+doLogin=function(){const role=document.querySelector('#rolechips button.on')?.dataset.role;
+ _doLoginNew();if(!SESSION)return;
+ if(role==='Client'){ensureNew();const cid=($('#loginclient')||{}).value||(DB.clients[0]||{}).id;
+  SESSION.clientId=cid;SESSION.name=clientName(cid)+' (Client)';
+  sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));
+  page='clientdash';applySession();render();toast('Welcome, '+clientName(cid))}};
+const _applySessionNew=applySession;
+applySession=function(){_applySessionNew();
+ document.body.classList.toggle('client-mode',!!(SESSION&&SESSION.role==='Client'))};
+/* render: ensure + client restriction + category DOM filter */
+const _renderNew=render;
+render=function(){ensureNew();
+ if(SESSION&&SESSION.role==='Client'&&!['clientdash','meetings'].includes(page))page='clientdash';
+ _renderNew();
+ if((page==='command')&&catFilter!=='All'){
+  document.querySelectorAll('#view table tr.clickable').forEach(tr=>{
+   const m=(tr.getAttribute('onclick')||'').match(/caseDetail\('([^']+)'\)/);
+   if(m){const k=caseById(m[1]);if(k&&(k.category||'Active')!==catFilter)tr.style.display='none'}})}
+ applySession()};
+ensureNew();
 })();
 
 applyTheme();
