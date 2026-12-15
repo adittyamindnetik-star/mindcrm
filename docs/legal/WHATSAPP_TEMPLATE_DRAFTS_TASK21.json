@@ -1,0 +1,154 @@
+[
+  {
+    "name": "chamber_hearing_update",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Your scheduled hearing is recorded for {{1}}. Please contact the chamber at {{2}} to confirm details.",
+        "example": {
+          "body_text": [
+            [
+              "15 December",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_hearing_update",
+    "language": "bn",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "আপনার শুনানির তারিখ {{1}} হিসেবে নথিভুক্ত আছে। বিস্তারিত নিশ্চিত করতে {{2}} নম্বরে চেম্বারে যোগাযোগ করুন।",
+        "example": {
+          "body_text": [
+            [
+              "15 December",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_payment_update",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Your chamber account update for reference {{1}} is available. Contact {{2}} for details.",
+        "example": {
+          "body_text": [
+            [
+              "SYN-REF",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_payment_update",
+    "language": "bn",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "রেফারেন্স {{1}}-এর জন্য চেম্বার অ্যাকাউন্টের আপডেট আছে। বিস্তারিত জানতে {{2}}-এ যোগাযোগ করুন।",
+        "example": {
+          "body_text": [
+            [
+              "SYN-REF",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_document_request",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "The chamber requests the document for reference {{1}}. Please contact {{2}} for the approved submission method.",
+        "example": {
+          "body_text": [
+            [
+              "SYN-REF",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_document_request",
+    "language": "bn",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "রেফারেন্স {{1}}-এর নথি চেম্বার চেয়েছে। অনুমোদিত পদ্ধতি জানতে {{2}}-এ যোগাযোগ করুন।",
+        "example": {
+          "body_text": [
+            [
+              "SYN-REF",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_appointment_update",
+    "language": "en",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Your appointment is scheduled for {{1}}. Contact {{2}} if you need to change it.",
+        "example": {
+          "body_text": [
+            [
+              "15 December 10:00 Asia/Dhaka",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "chamber_appointment_update",
+    "language": "bn",
+    "category": "UTILITY",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "আপনার সাক্ষাতের সময় {{1}} নির্ধারিত আছে। পরিবর্তনের জন্য {{2}}-এ যোগাযোগ করুন।",
+        "example": {
+          "body_text": [
+            [
+              "15 December 10:00 Asia/Dhaka",
+              "the chamber contact number"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+]
