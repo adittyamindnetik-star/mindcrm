@@ -1,3 +1,18 @@
+# Task 11 known limitations
+
+The preview pages and modules remain standalone. The existing legal page and backend routes are unchanged.
+
+- **Preview UI:** One View and Cases use a host-supplied authenticated session. Other pages retain local workspace behavior. Live Supabase authentication, authorization, browser interactions and complete pagination/search behavior remain unverified.
+- **PWA and accessibility:** The preview registers a static-shell worker at the static root. Installability, cache updates, offline navigation, keyboard order, screen-reader behavior and computed contrast require browser testing. The worker does not queue writes.
+- **Import:** The mapper produces a preview only. It does not validate target membership, apply writes, roll back changes or resolve all duplicates. Tasks, activity, notifications, checklists, team assignments and settings need manual reconciliation. Fees are excluded by default.
+- **Cause-list review:** The connected mode can change server records after confirmation. Live authorization, concurrent decisions and diary creation need an isolated integration test.
+- **Billing PDFs:** The built-in writer supports ASCII. Bangla requires the browser print path and suitable fonts. PDF accessibility tagging, accounting reconciliation, branding and legal requirements need review.
+- **Validation:** Tests use local fixtures and fake fetch. No deployment, live database migration, real payment, message delivery or production security assessment was performed.
+
+## Previous task snapshot
+
+The following notes describe Task 10 at its handover. Some preview integration details have since changed.
+
 # Task 10 known limitations and open risks
 
 - **64-route contract target:** the `0e7e268` OpenAPI file documents 48 legal
@@ -46,3 +61,4 @@
 The protected UI/API files were not edited. Muse should review branch diffs and
 the two TODO cases before deciding whether any follow-up needs protected-file
 changes.
+
