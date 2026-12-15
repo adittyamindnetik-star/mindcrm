@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "draft",
+  "templates": [
+    {
+      "kind": "hearing",
+      "subject": {"en": "Hearing reminder", "bn": "শুনানির স্মরণবার্তা"},
+      "sms": {"en": "Your hearing is scheduled for {{date}}. Contact {{chamber}} for details.", "bn": "আপনার শুনানির তারিখ {{date}}। বিস্তারিত জানতে {{chamber}}-এ যোগাযোগ করুন।"},
+      "email": {"en": "Dear {{client}}, your hearing is scheduled for {{date}} at {{court}}. Please contact {{chamber}} if you have questions.", "bn": "প্রিয় {{client}}, {{court}}-এ আপনার শুনানির তারিখ {{date}}। কোনো প্রশ্ন থাকলে {{chamber}}-এ যোগাযোগ করুন।"}
+    },
+    {
+      "kind": "payment",
+      "subject": {"en": "Fee reminder", "bn": "ফি পরিশোধের স্মরণবার্তা"},
+      "sms": {"en": "A fee is due. Please contact {{chamber}} to confirm details.", "bn": "ফি বকেয়া আছে। বিস্তারিত নিশ্চিত করতে {{chamber}}-এ যোগাযোগ করুন।"},
+      "email": {"en": "Dear {{client}}, our records show BDT {{amount}} due. Please contact {{chamber}} to confirm the balance and arrange payment.", "bn": "প্রিয় {{client}}, আমাদের নথি অনুযায়ী {{amount}} টাকা বকেয়া আছে। পরিমাণ নিশ্চিত করতে ও পরিশোধের ব্যবস্থা করতে {{chamber}}-এ যোগাযোগ করুন।"}
+    },
+    {
+      "kind": "document",
+      "subject": {"en": "Document request", "bn": "নথির অনুরোধ"},
+      "sms": {"en": "Please contact {{chamber}} about the documents we need.", "bn": "প্রয়োজনীয় নথি সম্পর্কে {{chamber}}-এ যোগাযোগ করুন।"},
+      "email": {"en": "Dear {{client}}, please provide {{documents}} through the agreed secure channel. Contact {{chamber}} with questions.", "bn": "প্রিয় {{client}}, সম্মত নিরাপদ মাধ্যমে {{documents}} দিন। প্রশ্ন থাকলে {{chamber}}-এ যোগাযোগ করুন।"}
+    },
+    {
+      "kind": "general",
+      "subject": {"en": "Chamber update", "bn": "চেম্বারের বার্তা"},
+      "sms": {"en": "Please contact {{chamber}} for an update.", "bn": "আপডেটের জন্য {{chamber}}-এ যোগাযোগ করুন।"},
+      "email": {"en": "Dear {{client}}, please contact {{chamber}} for your update.", "bn": "প্রিয় {{client}}, আপনার আপডেট জানতে {{chamber}}-এ যোগাযোগ করুন।"}
+    }
+  ]
+}
