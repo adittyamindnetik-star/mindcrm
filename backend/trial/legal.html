@@ -2544,6 +2544,374 @@ try{render()}catch(e){try{sanitizeDB();render()}catch(e2){
  const err=$('#loginerr');if(err&&!SESSION)err.textContent='Workspace data could not load — sign in to repair, or clear site data.'}}
 </script>
 <script>
+/* ===== Members & Access — full RBAC =====
+   Owner/Admin adds members from the dashboard and chooses per-module
+   view/create/edit/delete + special permissions per member. Role presets
+   fill the matrix; every member can be customized. Enforcement: nav +
+   page guard, fees masking, major action buttons disabled. */
+(function(){
+const RBAC_MODULES=[['oneview','One View'],['cases','Cases'],['diary','Diary'],['clients','Clients'],
+ ['files','Files'],['billing','Billing'],['expenses','Expenses'],['hr','HR'],['meetings','Meetings'],
+ ['deadlines','Deadlines'],['reports','Reports'],['reminders','Reminders'],['archive','Archive'],
+ ['settings','Settings / Members']];
+const RBAC_ACTIONS=['view','create','edit','delete'];
+const RBAC_SPECIAL=[['fees','See fees & billing amounts'],['payroll','See payroll / salaries'],
+ ['export','Export / print reports'],['notify','Notify clients'],['approveLeave','Approve leave']];
+const RBAC_ROLES=['Owner','Admin','Counsel','Junior','Clerk','Accountant','Viewer','Client'];
+const PAGE_MODULE={command:'oneview',today:'oneview',activity:'oneview',diary:'diary',courtlists:'diary',
+ cases:'cases',matters:'cases',work:'cases',clients:'clients',clientdash:'clients',files:'files',
+ chamber:'settings',reminders:'reminders',reports:'reports',deadlines:'deadlines',meetings:'meetings',
+ hr:'hr',members:'settings'};
+const blankPerms=()=>{const p={special:{}};RBAC_MODULES.forEach(([m])=>p[m]={view:false,create:false,edit:false,delete:false});
+ RBAC_SPECIAL.forEach(([s])=>p.special[s]=false);return p};
+function presetPerms(role){const p=blankPerms();
+ const set=(mods,acts)=>mods.forEach(m=>acts.forEach(a=>{if(p[m])p[m][a]=true}));
+ const spec=list=>list.forEach(s=>p.special[s]=true);
+ if(role==='Owner'||role==='Admin'){RBAC_MODULES.forEach(([m])=>RBAC_ACTIONS.forEach(a=>p[m][a]=true));
+  RBAC_SPECIAL.forEach(([s])=>p.special[s]=true);return p}
+ if(role==='Counsel'){set(['oneview','cases','diary','clients','files','meetings','deadlines','reminders','reports','archive'],['view','create','edit']);
+  set(['billing','expenses','hr'],['view']);spec(['export','notify'])}
+ else if(role==='Junior'){set(['oneview','cases','diary','clients','files','deadlines','meetings','reminders'],['view','create','edit']);
+  set(['archive'],['view']);spec(['notify'])}
+ else if(role==='Clerk'){set(['oneview','diary','cases','clients','files','deadlines','reminders','archive'],['view','create','edit']);
+  spec(['notify'])}
+ else if(role==='Accountant'){set(['oneview','clients','billing','expenses','reports','reminders'],['view','create','edit']);
+  set(['cases'],['view']);spec(['fees','export','notify'])}
+ else if(role==='Viewer'){set(['oneview','cases','diary','clients','files','reports','deadlines','meetings'],['view'])}
+ else if(role==='Client'){set(['clients','meetings'],['view']);spec(['fees'])}
+ return p}
+function normalizePerms(raw,role){const base=presetPerms(role||'Viewer');
+ if(!raw||typeof raw!=='object')return base;
+ RBAC_MODULES.forEach(([m])=>{if(raw[m]&&typeof raw[m]==='object')
+  RBAC_ACTIONS.forEach(a=>{if(typeof raw[m][a]==='boolean')base[m][a]=raw[m][a]})});
+ if(raw.special&&typeof raw.special==='object')
+  RBAC_SPECIAL.forEach(([s])=>{if(typeof raw.special[s]==='boolean')base.special[s]=raw.special[s]});
+ return base}
+const isCustom=m=>JSON.stringify(normalizePerms(m.perms,m.role))!==JSON.stringify(presetPerms(m.role));
+function seedMembers(){const t=todayISO();const mk=(id,name,email,role,extra)=>Object.assign(
+ {id,name,email,role,status:'Active',perms:presetPerms(role),lastActive:addDays(t,-1),inviteToken:''},extra||{});
+ const counsel=mk('mb-counsel','Counsel — Senior','counsel@chamber.example','Counsel');
+ counsel.perms.special.fees=true; /* customized: senior counsel sees fees */
+ const acct=mk('mb-acct','Accountant — Farhana','accounts@chamber.example','Accountant');
+ return [mk('mb-owner','Owner (Advocate)','owner@chamber.example','Owner',{lastActive:t}),
+  counsel,
+  mk('mb-junior','Junior — Tanvir','junior@chamber.example','Junior'),
+  mk('mb-clerk','Clerk — Mamun','clerk@chamber.example','Clerk'),
+  acct,
+  mk('mb-viewer','Viewer — Intern','viewer@chamber.example','Viewer',{lastActive:addDays(t,-4)}),
+  mk('mb-client','Arif Rahman (Client)','client@chamber.example','Client',{clientId:'c1'}),
+  mk('mb-old','Former Clerk — Sumon','sumon@chamber.example','Clerk',{status:'Deactivated',lastActive:addDays(t,-40)})]}
+function ensureMembers(){
+ if(!Array.isArray(DB.members)||!DB.members.length)DB.members=seedMembers();
+ DB.members=DB.members.filter(m=>m&&typeof m==='object');
+ DB.members.forEach((m,i)=>{m.id=String(m.id||('mb-'+i));m.name=m.name||'Member';
+  m.email=(m.email||'').toLowerCase();m.role=RBAC_ROLES.includes(m.role)?m.role:'Viewer';
+  m.status=m.status==='Deactivated'?'Deactivated':'Active';
+  m.perms=normalizePerms(m.perms,m.role);m.lastActive=m.lastActive||''});
+ if(!DB.members.some(m=>m.role==='Owner'&&m.status==='Active'))
+  DB.members.unshift(seedMembers()[0]);
+ return DB.members}
+window.ensureMembers=ensureMembers;
+const memberByEmail=email=>ensureMembers().find(m=>m.email===String(email||'').trim().toLowerCase());
+const currentMember=()=>SESSION&&SESSION.memberId?ensureMembers().find(m=>m.id===SESSION.memberId):null;
+function currentPerms(){
+ if(!SESSION)return presetPerms('Owner');
+ const m=currentMember();
+ if(m)return normalizePerms(m.perms,m.role);
+ if(SESSION.role==='Owner')return presetPerms('Owner');
+ if(SESSION.role==='Client')return presetPerms('Client');
+ return presetPerms(SESSION.role)}
+window.currentPerms=currentPerms;
+const can=(mod,act)=>{const p=currentPerms();return !!(p[mod]&&p[mod][act||'view'])};
+const canSpecial=s=>!!currentPerms().special[s];
+window.rbacCan=can;window.rbacCanSpecial=canSpecial;
+const isOwnerLike=()=>{const m=currentMember();
+ return !SESSION||SESSION.role==='Owner'&&(!m||m.role==='Owner'||m.role==='Admin')||can('settings','view')};
+
+/* page + nav registration */
+if(!PAGES.some(p=>p[0]==='members'))PAGES.push(['members','🔐','Members & Access']);
+const _g=NAV_GROUPS.find(x=>x[0]==='chamber-ops');
+if(_g&&!_g[2].includes('members'))_g[2].push('members');
+PAGE_SUB.members='Add members and choose exactly what access each person gets';
+if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{
+ 'Members & Access':'সদস্য ও প্রবেশাধিকার','Add member':'সদস্য যোগ করুন','Permissions':'অনুমতি',
+ 'Permission matrix':'অনুমতির তালিকা','Role':'ভূমিকা','Member':'সদস্য','Members':'সদস্য',
+ 'Active members':'সক্রিয় সদস্য','Deactivated':'নিষ্ক্রিয়','Deactivate':'নিষ্ক্রিয় করুন',
+ 'Activate':'সক্রিয় করুন','Remove member':'সদস্য সরান','Invite link':'আমন্ত্রণ লিংক',
+ 'Copy invite link':'আমন্ত্রণ লিংক কপি করুন','Last active':'শেষ সক্রিয়','Custom access':'কাস্টম প্রবেশাধিকার',
+ 'Role preset':'ভূমিকার প্রিসেট','View':'দেখুন','Create':'তৈরি করুন','Delete':'মুছুন',
+ 'See fees & billing amounts':'ফি ও বিলিংয়ের পরিমাণ দেখুন','See payroll / salaries':'বেতনের তথ্য দেখুন',
+ 'Export / print reports':'প্রতিবেদন এক্সপোর্ট / প্রিন্ট','Notify clients':'মক্কেলকে বার্তা দিন',
+ 'Approve leave':'ছুটি অনুমোদন করুন','Settings / Members':'সেটিংস / সদস্য',
+ 'Sign in as member':'সদস্য হিসেবে সাইন ইন করুন','Accountant':'হিসাবরক্ষক','Viewer':'দর্শক',
+ 'Admin':'অ্যাডমিন','Client':'মক্কেল','Save member':'সদস্য সংরক্ষণ করুন','Edit member':'সদস্য সম্পাদনা করুন'});
+
+/* members page */
+const permSummary=m=>{const p=normalizePerms(m.perms,m.role);
+ const mods=RBAC_MODULES.filter(([mod])=>p[mod].view).map(([,l])=>l);
+ const sp=RBAC_SPECIAL.filter(([s])=>p.special[s]).map(([,l])=>l.split(' /')[0].replace('See ',''));
+ return (mods.length?mods.join(', '):'No module access')+(sp.length?' · '+sp.join(', '):'')};
+VIEWS.members=function(){ensureMembers();
+ if(!can('settings','view'))return `<div class="empty">🔐 Members &amp; Access is owner-only.
+  Ask the chamber Owner/Admin to change your access.</div>`;
+ const ms=DB.members.filter(m=>matchQ(m.name+' '+m.email+' '+m.role));
+ return `<div class="row"><h2 style="margin:0">Members &amp; Access</h2>
+ <span class="mut">Add your members and choose whom you give what access — per module, per person.</span>
+ <span class="sp"></span><button class="btn small" onclick="memberForm()">+ Add member</button></div>
+ <div class="grid" style="margin-top:16px">
+ <div class="card kpi"><b>${DB.members.length}</b><span>Members</span></div>
+ <div class="card kpi"><b>${DB.members.filter(m=>m.status==='Active').length}</b><span>Active members</span></div>
+ <div class="card kpi"><b>${new Set(DB.members.map(m=>m.role)).size}</b><span>Roles in use</span></div>
+ <div class="card kpi"><b>${DB.members.filter(isCustom).length}</b><span>Custom access</span></div></div>
+ <div class="list">${ms.map(m=>`<div class="item clickable" onclick="memberDetail('${m.id}')">
+  <div><b>${esc(m.name)}</b> <span class="pill ${m.role==='Owner'?'ok':''}">${esc(m.role)}</span>
+  ${isCustom(m)?'<span class="pill warn">Custom access</span>':''}
+  <div class="mut">${esc(m.email)} · Last active ${m.lastActive?fmt(m.lastActive):'never'} · ${esc(permSummary(m))}</div></div>
+  <span class="sp"></span>
+  <span class="pill ${m.status==='Active'?'ok':'bad'}">${esc(m.status)}</span>
+  <button class="btn ghost small" onclick="event.stopPropagation();memberForm('${m.id}')">Edit</button>
+  <button class="btn ghost small" onclick="event.stopPropagation();memberInvite('${m.id}')">Invite link</button>
+  ${m.status==='Active'
+   ?`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Deactivate</button>`
+   :`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Activate</button>`}
+  <button class="btn ghost small" onclick="event.stopPropagation();memberRemove('${m.id}')">Remove</button>
+ </div>`).join('')||'<div class="empty">No members match.</div>'}</div>
+ <p class="mut">Members sign in from the login screen by choosing their name/email.
+ Access changes apply at their next sign-in and immediately to page guards.</p>`};
+window.memberDetail=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
+ const p=normalizePerms(m.perms,m.role);
+ openDrawer(`<div class="row"><span class="pill">${esc(m.role)}</span>
+ <span class="pill ${m.status==='Active'?'ok':'bad'}">${esc(m.status)}</span>
+ <span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">✕ Close</button></div>
+ <h2>${esc(m.name)}</h2>
+ <dl class="kv"><dt>Email</dt><dd>${esc(m.email)}</dd><dt>Role</dt><dd>${esc(m.role)}${isCustom(m)?' (custom access)':' (role preset)'}</dd>
+ <dt>Last active</dt><dd>${m.lastActive?fmt(m.lastActive):'never'}</dd>
+ <dt>Special</dt><dd>${RBAC_SPECIAL.filter(([s])=>p.special[s]).map(([,l])=>esc(l)).join(', ')||'None'}</dd></dl>
+ <h3>Permission matrix</h3><div class="rbac-matrix-wrap"><table class="rbac-matrix">
+ <tr><th>Module</th>${RBAC_ACTIONS.map(a=>`<th>${a}</th>`).join('')}</tr>
+ ${RBAC_MODULES.map(([mod,label])=>`<tr><td>${label}</td>${RBAC_ACTIONS.map(a=>
+  `<td>${p[mod][a]?'✓':'—'}</td>`).join('')}</tr>`).join('')}</table></div>
+ <div class="row" style="margin-top:14px">
+ <button class="btn small" onclick="memberForm('${m.id}')">Edit access</button>
+ <button class="btn ghost small" onclick="memberInvite('${m.id}')">Copy invite link</button>
+ <button class="btn ghost small" onclick="memberToggle('${m.id}');memberDetail('${m.id}')">${m.status==='Active'?'Deactivate':'Activate'}</button>
+ </div>`)};
+
+/* add / edit member with matrix */
+function matrixHTML(perms){return `<div class="rbac-matrix-wrap"><table class="rbac-matrix" id="mb-matrix">
+ <tr><th>Module</th>${RBAC_ACTIONS.map(a=>`<th>${a[0].toUpperCase()+a.slice(1)}</th>`).join('')}</tr>
+ ${RBAC_MODULES.map(([mod,label])=>`<tr><td>${label}</td>${RBAC_ACTIONS.map(a=>
+  `<td><input type="checkbox" data-perm="${mod}:${a}" ${perms[mod][a]?'checked':''} aria-label="${label} ${a}"></td>`).join('')}</tr>`).join('')}
+ </table></div>
+ <h3>Special permissions</h3><div class="rbac-special">
+ ${RBAC_SPECIAL.map(([s,label])=>`<label class="rbac-check"><input type="checkbox" data-special="${s}" ${perms.special[s]?'checked':''}> ${label}</label>`).join('')}
+ </div>`}
+window.memberPresetFill=function(role){
+ const p=presetPerms(role);
+ document.querySelectorAll('#mb-matrix [data-perm]').forEach(cb=>{
+  const [mod,act]=cb.dataset.perm.split(':');cb.checked=!!p[mod][act]});
+ document.querySelectorAll('[data-special]').forEach(cb=>{cb.checked=!!p.special[cb.dataset.special]});
+ const cw=$('#mb-client-wrap');if(cw)cw.style.display=role==='Client'?'grid':'none'};
+window.memberForm=function(id){ensureMembers();
+ if(!can('settings','edit')&&!can('settings','create')){toast('Members & Access is owner-only');return}
+ const m=id?DB.members.find(x=>x.id===id):null;
+ const role=m?m.role:'Counsel',perms=m?normalizePerms(m.perms,m.role):presetPerms(role);
+ $('#dlg2body').innerHTML=`<h2>${m?'Edit member':'Add member'}</h2>
+ <p class="mut">Choose a role preset, then tick exactly what this person may view, create, edit and delete.</p>
+ <form id="mbform" style="padding:0">
+ <label>Full name<input id="mb-name" required value="${esc(m?m.name:'')}" placeholder="e.g. Counsel — Rahman"></label>
+ <label>Email<input id="mb-email" type="email" required value="${esc(m?m.email:'')}" placeholder="name@chamber.example"></label>
+ <label>Role<select id="mb-role" onchange="memberPresetFill(this.value)">
+  ${RBAC_ROLES.map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label>
+ <label>Status<select id="mb-status">
+  <option ${(!m||m.status==='Active')?'selected':''}>Active</option>
+  <option ${m&&m.status==='Deactivated'?'selected':''}>Deactivated</option></select></label>
+ <label id="mb-client-wrap" style="display:${role==='Client'?'grid':'none'}">Linked client
+  <select id="mb-client">${DB.clients.map(c=>`<option value="${c.id}" ${m&&m.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+ <h3 class="full">Permission matrix</h3>
+ <div class="full">${matrixHTML(perms)}</div>
+ <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
+ <button class="btn">${m?'Save member':'Add member'}</button></div></form>`;
+ $('#mbform').onsubmit=e=>{e.preventDefault();
+  const name=$('#mb-name').value.trim(),email=$('#mb-email').value.trim().toLowerCase(),
+   newRole=$('#mb-role').value,status=$('#mb-status').value;
+  if(!name||!email.includes('@')){toast('Enter name and valid email');return}
+  if(DB.members.some(x=>x.email===email&&(!m||x.id!==m.id))){toast('A member with this email already exists');return}
+  const p=blankPerms();
+  document.querySelectorAll('#mb-matrix [data-perm]').forEach(cb=>{
+   const [mod,act]=cb.dataset.perm.split(':');p[mod][act]=cb.checked});
+  document.querySelectorAll('[data-special]').forEach(cb=>{p.special[cb.dataset.special]=cb.checked});
+  if(newRole==='Owner'){const full=presetPerms('Owner');Object.assign(p,full)}
+  const actor=SESSION?SESSION.name:'Owner (Advocate)';
+  if(m){const before=m.role+'/'+m.status;
+   Object.assign(m,{name,email,role:newRole,status,perms:p,
+    clientId:newRole==='Client'?$('#mb-client').value:undefined});
+   logActivity('Updated member access: '+name+' ('+before+' → '+newRole+'/'+status+')','','',actor);
+   toast('Member access updated')}
+  else{const nm={id:'mb-'+Date.now().toString(36),name,email,role:newRole,status,perms:p,
+    lastActive:'',inviteToken:'',clientId:newRole==='Client'?$('#mb-client').value:undefined};
+   DB.members.push(nm);
+   logActivity('Added member: '+name+' as '+newRole+' ('+email+')','','',actor);
+   toast('Member added — copy their invite link')}
+  if(newRole!=='Client'&&!DB.team.some(t=>t.name===name))DB.team.push({name,role:newRole});
+  save();fillMemberLogin();$('#dlg2').close();page='members';render()};
+ $('#dlg2').showModal()};
+window.memberInvite=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
+ if(!m.inviteToken)m.inviteToken='inv-'+Math.random().toString(36).slice(2,10);
+ const link=location.href.split('#')[0]+'#invite='+m.inviteToken+'&email='+encodeURIComponent(m.email);
+ logActivity('Created invite link for member '+m.name+' ('+m.role+')','','',SESSION?SESSION.name:'Owner (Advocate)');
+ save();
+ const done=()=>toast('Invite link copied for '+m.name+' (demo)');
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(link).then(done).catch(()=>prompt('Copy invite link (demo)',link));
+ else prompt('Copy invite link (demo)',link)};
+window.memberToggle=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
+ if(SESSION&&SESSION.memberId===id){toast('You cannot deactivate yourself');return}
+ if(m.role==='Owner'&&m.status==='Active'&&
+   DB.members.filter(x=>x.role==='Owner'&&x.status==='Active').length<=1){
+  toast('Cannot deactivate the last active Owner');return}
+ m.status=m.status==='Active'?'Deactivated':'Active';
+ logActivity((m.status==='Active'?'Activated member: ':'Deactivated member: ')+m.name+' ('+m.role+')','','',SESSION?SESSION.name:'Owner (Advocate)');
+ save();fillMemberLogin();render();toast(m.name+' '+m.status.toLowerCase())};
+window.memberRemove=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
+ if(SESSION&&SESSION.memberId===id){toast('You cannot remove yourself');return}
+ if(m.role==='Owner'&&DB.members.filter(x=>x.role==='Owner').length<=1){
+  toast('Cannot remove the last Owner');return}
+ if(!confirm('Remove member '+m.name+' ('+m.role+')? Their access ends immediately.'))return;
+ DB.members=DB.members.filter(x=>x.id!==id);
+ logActivity('Removed member: '+m.name+' ('+m.role+', '+m.email+')','','',SESSION?SESSION.name:'Owner (Advocate)');
+ save();fillMemberLogin();closeDrawer();render();toast('Member removed')};
+
+/* login: member selector by email/role */
+function fillMemberLogin(){ensureMembers();
+ let wrap=$('#loginmember-wrap');
+ if(!wrap){const chipsEl=document.querySelector('#rolechips');if(!chipsEl)return;
+  wrap=document.createElement('label');wrap.id='loginmember-wrap';
+  wrap.innerHTML='Sign in as member<select id="loginmember"></select>';
+  chipsEl.after(wrap);
+  wrap.querySelector('select').addEventListener('change',e=>{
+   const m=DB.members.find(x=>x.id===e.target.value);if(!m)return;
+   $('#loginemail').value=m.email;
+   const chip=document.querySelector('#rolechips button[data-role="'+
+    (['Owner','Junior','Clerk','Client'].includes(m.role)?m.role:'Owner')+'"]');
+   if(chip)pickRole(chip);
+   $('#loginemail').value=m.email})}
+ const sel=wrap.querySelector('select');
+ sel.innerHTML='<option value="">— choose member (or use role below) —</option>'+
+  DB.members.filter(m=>m.status==='Active')
+   .map(m=>`<option value="${m.id}">${esc(m.name)} · ${esc(m.role)} · ${esc(m.email)}</option>`).join('')}
+window.fillMemberLogin=fillMemberLogin;
+fillMemberLogin();
+
+/* doLogin wrapper: resolve member, block deactivated, fees via role */
+const _doLoginRBAC=doLogin;
+doLogin=function(){ensureMembers();
+ const email=($('#loginemail')||{}).value||'';
+ const m=memberByEmail(email);
+ if(m&&m.status!=='Active'){const err=$('#loginerr');
+  if(err)err.textContent='This member account is deactivated. Ask the chamber Owner/Admin to reactivate it.';
+  toast('Member deactivated');return}
+ _doLoginRBAC();
+ if(!SESSION)return;
+ if(m){SESSION.memberId=m.id;SESSION.displayRole=m.role;SESSION.name=m.name;SESSION.email=m.email;
+  if(m.role==='Client'){SESSION.role='Client';SESSION.clientId=m.clientId||SESSION.clientId||
+   (DB.clients[0]||{}).id;SESSION.name=m.name}
+  else SESSION.role=(m.perms.special.fees||m.role==='Owner'||m.role==='Admin')?'Owner':m.role;
+  m.lastActive=todayISO();save();
+  sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));
+  page=m.role==='Client'?'clientdash':(can('oneview','view')?'command':firstAllowedPage());
+  applySession();render();toast('Welcome, '+m.name+' ('+m.role+')')}
+ else if(SESSION.role==='Junior'||SESSION.role==='Clerk'){
+  const seed=DB.members.find(x=>x.role===SESSION.role&&x.status==='Active');
+  if(seed){SESSION.memberId=seed.id;SESSION.displayRole=seed.role;
+   sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));applySession();render()}}};
+function firstAllowedPage(){
+ const order=['command','today','diary','cases','clients','files','deadlines','meetings',
+  'reminders','reports','hr','members','clientdash'];
+ return order.find(p=>can(PAGE_MODULE[p]||'oneview','view'))||'command'}
+
+/* applySession: show real role, not fees-mapping role */
+const _applyRBAC=applySession;
+applySession=function(){_applyRBAC();
+ const who=$('#whoami');
+ if(who&&SESSION)who.innerHTML='<b style="color:#fff">'+esc(SESSION.name)+'</b><br>'+
+  esc(SESSION.displayRole||SESSION.role)+' · '+esc(SESSION.email)+'<br>'};
+
+/* enforcement in render */
+function guardButtons(){
+ if(!SESSION||SESSION.role==='Client')return;
+ const p=currentPerms();
+ const dis=(btn,why)=>{btn.disabled=true;btn.classList.add('rbac-disabled');
+  btn.title='No permission: '+why;btn.setAttribute('aria-disabled','true')};
+ document.querySelectorAll('#view button, .top button').forEach(btn=>{
+  const oc=btn.getAttribute('onclick')||'',tx=btn.textContent.trim();
+  if(/openForm\('case'\)/.test(oc)&&!p.cases.create)dis(btn,'Cases create');
+  else if(/openForm\('client'\)/.test(oc)&&!p.clients.create)dis(btn,'Clients create');
+  else if(/openForm\('matter'\)/.test(oc)&&!p.cases.create)dis(btn,'Cases create');
+  else if(/openForm\('task'\)|openForm\('order'\)/.test(oc)&&!p.cases.create)dis(btn,'Cases create');
+  else if(/openForm\('doc'\)/.test(oc)&&!p.files.create)dis(btn,'Files create');
+  else if(/memberForm\(\)/.test(oc)&&!p.settings.create)dis(btn,'Settings / Members create');
+  else if(/meetingForm/.test(oc)&&!p.meetings.create)dis(btn,'Meetings create');
+  else if(/deadlineForm/.test(oc)&&!p.deadlines.create)dis(btn,'Deadlines create');
+  else if(/expenseForm/.test(oc)&&!p.expenses.create)dis(btn,'Expenses create');
+  else if(/leaveForm/.test(oc)&&!p.hr.create)dis(btn,'HR create');
+  else if(/leaveDecision\([^)]*'Approved'\)/.test(oc)&&!p.special.approveLeave)dis(btn,'Approve leave');
+  else if(/disposeCase|memberRemove|toggleArchive/.test(oc)&&
+    !p.cases.delete&&!p.archive.delete&&!p.settings.delete)dis(btn,'Delete');
+  else if(/export|Export CSV|download/i.test(oc+' '+tx)&&!p.special.export&&
+    /csv|export/i.test(oc+' '+tx))dis(btn,'Export');
+  else if(/notifyComposer|meetingNotify|Send reminder|Notify client/.test(oc+' '+tx)&&
+    !p.special.notify)dis(btn,'Notify clients');
+  else if(/billingForm|convertQuotation|retainer|gatewayPay/.test(oc)&&
+    !p.billing.edit&&SESSION.role!=='Client')dis(btn,'Billing edit')});
+ /* payroll masking when fees allowed but payroll not */
+ if(page==='hr'&&!p.special.payroll){
+  document.querySelectorAll('#view .item,#view .card').forEach(el=>{
+   if(/payroll|salary/i.test(el.textContent))el.style.display='none'})}
+ if(page==='reports'&&!p.special.export){
+  document.querySelectorAll('#view button').forEach(btn=>{
+   if(/csv|print|export/i.test(btn.textContent))dis(btn,'Export')})}}
+function guardNav(){
+ if(!SESSION)return;
+ document.querySelectorAll('#nav .nav-item').forEach(btn=>{
+  const m=(btn.getAttribute('onclick')||'').match(/page='([^']+)'/);
+  if(!m)return;const pid=m[1];
+  if(SESSION.role==='Client'){if(!['clientdash','meetings'].includes(pid))btn.style.display='none';return}
+  if(!can(PAGE_MODULE[pid]||'oneview','view'))btn.style.display='none'});
+ document.querySelectorAll('#nav .nav-group').forEach(gr=>{
+  const visible=[...gr.querySelectorAll('.nav-item')].some(b=>b.style.display!=='none');
+  if(!visible)gr.style.display='none'})}
+const _renderRBAC=render;
+render=function(){ensureMembers();
+ if(SESSION&&SESSION.role!=='Client'){
+  const mod=PAGE_MODULE[page];
+  if(mod&&!can(mod,'view')){const dest=firstAllowedPage();
+   if(dest!==page){page=dest;setTimeout(()=>toast('No access to that page — ask Owner/Admin'),50)}}}
+ _renderRBAC();guardNav();guardButtons()};
+
+/* drawer sections: billing/expenses visibility */
+const _caseDetailRBAC=caseDetail;
+caseDetail=function(id){_caseDetailRBAC(id);
+ if(!SESSION||SESSION.role==='Client')return;
+ const d=$('#drawer');if(!d)return;const p=currentPerms();
+ if(!p.billing.view)d.querySelectorAll('h3').forEach(h=>{
+  if(/billing|retainer/i.test(h.textContent)){let n=h;
+   while(n){const nx=n.nextElementSibling;n.style.display='none';
+    if(nx&&nx.tagName==='H3')break;n=nx}}});
+ if(!p.expenses.view){const ex=d.querySelector('#case-expenses');if(ex)ex.style.display='none'}};
+const _clientDetailRBAC=clientDetail;
+clientDetail=function(id){_clientDetailRBAC(id);
+ if(!SESSION||SESSION.role==='Client')return;
+ const d=$('#drawer');if(!d)return;const p=currentPerms();
+ if(!p.expenses.view){const ex=d.querySelector('#client-expenses');if(ex)ex.style.display='none'}
+ if(!p.billing.view)d.querySelectorAll('h3').forEach(h=>{
+  if(/billing|retainer/i.test(h.textContent))h.style.display='none'})};
+
+ensureMembers();fillMemberLogin();
+if(SESSION){applySession();try{render()}catch(e){}}
+})();
+</script>
+<script>
 /* PWA: register only over http(s); file:// demo and failures stay silent */
 if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
   addEventListener('load',()=>{navigator.serviceWorker.register('pwa/service-worker.js').catch(()=>{});});
