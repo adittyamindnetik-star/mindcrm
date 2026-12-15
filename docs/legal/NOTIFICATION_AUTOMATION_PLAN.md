@@ -26,6 +26,6 @@ Test duplicate jobs, worker restart, opt-out after scheduling, changed dates, qu
 ## References
 
 - [Meta message template reference](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/message_templates/)
-- [Existing consent design](CONSENT_OPTOUT_DESIGN.md) and [provider configuration](../../deploy/ENVIRONMENT.md)
+- [Existing consent design](NOTIFICATION_CONSENT_V2.md) and [provider configuration](../../deploy/ENVIRONMENT.md)
 
 Confirm provider-specific webhook and consent requirements before implementation. No messages were sent or delivery guarantees verified.
