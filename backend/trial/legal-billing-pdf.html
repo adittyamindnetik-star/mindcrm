@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MindCRM Legal · PDF prototype</title><link rel="stylesheet" href="legal-a11y.css">
+<style>body{font:16px/1.5 system-ui,sans-serif;color:#18233e;background:#f3f5fa;margin:0}main{max-width:720px;margin:auto;padding:24px}section{background:white;border:1px solid #cbd2e0;padding:20px;border-radius:12px;margin:16px 0}button{font:inherit;padding:10px 16px;min-height:44px;background:#5136b3;color:white;border:0;border-radius:8px;cursor:pointer}textarea{width:100%;box-sizing:border-box;font:14px monospace;min-height:220px}#print-sheet{display:none}@page{size:A4;margin:18mm}@media print{main{display:none}#print-sheet{display:block;white-space:pre-wrap;color:#000}}</style>
+<script defer src="legal-billing-pdf.js"></script><script defer src="legal-billing-pdf-ui.js"></script></head>
+<body><main><h1>Billing PDF prototype</h1><p>Fictional sample data. Files are generated locally. Verify amounts and authorization before sharing.</p>
+<section><label for="kind">Document type</label> <select id="kind"><option value="receipt">Receipt</option><option value="invoice">Invoice</option></select>
+<p><label for="data">Document JSON</label></p><textarea id="data" spellcheck="false"></textarea>
+<p><button id="sample">Load fictional sample</button> <button id="download">Download PDF</button> <button id="print">Print / save as PDF</button></p>
+<p id="status" role="status" aria-live="polite"></p></section></main><pre id="print-sheet"></pre></body></html>
