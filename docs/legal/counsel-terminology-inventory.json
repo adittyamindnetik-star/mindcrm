@@ -1,0 +1,1841 @@
+{
+  "base": "eafe05f",
+  "scope": "Markdown under docs and backend; trial HTML/JS, legal template HTML and i18n JSON. Lexical candidates require contextual review.",
+  "policy": "Change display wording only after role review. Preserve identifiers, placeholders, routes and historical records.",
+  "documents": [
+    {
+      "path": "backend/CASE_BRIEF.md",
+      "line": 55,
+      "context": "\"next_purpose\": \"…\", \"client_name\": \"…\", \"handler_name\": \"…\","
+    },
+    {
+      "path": "backend/CASE_BRIEF.md",
+      "line": 70,
+      "context": "`client_handler` (client, handler, paper file), `facts`,"
+    },
+    {
+      "path": "backend/CASE_BRIEF.md",
+      "line": 80,
+      "context": "still active) → missing required documents → unassigned handler →"
+    },
+    {
+      "path": "backend/CASE_BRIEF.md",
+      "line": 97,
+      "context": "| `legal_case_board` (034 view) | identity, client, handler, file, next date/action, doc counts | 1 (404 if absent) |"
+    },
+    {
+      "path": "backend/CAUSE_LIST.md",
+      "line": 61,
+      "context": "handlers (`confirmQueue`, `decideConfirm`, `listedToday`, `runRoute`)."
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 7,
+      "context": "portal, and an activity log so anyone can take charge if the handler is missing."
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 14,
+      "context": "when. Handler is the existing `responsible_id`."
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 23,
+      "context": "case: client + phone/email/contact preference, handler name, next hearing,"
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 31,
+      "context": "- `caseBoard(c, query)` — filters `status, court_system, handler_id,"
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 32,
+      "context": "client_id, q` (searches client, parties, case no, file no/place, handler),"
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 35,
+      "context": "(handler, hearing, file place, next action, fee due, docs missing)."
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 55,
+      "context": "next_action, next_action_due})` — reassigns handler, audits"
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 75,
+      "context": "@Get('legal/handlers') handlers()           // chamber.handlerLoad"
+    },
+    {
+      "path": "backend/CHAMBER_OPS.md",
+      "line": 88,
+      "context": "Register the specific `legal/board|reminders|handlers|notifications|checklist`"
+    },
+    {
+      "path": "backend/LEGAL_LOGIC.md",
+      "line": 109,
+      "context": "expiring ≤3d 12 / expired 20, no handler 10. Disposed = 100."
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 13,
+      "context": "- `courtDiary(c, {date?, view?, court_system?, handler_id?, client_id?})` —"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 21,
+      "context": "parties, client, handler, purpose, physical file no + folder/locker,"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 33,
+      "context": "- `generateReport(c, {kind, from?, to?, court_system?, handler_id?,"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 38,
+      "context": "- `register` — case register (filing-date range optional), handler,"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 44,
+      "context": "- `handler_workload` — per member + Unassigned row: running, disposed and"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 53,
+      "context": "- `clientFileRegister(c, {q?, status?, place?, client_id?, handler_id?,"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 56,
+      "context": "handler, next hearing, docs missing), `places` summary (files per"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 62,
+      "context": "serial, handler, locker, official `source_url`), match counts by"
+    },
+    {
+      "path": "backend/LEGAL_REPORTS.md",
+      "line": 101,
+      "context": "counts + empty queue. Filtered variants (court/handler/client, week view)"
+    },
+    {
+      "path": "backend/scripts/REGISTER_IMPORT.md",
+      "line": 5,
+      "context": "does not connect to Postgres/API, create clients, assign case handlers, or"
+    },
+    {
+      "path": "backend/scripts/REGISTER_IMPORT.md",
+      "line": 68,
+      "context": "Before a future import endpoint is added, require explicit tenant/handler"
+    },
+    {
+      "path": "backend/SUBSCRIPTION.md",
+      "line": 106,
+      "context": "may instead extend that handler to merge platform + tenant views."
+    },
+    {
+      "path": "backend/tests/e2e-plan.md",
+      "line": 39,
+      "context": "| Case drawer | Open Cases and activate the first fixture row. | Drawer opens with case identity, checklist and handler control. Keyboard activation should be tested separately because the current table row may only have a click handler. |"
+    },
+    {
+      "path": "backend/tests/e2e-plan.md",
+      "line": 41,
+      "context": "| Take charge | Accept the handover prompt with a second fictional team member. | Drawer shows the new handler and activity entry. Verify API audit actor, from/to handler, reason and tenant in the integrated workflow. |"
+    },
+    {
+      "path": "docs/legal/ACCESSIBILITY_AUDIT.md",
+      "line": 9,
+      "context": "| High | Case/client rows and other click targets are rendered as table rows, div.item elements, calendar div.cal-d elements and a clickable table cell with inline onclick. They do not declare button/link semantics, tabindex, or a keyboard "
+    },
+    {
+      "path": "docs/legal/ACCESSIBILITY_AUDIT.md",
+      "line": 10,
+      "context": "| High | #drawerwrap is a generic div with a click-to-close handler; openDrawer() only displays it and closeDrawer() only hides it. #drawer is an aside without dialog semantics. No aria-modal, focus containment, initial focus, or focus rest"
+    },
+    {
+      "path": "docs/legal/API_REFERENCE.md",
+      "line": 34,
+      "context": "- Chamber operations: case/client boards, reminders, handler load, next action,"
+    },
+    {
+      "path": "docs/legal/API_REFERENCE.md",
+      "line": 44,
+      "context": "against a running server. The health handler's permission comment and handler"
+    },
+    {
+      "path": "docs/legal/AUDIT.md",
+      "line": 49,
+      "context": "**Evidence:** `connectApi()` loads only four legal resources and does not fetch the chamber board, checklist, paper files, notifications or timeline (lines 302–315). The handler, checklist and next-action helpers mutate `DB` and log to the "
+    },
+    {
+      "path": "docs/legal/AUDIT.md",
+      "line": 73,
+      "context": "**Evidence:** Case rows use `onclick` on `<tr>` without a focus target or keyboard handler (line 155). The navigation buttons and icon-only bell/theme controls have no `aria-current`/accessible labels (lines 65–72 and 153). The case drawer "
+    },
+    {
+      "path": "docs/legal/AUDIT.md",
+      "line": 110,
+      "context": "| Client summary | A4 portrait, one client per sheet; client identity/contact, linked case/matter list, handler, next verified date/purpose, approved next action, missing-document checklist and last-updated timestamp. Include only fields th"
+    },
+    {
+      "path": "docs/legal/BANGLA_TERMINOLOGY_REVIEW.md",
+      "line": 16,
+      "context": "| Handler / responsible advocate | দায়িত্বপ্রাপ্ত আইনজীবী / দায়িত্বপ্রাপ্ত ব্যক্তি | Could the assigned person be a clerk or junior rather than advocate? | [ ] |"
+    },
+    {
+      "path": "docs/legal/BANGLA_TERMINOLOGY_REVIEW.md",
+      "line": 39,
+      "context": "4. Are “matter”, “client”, “party”, “handler” and “take charge” unambiguous for both senior advocates and clerks?"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 93,
+      "context": "Source lines 244–251, 325–329, 803–810, 1194–1249, 1365. Case drawer sections include facts, next action, handler, locker, checklist, billing, orders, tasks, documents, files, activity, health, deadlines and print brief. Lines 440–473, 923–"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 99,
+      "context": "| Matter row / status | Text | Matter detail with client, opposite party, responsible handler, status, opened date and linked case |"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 113,
+      "context": "| Review, overdue, today, upcoming, done task rows | Status actions | Task detail with case link, handler, due date and activity |"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 189,
+      "context": "| Handler workload row | Handler workload list with matching court and status filters |"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 204,
+      "context": "| Case drawer | Facts and court/party roles, client link, handler, next date, locker and next action. Keep edit, take charge, notify, dispose and mark-heard actions separate. |"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 225,
+      "context": "| P1 | Clickable table rows and calendar divs rely on click handlers. | Add native controls with keyboard focus, accessible names and focus restoration. |"
+    },
+    {
+      "path": "docs/legal/CLICK_DETAIL_AUDIT.md",
+      "line": 226,
+      "context": "| P1 | Nested action buttons coexist with row handlers. | Separate controls and prevent accidental navigation on action or selection. |"
+    },
+    {
+      "path": "docs/legal/DEMO_DAY_CHECKLIST.md",
+      "line": 10,
+      "context": "- [ ] Create a short route: client → case → handler/next action → hearing diary → document checklist/file location → report. Use only verified functions."
+    },
+    {
+      "path": "docs/legal/DEMO_DAY_CHECKLIST.md",
+      "line": 38,
+      "context": "3. Show handler, next action and diary entry, then checklist/file-location view."
+    },
+    {
+      "path": "docs/legal/DEPLOYMENT_RUNBOOK.md",
+      "line": 67,
+      "context": "- Routes for chamber board, clients board, checklist, notifications, reminders, handlers, handover and timeline are confirmed registered and ordered before generic resource routes."
+    },
+    {
+      "path": "docs/legal/FAQ_BN.md",
+      "line": 5,
+      "context": "না। এটি চেম্বারের তথ্য নথিভুক্ত ও কাজ গুছিয়ে রাখতে সহায়তা করে। তথ্য, আদালতের আদেশ, প্রক্রিয়া ও সময়সীমা দায়িত্বপ্রাপ্ত অ্যাডভোকেট এবং সরকারি নথির সঙ্গে যাচাই করুন।"
+    },
+    {
+      "path": "docs/legal/FAQ_BN.md",
+      "line": 9,
+      "context": "`CHAMBER_OPS.md` অনুযায়ী বোর্ড, চেকলিস্ট, নোটিফিকেশন, handler, handover এবং timeline route-গুলো `backend/src/main.ts`-এ নিবন্ধন করা এখনো বাকি। প্রশিক্ষণ বা বাস্তব মক্কেলের তথ্য দেওয়ার আগে নির্দিষ্ট release-এ route চালু আছে কি না যাচাই করু"
+    },
+    {
+      "path": "docs/legal/FAQ_BN.md",
+      "line": 39,
+      "context": "### কোনো handler অনুপস্থিত থাকলে কী হবে?"
+    },
+    {
+      "path": "docs/legal/FAQ_BN.md",
+      "line": 41,
+      "context": "পরিকল্পিত handover অপারেশন দায়িত্বপ্রাপ্ত সদস্য বদলায়, audit event রাখে এবং মক্কেলের জন্য একটি notification draft তৈরি করতে পারে। নির্দিষ্ট build-এ route, অনুমতি, পরবর্তী কাজ ও draft অবস্থা যাচাই করুন। এটি নিজে থেকে বার্তা পাঠায় না।"
+    },
+    {
+      "path": "docs/legal/FAQ_BN.md",
+      "line": 49,
+      "context": "চেম্বারের অনুমোদিত আইনগত ও সাংগঠনিক retention নীতি অনুসরণ করুন। এই প্রকল্প কোনো সর্বজনীন retention সময় নির্ধারণ করে না; দায়িত্বপ্রাপ্ত privacy/legal কর্মকর্তার সঙ্গে আলোচনা করুন।"
+    },
+    {
+      "path": "docs/legal/FAQ_EN.md",
+      "line": 9,
+      "context": "Not yet according to the `CHAMBER_OPS.md` handoff: board, checklist, notification, handler, handover and timeline routes still require registration in `backend/src/main.ts`. Check the target release before training or entering real client i"
+    },
+    {
+      "path": "docs/legal/FAQ_EN.md",
+      "line": 39,
+      "context": "### What happens when a handler is absent?"
+    },
+    {
+      "path": "docs/legal/HANDOVER_TASK10.md",
+      "line": 19,
+      "context": "| 64 | `e711cc01273a809e2ce341f062d16cd547ee24d9` | 5 tests passed for aging, handler rate, cause-list hit rate and collection efficiency. | Pure functions only; business definitions/queries not wired or chamber-approved. |"
+    },
+    {
+      "path": "docs/legal/help/03-case-register.md",
+      "line": 5,
+      "context": "Use the register as an index, then open the case record for the authoritative details. Check court system, case type, number/year, party names, handler, status, and linked client before saving a change."
+    },
+    {
+      "path": "docs/legal/help/03-case-register.md",
+      "line": 8,
+      "context": "- Record a handler only after the chamber assigns responsibility."
+    },
+    {
+      "path": "docs/legal/help/03-case-register.md",
+      "line": 14,
+      "context": "রেজিস্টারকে সূচি হিসেবে ব্যবহার করুন এবং পরিবর্তনের আগে মূল মামলা রেকর্ড যাচাই করুন। আদালত, নম্বর, পক্ষ, দায়িত্বপ্রাপ্ত ব্যক্তি ও ক্লায়েন্ট মিলিয়ে নিন। ডুপ্লিকেট হলে মালিককে জানান; তথ্য গোপন করতে রেকর্ড মুছবেন না।"
+    },
+    {
+      "path": "docs/legal/help/04-diary.md",
+      "line": 5,
+      "context": "Review the diary at the beginning and end of the chamber's chosen workday. Confirm hearing date, court/bench, case link, purpose, assigned handler and next action against the latest available source."
+    },
+    {
+      "path": "docs/legal/help/04-diary.md",
+      "line": 14,
+      "context": "দিনের শুরু ও শেষে ডায়েরি যাচাই করুন। তারিখ, আদালত/বেঞ্চ, মামলা, কার্যক্রম ও দায়িত্বপ্রাপ্ত ব্যক্তি নির্ভরযোগ্য উৎসের সাথে মিলিয়ে নিন। ডায়েরির এন্ট্রি চেম্বারের স্মারক, সরকারি আদালত-নোটিশ নয়।"
+    },
+    {
+      "path": "docs/legal/help/08-take-charge.md",
+      "line": 8,
+      "context": "- Confirm the new handler and effective time in the chamber's approved workflow."
+    },
+    {
+      "path": "docs/legal/help/08-take-charge.md",
+      "line": 10,
+      "context": "- If the action fails or the handler remains ambiguous, contact an administrator instead of repeating it."
+    },
+    {
+      "path": "docs/legal/help/10-import.md",
+      "line": 8,
+      "context": "- Confirm client-to-case links and handler assignments manually."
+    },
+    {
+      "path": "docs/legal/help/16-retainers.md",
+      "line": 5,
+      "context": "If retainer tracking is enabled in your build, confirm the client, engagement scope, amount, currency, start date, renewal terms and responsible handler against the signed chamber agreement before entry. Record each receipt separately and r"
+    },
+    {
+      "path": "docs/legal/help/21-paper-locker.md",
+      "line": 5,
+      "context": "Use the chamber’s approved file number on the folder and locker index. Keep the physical file in a locked cabinet when unattended; record each checkout, handler, destination and return time in the chamber’s register. Do not write client nam"
+    },
+    {
+      "path": "docs/legal/HOSTED_USER_MANUAL_EN_BN.md",
+      "line": 11,
+      "context": "Use the configured client/case search or board. Confirm the client identity and case number, court and year before changing a record. Use the case handler shown by the chamber as the person responsible for next action; contact the owner if "
+    },
+    {
+      "path": "docs/legal/HOSTED_USER_MANUAL_EN_BN.md",
+      "line": 48,
+      "context": "চালু থাকা ক্লায়েন্ট/মামলা অনুসন্ধান বা বোর্ড ব্যবহার করুন। তথ্য বদলানোর আগে ক্লায়েন্টের পরিচয় এবং মামলার নম্বর, আদালত ও সাল মিলিয়ে নিন। পরবর্তী কাজের দায়িত্ব চেম্বারে দেখানো মামলা-দায়িত্বপ্রাপ্ত ব্যক্তির। দায়িত্ব স্পষ্ট না হলে মালিক/"
+    },
+    {
+      "path": "docs/legal/HOSTED_USER_MANUAL_EN_BN.md",
+      "line": 51,
+      "context": "আজকের ডায়েরি ও আসন্ন তারিখ দেখুন। আদালত, কোর্টরুম/বেঞ্চের নাম এবং শুনানির উদ্দেশ্য সরকারি cause list বা আদালতের নথির সঙ্গে মিলিয়ে নিন। অনুমোদিত ব্যক্তি নিশ্চিত না করা পর্যন্ত সংগ্রহ করা cause-list তথ্যকে প্রাথমিক তথ্য হিসেবে ধরুন। শুনানির"
+    },
+    {
+      "path": "docs/legal/MIGRATION.md",
+      "line": 33,
+      "context": "- `cases`: client label, court system, case type/number/year, party A/B, handler,"
+    },
+    {
+      "path": "docs/legal/MIGRATION.md",
+      "line": 60,
+      "context": "client, handler or case identifier automatically."
+    },
+    {
+      "path": "docs/legal/MIGRATION.md",
+      "line": 70,
+      "context": "external writes. Validate count totals, names, dates and handler assignments"
+    },
+    {
+      "path": "docs/legal/MONITORING_HOSTED.md",
+      "line": 4,
+      "context": "Run `node backend/scripts/check-legal-health.cjs` with `LEGAL_API_BASE_URL`. It probes `GET /v1/legal/health`, times out after 10 seconds by default, emits one secret-free JSON line and exits 0 only for HTTP success plus application status "
+    },
+    {
+      "path": "docs/legal/OBSERVABILITY.md",
+      "line": 4,
+      "context": "to the protected HTTP entry point, route handlers, provider clients, or a metrics"
+    },
+    {
+      "path": "docs/legal/onboarding/DATA_ENTRY_QA.md",
+      "line": 24,
+      "context": "- Handler: select the person assigned by the chamber owner. Leave unassigned if"
+    },
+    {
+      "path": "docs/legal/onboarding/DATA_ENTRY_QA.md",
+      "line": 40,
+      "context": "A reviewer compares key case identifiers, parties, hearing date, handler,"
+    },
+    {
+      "path": "docs/legal/onboarding/FIRST_WEEK_CHECKLIST.md",
+      "line": 32,
+      "context": "- [ ] Assign handlers and next actions; verify missing checklist items and owner."
+    },
+    {
+      "path": "docs/legal/onboarding/REGISTER_DIGITIZATION_SOP.md",
+      "line": 48,
+      "context": "case and handler links. The tool's possible-duplicate flag does not authorize"
+    },
+    {
+      "path": "docs/legal/onboarding/STAFF_TRAINING_DECK.md",
+      "line": 13,
+      "context": "| 5 | One View and next action | Find hearing, handler, documents missing and action owner; report missing data accurately. |"
+    },
+    {
+      "path": "docs/legal/onboarding/STAFF_TRAINING_DECK.md",
+      "line": 19,
+      "context": "| 11 | Handover and activity history | Change fictional handler through the approved workflow and give a minimal handover note. |"
+    },
+    {
+      "path": "docs/legal/PERFORMANCE.md",
+      "line": 11,
+      "context": "next-date partial index; handler/status; next-action due; case-to-matter."
+    },
+    {
+      "path": "docs/legal/PERFORMANCE.md",
+      "line": 24,
+      "context": "source query filters: matter diary by tenant/matter/date, matters by handler and"
+    },
+    {
+      "path": "docs/legal/PERFORMANCE.md",
+      "line": 31,
+      "context": "compare `EXPLAIN (ANALYZE, BUFFERS)` before/after for matter diary, handler"
+    },
+    {
+      "path": "docs/legal/PILOT_AGREEMENT_EN_BN.md",
+      "line": 111,
+      "context": "- **পাইলট দায়িত্বপ্রাপ্ত ও জরুরি যোগাযোগ:** [নাম/যোগাযোগ]"
+    },
+    {
+      "path": "docs/legal/PILOT_AGREEMENT_EN_BN.md",
+      "line": 129,
+      "context": "চেম্বার একজন দায়িত্বপ্রাপ্ত নির্ধারণ করবে, কর্মীদের প্রবেশাধিকার অনুমোদন করবে, পাসওয়ার্ড গোপন রাখবে, ভূমিকা ও ফি-সংক্রান্ত অনুমতি পর্যালোচনা করবে, আমদানি করা/উৎস তথ্য যাচাই করবে, কাগজের মূল নথি ও ব্যাকআপ রাখবে, প্রয়োজনীয় ক্লায়েন্ট অনুম"
+    },
+    {
+      "path": "docs/legal/PILOT_AGREEMENT_EN_BN.md",
+      "line": 208,
+      "context": "৪. **নির্দেশনা ও অনুরোধ:** তথ্য দেখা, সংশোধন, রপ্তানি ও মুছে ফেলার অনুরোধের মাধ্যম, পরিচয় যাচাই এবং দায়িত্বপ্রাপ্ত পক্ষের উত্তর দেওয়ার সময় [সম্মতিসাপেক্ষ] লিখুন।"
+    },
+    {
+      "path": "docs/legal/PILOT_ONBOARDING.md",
+      "line": 8,
+      "context": "- [ ] Decide a client/case identifier convention, court-system mapping, district spelling, paper-file number scheme, handler list and preferred contact channels."
+    },
+    {
+      "path": "docs/legal/PILOT_ONBOARDING.md",
+      "line": 16,
+      "context": "- [ ] Map clients to parties/client profiles, case court systems, party roles, case type, number/year, assigned handler, fee totals, next date, next purpose, next action, file location and status."
+    },
+    {
+      "path": "docs/legal/PILOT_ONBOARDING.md",
+      "line": 26,
+      "context": "- [ ] Junior: maintain handler, next action, checklist and verified case history."
+    },
+    {
+      "path": "docs/legal/pilot/DEMO_SCRIPT.md",
+      "line": 22,
+      "context": "3. **Register and diary (4 min):** inspect the case record, handler and future"
+    },
+    {
+      "path": "docs/legal/pilot/ONBOARDING_WEEK_BY_WEEK.md",
+      "line": 12,
+      "context": "| 4 — Controlled use | If separately approved, use a limited cohort and minimum necessary data; daily review of dates, handlers, checklist and incidents. | Review log; issue list; no unapproved external messages. |"
+    },
+    {
+      "path": "docs/legal/pilot/PRODUCT_SHEET_EN.md",
+      "line": 16,
+      "context": "- Handler assignment/handover and an activity history in the workflows"
+    },
+    {
+      "path": "docs/legal/PREVIEW_IMPORT.md",
+      "line": 9,
+      "context": "Tasks, activity, notifications, checklists, team assignments, settings and other unmapped data require separate review. Notification history is never turned into a send request. Document links, handler identities, case locker labels and unr"
+    },
+    {
+      "path": "docs/legal/PRICING_PAGE_COPY.md",
+      "line": 67,
+      "context": "| পাইলট | নির্দিষ্ট দায়িত্বপ্রাপ্ত ব্যক্তিসহ সময়সীমাবদ্ধ মূল্যায়ন; তথ্যের পরিধি আগে সম্মত হবে। | [পাইলট ফি অথবা “শর্ত জানতে যোগাযোগ করুন” — নিশ্চিত করুন] | সময়কাল, ব্যবহারকারী, সহায়তার সময়, তথ্যের পরিধি, রপ্তানি, শেষের মুছে ফেলা ও হোস"
+    },
+    {
+      "path": "docs/legal/RELEASE_NOTES_V1_LEGAL_EN_BN.md",
+      "line": 17,
+      "context": "- Backend reference documents describe legal endpoints for case/client boards, diary, matters/cases, conflict search, checklists, handlers, reminders, notification drafts, case timeline, history, reports, billing and cause-list review."
+    },
+    {
+      "path": "docs/legal/RELEASE_NOTES_V1_LEGAL_EN_BN.md",
+      "line": 44,
+      "context": "- ব্যাকএন্ড রেফারেন্স নথিতে মামলা/ক্লায়েন্ট বোর্ড, ডায়েরি, বিষয়/মামলা, conflict search, checklist, handler, reminder, notification draft, case timeline, history, report, billing ও cause-list review-এর API রুট বর্ণিত আছে।"
+    },
+    {
+      "path": "docs/legal/REPORT_METRICS_V2.md",
+      "line": 9,
+      "context": "| Handler productivity | Completed due actions ÷ due actions, grouped by handler; assigned cases and raw counts remain visible. | No denominator returns `null`; it is not a quality or performance judgment. |"
+    },
+    {
+      "path": "docs/legal/REPORT_METRICS_V2.md",
+      "line": 15,
+      "context": "currency. Do not compare handler rates without context, case mix, leave, or"
+    },
+    {
+      "path": "docs/legal/SECURITY_TESTS.md",
+      "line": 25,
+      "context": "| SEC-04 | XSS in client/case/notes — high | In disposable Tenant A, create names, party fields, notes, diary purpose, document title and next action containing text such as `<img src=x onerror=window.__xss=1>` and `<script>window.__xss=2</"
+    },
+    {
+      "path": "docs/legal/SHOWCASE_DATA_ENTRY_SOP.md",
+      "line": 31,
+      "context": "3. **Case:** enter court system, case type, number/year, party roles, handler and status from the scenario sheet. Keep date values in ISO format in the staging sheet and confirm the displayed local date."
+    },
+    {
+      "path": "docs/legal/SHOWCASE_FEEDBACK_TEMPLATE.md",
+      "line": 26,
+      "context": "| Identify handler and next action | [ ] | [ ] | [ ] | [ ] |"
+    },
+    {
+      "path": "docs/legal/training-videos/VIDEO_SCRIPTS_EN_BN.md",
+      "line": 17,
+      "context": "**EN:** “Use One View to locate a client or case with details your role permits. Check the court, case number and year before opening a result; similar names can belong to different people. Review the next action and assigned handler. Searc"
+    },
+    {
+      "path": "docs/legal/training-videos/VIDEO_SCRIPTS_EN_BN.md",
+      "line": 19,
+      "context": "**বাংলা:** “আপনার অনুমতিপ্রাপ্ত তথ্য দিয়ে One View-এ ক্লায়েন্ট বা মামলা খুঁজুন। ফলাফল খোলার আগে আদালত, মামলা নম্বর ও সাল মিলিয়ে নিন; একই নামের ব্যক্তি আলাদা হতে পারেন। পরবর্তী কাজ ও দায়িত্বপ্রাপ্ত ব্যক্তিকে দেখুন। অনুসন্ধানের ফল কাজের স"
+    },
+    {
+      "path": "docs/legal/training-videos/VIDEO_SCRIPTS_EN_BN.md",
+      "line": 25,
+      "context": "**EN:** “Select the matching case. Confirm parties, court and case number before editing. Update only fields supported by a source document or confirmed instruction. Save, then check activity history. If uncertain, leave the field unchanged"
+    },
+    {
+      "path": "docs/legal/training-videos/VIDEO_SCRIPTS_EN_BN.md",
+      "line": 27,
+      "context": "**বাংলা:** “সঠিক মামলাটি নির্বাচন করুন। সম্পাদনার আগে পক্ষগুলোর নাম, আদালত ও মামলা নম্বর নিশ্চিত করুন। উৎস নথি বা নিশ্চিত নির্দেশনায় সমর্থিত তথ্যই আপডেট করুন। সংরক্ষণের পর কার্যকলাপের ইতিহাস দেখুন। নিশ্চিত না হলে তথ্য পরিবর্তন না করে দায়ি"
+    },
+    {
+      "path": "docs/legal/training-videos/VIDEO_SCRIPTS_EN_BN.md",
+      "line": 73,
+      "context": "**EN:** “Use activity history to see who updated a record and when. For handover, confirm the new handler and write a short factual note with only necessary details. Take charge only when authorized. Review the activity entry after saving, "
+    },
+    {
+      "path": "docs/legal/training-videos/VIDEO_SCRIPTS_EN_BN.md",
+      "line": 75,
+      "context": "**বাংলা:** “কে কখন রেকর্ড আপডেট করেছেন তা কার্যকলাপের ইতিহাসে দেখুন। কাজ হস্তান্তরে নতুন দায়িত্বপ্রাপ্ত ব্যক্তিকে নিশ্চিত করুন এবং প্রয়োজনীয় তথ্যসহ সংক্ষিপ্ত নিরপেক্ষ নোট লিখুন। অনুমতি থাকলেই দায়িত্ব নিন। সংরক্ষণের পর এন্ট্রি দেখুন; অপ্"
+    },
+    {
+      "path": "docs/legal/UI_TO_API_WIRING_PLAN.md",
+      "line": 32,
+      "context": "| Cases / cases | GET /board for handler/file/next-action summary; GET /cases with filters for register; GET /cases/{id}/timeline. | POST/PATCH /cases; PATCH /cases/{id}/next-action; POST /cases/{id}/handover; POST /cases/{id}/dispose; GET/"
+    },
+    {
+      "path": "docs/legal/UI_TO_API_WIRING_PLAN.md",
+      "line": 34,
+      "context": "| Diary / diary | GET /diary?date&view&court_system&handler_id&client_id; GET /today as needed. | POST /diary and PATCH /diary/{id} through documented generic resource routes. | Confirm date/timezone, source and relation validation. Avoid s"
+    },
+    {
+      "path": "docs/legal/UI_TO_API_WIRING_PLAN.md",
+      "line": 38,
+      "context": "| Work / tasks | GET /reminders, /handlers, /board and case timelines for due work/ownership. | PATCH /cases/{id}/next-action and POST /cases/{id}/handover. | The OpenAPI generic resource enum does not include tasks. No dedicated task CRUD "
+    },
+    {
+      "path": "docs/legal/UI_TO_API_WIRING_PLAN.md",
+      "line": 39,
+      "context": "| Chamber / team | GET /handlers and relevant reports. Identity membership/roles from the configured identity/admin surface. | Team/role administration through the existing authorized identity/admin flow. | No legal team CRUD route is docum"
+    },
+    {
+      "path": "docs/legal/UI_TO_API_WIRING_PLAN.md",
+      "line": 51,
+      "context": "4. **Read-only pilot by page:** clients and cases first; then matters/conflicts, diary, file register/checklist, handlers/work, notification drafts and reports; cause lists after human confirmation workflow. Compare source/API counts and se"
+    },
+    {
+      "path": "docs/legal/USER_MANUAL.md",
+      "line": 10,
+      "context": "2. **Review the case board.** The planned chamber board is `GET /v1/legal/board`; its data model brings together client, handler, next hearing, paper-file location, checklist counts, next action and fee figures. Fee columns are permission-g"
+    },
+    {
+      "path": "docs/legal/USER_MANUAL.md",
+      "line": 11,
+      "context": "3. **Assign responsibility.** Set the case handler (`responsible_id`) when opening or reviewing a file. Set a concrete `next_action` and `next_action_due`; unassigned or overdue work should be reviewed in the daily chamber meeting."
+    },
+    {
+      "path": "docs/legal/USER_MANUAL.md",
+      "line": 12,
+      "context": "4. **Take charge / hand over.** The planned `POST /v1/legal/cases/:id/handover` records the prior and new handler, reason, and audit event. It creates a client message as a draft; it does not send automatically. Verify the returned handler,"
+    },
+    {
+      "path": "docs/legal/USER_MANUAL.md",
+      "line": 18,
+      "context": "1. Open the case register and verify court system, case type, case number/year, party names, client, side represented, handler, bench and next date against the source file."
+    },
+    {
+      "path": "docs/legal/USER_MANUAL.md",
+      "line": 31,
+      "context": "6. **Handover.** When a handler is absent, ask an authorized advocate to reassign the case. Record the reason, next action and due date. Do not send the client handover draft until the advocate approves it."
+    },
+    {
+      "path": "docs/legal/WHATSAPP_TEMPLATE_PACK.md",
+      "line": 12,
+      "context": "- Respect opt-outs and do not resume without new valid permission. The pack does not implement a STOP handler or determine consent validity under Bangladesh law; counsel review is required."
+    }
+  ],
+  "ui": [
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 178,
+      "term": "handler",
+      "context": "any row for full case detail. Search above filters client, case, handler, locker…\","
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 265,
+      "term": "handler",
+      "context": " \"cases.handler\": {"
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 266,
+      "term": "Handler",
+      "context": " \"en\": \"Handler\","
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 729,
+      "term": "Handlers",
+      "context": " \"reports.allHandlers\": {"
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 730,
+      "term": "handlers",
+      "context": " \"en\": \"All handlers\","
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 849,
+      "term": "handler",
+      "context": " \"forms.handler\": {"
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 850,
+      "term": "Handler",
+      "context": " \"en\": \"Handler\","
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 1961,
+      "term": "handler",
+      "context": " \"v2.cases.handler\": {"
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 1962,
+      "term": "handler",
+      "context": " \"en\": \"Current handler: {{handler_name}}.\","
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 1962,
+      "term": "handler_name",
+      "context": " \"en\": \"Current handler: {{handler_name}}.\","
+    },
+    {
+      "path": "backend/data/i18n-bn-v2.json",
+      "line": 1963,
+      "term": "handler_name",
+      "context": " \"bn\": \"বর্তমান দায়িত্বপ্রাপ্ত: {{handler_name}}।\","
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 51,
+      "term": "handler",
+      "context": "any row for full case detail. Search above filters client, case, handler, locker…\", \"bn\": \"মামলার বিস্তারিত দেখতে যেকোনো সারিতে নির্বাচন করুন। ওপরের অনু"
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 73,
+      "term": "handler",
+      "context": " \"cases.handler\": {\"en\": \"Handler\", \"bn\": \"দায়িত্বপ্রাপ্ত\"},"
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 73,
+      "term": "Handler",
+      "context": " \"cases.handler\": {\"en\": \"Handler\", \"bn\": \"দায়িত্বপ্রাপ্ত\"},"
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 189,
+      "term": "Handlers",
+      "context": " \"reports.allHandlers\": {\"en\": \"All handlers\", \"bn\": \"সব দায়িত্বপ্রাপ্ত ব্যক্তি\"},"
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 189,
+      "term": "handlers",
+      "context": " \"reports.allHandlers\": {\"en\": \"All handlers\", \"bn\": \"সব দায়িত্বপ্রাপ্ত ব্যক্তি\"},"
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 219,
+      "term": "handler",
+      "context": " \"forms.handler\": {\"en\": \"Handler\", \"bn\": \"দায়িত্বপ্রাপ্ত ব্যক্তি\"},"
+    },
+    {
+      "path": "backend/data/i18n-bn.json",
+      "line": 219,
+      "term": "Handler",
+      "context": " \"forms.handler\": {\"en\": \"Handler\", \"bn\": \"দায়িত্বপ্রাপ্ত ব্যক্তি\"},"
+    },
+    {
+      "path": "backend/templates/legal/case-status-update.html",
+      "line": 2,
+      "term": "handler_name",
+      "context": "nstructions.</p><div class=\"signatures\"><div class=\"signature\">{{handler_name}} · {{chamber_name}}</div><div class=\"signature\">Contact: {{chamber_contact}}</"
+    },
+    {
+      "path": "backend/templates/legal/case-status-update.html",
+      "line": 3,
+      "term": "handler_name",
+      "context": "োগাযোগ করুন।</p><div class=\"signatures\"><div class=\"signature\">{{handler_name}} · {{chamber_name}}</div><div class=\"signature\">যোগাযোগ: {{chamber_contact}}</"
+    },
+    {
+      "path": "backend/templates/legal/document-request.html",
+      "line": 2,
+      "term": "handler",
+      "context": ", contact {{chamber_contact}}.</p><p>Requested by: {{advocate_or_handler}} · Next action after receipt: {{next_action}}</p><div class=\"signatures\"><div "
+    },
+    {
+      "path": "backend/templates/legal/document-request.html",
+      "line": 3,
+      "term": "handler",
+      "context": "নে যোগাযোগ: {{chamber_contact}}।</p><p>অনুরোধকারী: {{advocate_or_handler}} · কাগজ পাওয়ার পর পরবর্তী পদক্ষেপ: {{next_action}}</p><div class=\"signatures\""
+    },
+    {
+      "path": "backend/trial/legal-api.js",
+      "line": 12,
+      "term": "handlers",
+      "context": "/reminders\"],[\"POST\",\"/legal/reminders/hearings\"],[\"GET\",\"/legal/handlers\"],"
+    },
+    {
+      "path": "backend/trial/legal-next-api-ui.js",
+      "line": 41,
+      "term": "handler_name",
+      "context": "}</td><td>${escapeHtml(r.next_date||'—')}</td><td>${escapeHtml(r.handler_name||'—')}</td><td>${escapeHtml(r.status||'—')}</td></tr>`).join('')}</tbody></tabl"
+    },
+    {
+      "path": "backend/trial/legal-next-api-ui.js",
+      "line": 41,
+      "term": "Handler",
+      "context": "pe=\"col\">Court</th><th scope=\"col\">Next date</th><th scope=\"col\">Handler</th><th scope=\"col\">Status</th></tr></thead><tbody>${records.map(r=>`<tr><td>${"
+    },
+    {
+      "path": "backend/trial/legal-next-directory.js",
+      "line": 63,
+      "term": "Handler",
+      "context": "cope=\"col\">Court</th><th scope=\"col\">Purpose</th><th scope=\"col\">Handler</th><th scope=\"col\">Source</th></tr></thead><tbody>'+"
+    },
+    {
+      "path": "backend/trial/legal-next-directory.js",
+      "line": 64,
+      "term": "handler_name",
+      "context": "urt_name||'—')+'</td><td>'+esc(r.purpose||'—')+'</td><td>'+esc(r.handler_name||'—')+'</td><td>'+esc(r.source)+'</td></tr>').join('')+'</tbody></table></div>'"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 84,
+      "term": "handler",
+      "context": "p>Clients, cases, hearings, files, fees and next actions — every handler, locker and due date in a single workspace.</p><ul><li>One View command table f"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 172,
+      "term": "HANDLERS",
+      "context": "const HANDLERS={'k1':'Junior — Tanvir','k2':'Clerk — Mamun','k3':'Owner (Advocate)','k4':'Owne"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 175,
+      "term": "handler",
+      "context": "DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 175,
+      "term": "handler",
+      "context": "DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 175,
+      "term": "HANDLERS",
+      "context": "DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 254,
+      "term": "handler",
+      "context": " '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.handler||'')+' '+(k.locker||'')+' '+(k.nextAction||'')));"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 262,
+      "term": "handler",
+      "context": "any row for full case detail. Search above filters client, case, handler, locker…</span><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 265,
+      "term": "Handler",
+      "context": "auto;margin-top:14px\"><table><tr><th>Client</th><th>Case</th><th>Handler</th><th>Next hearing</th><th>File folder / locker</th><th>Payment due</th><th>N"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 269,
+      "term": "handler",
+      "context": " <td>${esc(k.handler||'—')}</td>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 281,
+      "term": "Handler",
+      "context": "ass=\"mut\">${esc(clientName(k.client))} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 281,
+      "term": "handler",
+      "context": "clientName(k.client))} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 368,
+      "term": "handler",
+      "context": "const PAGE_SUB={command:'Every client, case, handler, locker, due and next action',today:'Listed today, tomorrow brief and orders ru"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 454,
+      "term": "Handler",
+      "context": " <dt>Handler</dt><dd><b>${esc(k.handler||'—')}</b></dd>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 454,
+      "term": "handler",
+      "context": " <dt>Handler</dt><dd><b>${esc(k.handler||'—')}</b></dd>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 484,
+      "term": "handler",
+      "context": "<div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.lock"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 484,
+      "term": "Handler",
+      "context": "ail('${k.id}')\"><div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 532,
+      "term": "handler",
+      "context": "/* ===== Client observation: handler, locker, checklist, notifications, activity ===== */"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 536,
+      "term": "handler",
+      "context": " const who=prompt('Take charge — handler name ('+names.join(' / ')+')','Owner (Advocate)');"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 537,
+      "term": "handler",
+      "context": " if(!who)return;const prev=k.handler;k.handler=who;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 537,
+      "term": "handler",
+      "context": " if(!who)return;const prev=k.handler;k.handler=who;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 577,
+      "term": "Handler",
+      "context": "s(todayISO(),-30),repTo=addDays(todayISO(),30),repCourt='all',repHandler='all';"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 616,
+      "term": "Handler",
+      "context": "><tr><th>Sl.</th><th>Case</th><th>Purpose</th><th>Client</th><th>Handler</th><th>File locker</th><th></th></tr>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 621,
+      "term": "handler",
+      "context": " <td>${esc(k.handler||'—')}</td><td>${esc(k.locker||'—')}</td>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 626,
+      "term": "Handler",
+      "context": " · ${esc(k.purpose||'')} · Client ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')} · File ${esc(k.locker||'—')}</div>`).join('')"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 626,
+      "term": "handler",
+      "context": "se||'')} · Client ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')} · File ${esc(k.locker||'—')}</div>`).join('')"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 643,
+      "term": "handler",
+      "context": " vs ${esc(k.respondent)} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div><span class=\"sp\"></span><span class=\"p"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 643,
+      "term": "Handler",
+      "context": "c(k.petitioner)} vs ${esc(k.respondent)} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div><span class=\"sp\"></spa"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 668,
+      "term": "Handler",
+      "context": "b><div class=\"mut\">${esc(k.purpose||'')} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span><button class=\"btn gh"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 668,
+      "term": "handler",
+      "context": "t\">${esc(k.purpose||'')} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span><button class=\"btn ghost small\" oncli"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 676,
+      "term": "handler",
+      "context": " vs ${esc(k.respondent)}</span><span class=\"mut\">Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span><button class=\"btn small\" onclick=\"setNext"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 676,
+      "term": "Handler",
+      "context": "c(k.petitioner)} vs ${esc(k.respondent)}</span><span class=\"mut\">Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span><button class=\"btn small\" "
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 714,
+      "term": "handler",
+      "context": "<span class=\"mut\">${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 714,
+      "term": "Handler",
+      "context": "abel(k))}</span><span class=\"mut\">${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 773,
+      "term": "handler",
+      "context": "<div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.lock"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 773,
+      "term": "Handler",
+      "context": "ail('${k.id}')\"><div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 792,
+      "term": "handler",
+      "context": " · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 792,
+      "term": "Handler",
+      "context": "c(k.respondent)} · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 817,
+      "term": "handlerOk",
+      "context": " const courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 817,
+      "term": "handler",
+      "context": "==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 817,
+      "term": "Handler",
+      "context": "courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 817,
+      "term": "Handler",
+      "context": "ourt===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 818,
+      "term": "handlerOk",
+      "context": " const cases=DB.cases.filter(k=>courtOk(k)&&handlerOk(k));"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 819,
+      "term": "Handler",
+      "context": "'Case register',cols:['Case','Parties','Court / Bench','Client','Handler','Next date','Status','Fee due'],"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 820,
+      "term": "handler",
+      "context": "(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'Needs date',k.status,money(caseDue(k))])};"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 821,
+      "term": "Handler",
+      "context": "o),cols:['Date','Sl.','Case','Purpose','Court / Bench','Client','Handler','Locker'],"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 823,
+      "term": "handler",
+      "context": "(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.locker||'—'])};"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 829,
+      "term": "handlers",
+      "context": " if(repType==='handlers'){const names=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handl"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 829,
+      "term": "handler",
+      "context": "ames=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 830,
+      "term": "Handler",
+      "context": " return{title:'Handler workload',cols:['Handler','Running cases','Hearings next 7 days','Needs date','"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 830,
+      "term": "Handler",
+      "context": " return{title:'Handler workload',cols:['Handler','Running cases','Hearings next 7 days','Needs date','Open tasks','Overdue task"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 831,
+      "term": "handler",
+      "context": " rows:names.map(n=>{const ks=DB.cases.filter(k=>k.handler===n&&k.status==='Running'&&courtOk(k));"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 847,
+      "term": "Handler",
+      "context": "turn{title:'Documents missing',cols:['Document','Case','Client','Handler','Next hearing'],"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 848,
+      "term": "handler",
+      "context": "r(d=>!d.done).map(d=>[d.name,caseLabel(k),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'—']))};"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 871,
+      "term": "handlers",
+      "context": " const handlers=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 871,
+      "term": "handler",
+      "context": " const handlers=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 872,
+      "term": "handlers",
+      "context": "gister'],['hearings','Hearing list'],['fees','Fees due aging'],['handlers','Handler workload'],"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 872,
+      "term": "Handler",
+      "context": "hearings','Hearing list'],['fees','Fees due aging'],['handlers','Handler workload'],"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 881,
+      "term": "Handler",
+      "context": " <select style=\"flex:0 1 190px\" onchange=\"repHandler=this.value;render()\"><option value=\"all\">All handlers</option>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 881,
+      "term": "handlers",
+      "context": "nchange=\"repHandler=this.value;render()\"><option value=\"all\">All handlers</option>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 882,
+      "term": "handlers",
+      "context": " ${handlers.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}<"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 882,
+      "term": "Handler",
+      "context": " ${handlers.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}</select>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1071,
+      "term": "handler",
+      "context": "'Action',label:'Take charge — '+caseLabel(k),hint:'Handler: '+(k.handler||'—'),run:()=>takeCharge(k.id)});"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1071,
+      "term": "Handler",
+      "context": "ms.push({kind:'Action',label:'Take charge — '+caseLabel(k),hint:'Handler: '+(k.handler||'—'),run:()=>takeCharge(k.id)});"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1197,
+      "term": "handler",
+      "context": "...new Set([...(DB.team||[]).map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1200,
+      "term": "handler",
+      "context": " <select id=\"bulk-handler\" aria-label=\"Assign handler\">"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1200,
+      "term": "handler",
+      "context": " <select id=\"bulk-handler\" aria-label=\"Assign handler\">"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1201,
+      "term": "handler",
+      "context": " <option value=\"\">Assign handler…</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1216,
+      "term": "handler",
+      "context": "window.bulkAssign=function(){const who=($('#bulk-handler')||{}).value;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1218,
+      "term": "handler",
+      "context": " if(!who){toast('Choose a handler');return}"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1220,
+      "term": "handler",
+      "context": " const prev=k.handler;k.handler=who;n++;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1220,
+      "term": "handler",
+      "context": " const prev=k.handler;k.handler=who;n++;"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1221,
+      "term": "handler",
+      "context": " logActivity('Bulk assigned handler to '+who+' (was: '+(prev||'unassigned')+')',id,k.client)});"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1225,
+      "term": "Handler",
+      "context": " const rows=[['Case','Court','Client','Handler','Next date','Purpose','Locker','Status','Payment due']];"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1227,
+      "term": "handler",
+      "context": "sh([caseLabel(k),COURTS[k.court]||k.court,clientName(k.client),k.handler||'',"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1254,
+      "term": "handler",
+      "context": "any row for full case detail. Search above filters client, case, handler, locker…\": \"মামলার বিস্তারিত দেখতে যেকোনো সারিতে নির্বাচন করুন। ওপরের অনুসন্ধান"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1254,
+      "term": "handler",
+      "context": "s\": \"স্মরণবার্তা\", \"Activity\": \"কার্যক্রম\", \"Every client, case, handler, locker, due and next action\": \"সব মক্কেল, মামলা, দায়িত্বপ্রাপ্ত, ফাইলের স্থান"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1254,
+      "term": "handlers",
+      "context": "নোর তথ্য নেই।\", \"From\": \"শুরুর তারিখ\", \"To\": \"শেষের তারিখ\", \"All handlers\": \"সব দায়িত্বপ্রাপ্ত ব্যক্তি\", \"Print / Save PDF\": \"প্রিন্ট / PDF সংরক্ষণ\", \"E"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1254,
+      "term": "Handler",
+      "context": "ালত / বেঞ্চ\", \"Next date\": \"পরবর্তী তারিখ\", \"Status\": \"অবস্থা\", \"Handler\": \"দায়িত্বপ্রাপ্ত\", \"Party A\": \"পক্ষ ক\", \"Party B\": \"পক্ষ খ\", \"Petitioner / Ap"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1355,
+      "term": "handler",
+      "context": " if(!k.handler){score-=15;reasons.push('No handler assigned')}"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1355,
+      "term": "handler",
+      "context": " if(!k.handler){score-=15;reasons.push('No handler assigned')}"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1454,
+      "term": "handler",
+      "context": "(caseLabel(k))} · ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1454,
+      "term": "Handler",
+      "context": "lass=\"mut\">${esc(caseLabel(k))} · ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1614,
+      "term": "handler",
+      "context": " k.handler=k.handler||'Owner (Advocate)';k.locker=k.locker||'Locker A · Folder —';"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1614,
+      "term": "handler",
+      "context": " k.handler=k.handler||'Owner (Advocate)';k.locker=k.locker||'Locker A · Folder —';"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1772,
+      "term": "handler",
+      "context": " court:'আদালত / বেঞ্চ',next:'পরবর্তী তারিখ',handler:'দায়িত্বপ্রাপ্ত',locker:'ফাইলের স্থান',"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1777,
+      "term": "handler",
+      "context": " court:'Court / Bench',next:'Next date',handler:'Handler',locker:'File folder / locker',"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1777,
+      "term": "Handler",
+      "context": " court:'Court / Bench',next:'Next date',handler:'Handler',locker:'File folder / locker',"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1796,
+      "term": "handler",
+      "context": " row(L.handler,esc(k.handler||L.none))+row(L.locker,esc(k.locker||L.none))+"
+    },
+    {
+      "path": "backend/trial/legal-next.html",
+      "line": 1796,
+      "term": "handler",
+      "context": " row(L.handler,esc(k.handler||L.none))+row(L.locker,esc(k.locker||L.none))+"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 84,
+      "term": "handler",
+      "context": "p>Clients, cases, hearings, files, fees and next actions — every handler, locker and due date in a single workspace.</p><ul><li>One View command table f"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 172,
+      "term": "HANDLERS",
+      "context": "const HANDLERS={'k1':'Junior — Tanvir','k2':'Clerk — Mamun','k3':'Owner (Advocate)','k4':'Owne"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 175,
+      "term": "handler",
+      "context": "DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 175,
+      "term": "handler",
+      "context": "DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 175,
+      "term": "HANDLERS",
+      "context": "DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 254,
+      "term": "handler",
+      "context": " '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.handler||'')+' '+(k.locker||'')+' '+(k.nextAction||'')));"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 262,
+      "term": "handler",
+      "context": "any row for full case detail. Search above filters client, case, handler, locker…</span><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 265,
+      "term": "Handler",
+      "context": "auto;margin-top:14px\"><table><tr><th>Client</th><th>Case</th><th>Handler</th><th>Next hearing</th><th>File folder / locker</th><th>Payment due</th><th>N"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 269,
+      "term": "handler",
+      "context": " <td>${esc(k.handler||'—')}</td>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 281,
+      "term": "Handler",
+      "context": "ass=\"mut\">${esc(clientName(k.client))} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 281,
+      "term": "handler",
+      "context": "clientName(k.client))} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 368,
+      "term": "handler",
+      "context": "const PAGE_SUB={command:'Every client, case, handler, locker, due and next action',today:'Listed today, tomorrow brief and orders ru"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 454,
+      "term": "Handler",
+      "context": " <dt>Handler</dt><dd><b>${esc(k.handler||'—')}</b></dd>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 454,
+      "term": "handler",
+      "context": " <dt>Handler</dt><dd><b>${esc(k.handler||'—')}</b></dd>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 484,
+      "term": "handler",
+      "context": "<div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.lock"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 484,
+      "term": "Handler",
+      "context": "ail('${k.id}')\"><div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 532,
+      "term": "handler",
+      "context": "/* ===== Client observation: handler, locker, checklist, notifications, activity ===== */"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 536,
+      "term": "handler",
+      "context": " const who=prompt('Take charge — handler name ('+names.join(' / ')+')','Owner (Advocate)');"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 537,
+      "term": "handler",
+      "context": " if(!who)return;const prev=k.handler;k.handler=who;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 537,
+      "term": "handler",
+      "context": " if(!who)return;const prev=k.handler;k.handler=who;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 577,
+      "term": "Handler",
+      "context": "s(todayISO(),-30),repTo=addDays(todayISO(),30),repCourt='all',repHandler='all';"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 616,
+      "term": "Handler",
+      "context": "><tr><th>Sl.</th><th>Case</th><th>Purpose</th><th>Client</th><th>Handler</th><th>File locker</th><th></th></tr>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 621,
+      "term": "handler",
+      "context": " <td>${esc(k.handler||'—')}</td><td>${esc(k.locker||'—')}</td>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 626,
+      "term": "Handler",
+      "context": " · ${esc(k.purpose||'')} · Client ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')} · File ${esc(k.locker||'—')}</div>`).join('')"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 626,
+      "term": "handler",
+      "context": "se||'')} · Client ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')} · File ${esc(k.locker||'—')}</div>`).join('')"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 643,
+      "term": "handler",
+      "context": " vs ${esc(k.respondent)} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div><span class=\"sp\"></span><span class=\"p"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 643,
+      "term": "Handler",
+      "context": "c(k.petitioner)} vs ${esc(k.respondent)} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div><span class=\"sp\"></spa"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 668,
+      "term": "Handler",
+      "context": "b><div class=\"mut\">${esc(k.purpose||'')} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span><button class=\"btn gh"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 668,
+      "term": "handler",
+      "context": "t\">${esc(k.purpose||'')} · ${esc(k.bench||'')} · Handler ${esc(k.handler||'—')}</div></div><span class=\"sp\"></span><button class=\"btn ghost small\" oncli"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 676,
+      "term": "handler",
+      "context": " vs ${esc(k.respondent)}</span><span class=\"mut\">Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span><button class=\"btn small\" onclick=\"setNext"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 676,
+      "term": "Handler",
+      "context": "c(k.petitioner)} vs ${esc(k.respondent)}</span><span class=\"mut\">Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span><button class=\"btn small\" "
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 714,
+      "term": "handler",
+      "context": "<span class=\"mut\">${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 714,
+      "term": "Handler",
+      "context": "abel(k))}</span><span class=\"mut\">${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</span><span class=\"sp\"></span>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 773,
+      "term": "handler",
+      "context": "<div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')} · ${esc(k.lock"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 773,
+      "term": "Handler",
+      "context": "ail('${k.id}')\"><div><b>${esc(caseLabel(k))}</b><div class=\"mut\">Handler ${esc(k.handler||'—')} · Hearing ${k.next?fmt(k.next):'—'} ${esc(k.purpose||'')"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 792,
+      "term": "handler",
+      "context": " · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 792,
+      "term": "Handler",
+      "context": "c(k.respondent)} · ${esc(k.bench||'')} · ${esc(k.purpose||'')} · Handler ${esc(k.handler||'—')} · ${esc(k.locker||'')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 817,
+      "term": "handlerOk",
+      "context": " const courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 817,
+      "term": "handler",
+      "context": "==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 817,
+      "term": "Handler",
+      "context": "courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 817,
+      "term": "Handler",
+      "context": "ourt===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 818,
+      "term": "handlerOk",
+      "context": " const cases=DB.cases.filter(k=>courtOk(k)&&handlerOk(k));"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 819,
+      "term": "Handler",
+      "context": "'Case register',cols:['Case','Parties','Court / Bench','Client','Handler','Next date','Status','Fee due'],"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 820,
+      "term": "handler",
+      "context": "(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'Needs date',k.status,money(caseDue(k))])};"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 821,
+      "term": "Handler",
+      "context": "o),cols:['Date','Sl.','Case','Purpose','Court / Bench','Client','Handler','Locker'],"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 823,
+      "term": "handler",
+      "context": "(COURTS[k.court]||'')+' · '+(k.bench||''),clientName(k.client),k.handler||'—',k.locker||'—'])};"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 829,
+      "term": "handlers",
+      "context": " if(repType==='handlers'){const names=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handl"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 829,
+      "term": "handler",
+      "context": "ames=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 830,
+      "term": "Handler",
+      "context": " return{title:'Handler workload',cols:['Handler','Running cases','Hearings next 7 days','Needs date','"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 830,
+      "term": "Handler",
+      "context": " return{title:'Handler workload',cols:['Handler','Running cases','Hearings next 7 days','Needs date','Open tasks','Overdue task"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 831,
+      "term": "handler",
+      "context": " rows:names.map(n=>{const ks=DB.cases.filter(k=>k.handler===n&&k.status==='Running'&&courtOk(k));"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 847,
+      "term": "Handler",
+      "context": "turn{title:'Documents missing',cols:['Document','Case','Client','Handler','Next hearing'],"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 848,
+      "term": "handler",
+      "context": "r(d=>!d.done).map(d=>[d.name,caseLabel(k),clientName(k.client),k.handler||'—',k.next?fmt(k.next):'—']))};"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 871,
+      "term": "handlers",
+      "context": " const handlers=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 871,
+      "term": "handler",
+      "context": " const handlers=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 872,
+      "term": "handlers",
+      "context": "gister'],['hearings','Hearing list'],['fees','Fees due aging'],['handlers','Handler workload'],"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 872,
+      "term": "Handler",
+      "context": "hearings','Hearing list'],['fees','Fees due aging'],['handlers','Handler workload'],"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 881,
+      "term": "Handler",
+      "context": " <select style=\"flex:0 1 190px\" onchange=\"repHandler=this.value;render()\"><option value=\"all\">All handlers</option>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 881,
+      "term": "handlers",
+      "context": "nchange=\"repHandler=this.value;render()\"><option value=\"all\">All handlers</option>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 882,
+      "term": "handlers",
+      "context": " ${handlers.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}<"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 882,
+      "term": "Handler",
+      "context": " ${handlers.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}</select>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1071,
+      "term": "handler",
+      "context": "'Action',label:'Take charge — '+caseLabel(k),hint:'Handler: '+(k.handler||'—'),run:()=>takeCharge(k.id)});"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1071,
+      "term": "Handler",
+      "context": "ms.push({kind:'Action',label:'Take charge — '+caseLabel(k),hint:'Handler: '+(k.handler||'—'),run:()=>takeCharge(k.id)});"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1197,
+      "term": "handler",
+      "context": "...new Set([...(DB.team||[]).map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1200,
+      "term": "handler",
+      "context": " <select id=\"bulk-handler\" aria-label=\"Assign handler\">"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1200,
+      "term": "handler",
+      "context": " <select id=\"bulk-handler\" aria-label=\"Assign handler\">"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1201,
+      "term": "handler",
+      "context": " <option value=\"\">Assign handler…</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1216,
+      "term": "handler",
+      "context": "window.bulkAssign=function(){const who=($('#bulk-handler')||{}).value;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1218,
+      "term": "handler",
+      "context": " if(!who){toast('Choose a handler');return}"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1220,
+      "term": "handler",
+      "context": " const prev=k.handler;k.handler=who;n++;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1220,
+      "term": "handler",
+      "context": " const prev=k.handler;k.handler=who;n++;"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1221,
+      "term": "handler",
+      "context": " logActivity('Bulk assigned handler to '+who+' (was: '+(prev||'unassigned')+')',id,k.client)});"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1225,
+      "term": "Handler",
+      "context": " const rows=[['Case','Court','Client','Handler','Next date','Purpose','Locker','Status','Payment due']];"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1227,
+      "term": "handler",
+      "context": "sh([caseLabel(k),COURTS[k.court]||k.court,clientName(k.client),k.handler||'',"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1254,
+      "term": "handler",
+      "context": "any row for full case detail. Search above filters client, case, handler, locker…\": \"মামলার বিস্তারিত দেখতে যেকোনো সারিতে নির্বাচন করুন। ওপরের অনুসন্ধান"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1254,
+      "term": "handler",
+      "context": "s\": \"স্মরণবার্তা\", \"Activity\": \"কার্যক্রম\", \"Every client, case, handler, locker, due and next action\": \"সব মক্কেল, মামলা, দায়িত্বপ্রাপ্ত, ফাইলের স্থান"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1254,
+      "term": "handlers",
+      "context": "নোর তথ্য নেই।\", \"From\": \"শুরুর তারিখ\", \"To\": \"শেষের তারিখ\", \"All handlers\": \"সব দায়িত্বপ্রাপ্ত ব্যক্তি\", \"Print / Save PDF\": \"প্রিন্ট / PDF সংরক্ষণ\", \"E"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1254,
+      "term": "Handler",
+      "context": "ালত / বেঞ্চ\", \"Next date\": \"পরবর্তী তারিখ\", \"Status\": \"অবস্থা\", \"Handler\": \"দায়িত্বপ্রাপ্ত\", \"Party A\": \"পক্ষ ক\", \"Party B\": \"পক্ষ খ\", \"Petitioner / Ap"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1355,
+      "term": "handler",
+      "context": " if(!k.handler){score-=15;reasons.push('No handler assigned')}"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1355,
+      "term": "handler",
+      "context": " if(!k.handler){score-=15;reasons.push('No handler assigned')}"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1454,
+      "term": "handler",
+      "context": "(caseLabel(k))} · ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1454,
+      "term": "Handler",
+      "context": "lass=\"mut\">${esc(caseLabel(k))} · ${esc(clientName(k.client))} · Handler ${esc(k.handler||'—')}</div></div>"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1614,
+      "term": "handler",
+      "context": " k.handler=k.handler||'Owner (Advocate)';k.locker=k.locker||'Locker A · Folder —';"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1614,
+      "term": "handler",
+      "context": " k.handler=k.handler||'Owner (Advocate)';k.locker=k.locker||'Locker A · Folder —';"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1772,
+      "term": "handler",
+      "context": " court:'আদালত / বেঞ্চ',next:'পরবর্তী তারিখ',handler:'দায়িত্বপ্রাপ্ত',locker:'ফাইলের স্থান',"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1777,
+      "term": "handler",
+      "context": " court:'Court / Bench',next:'Next date',handler:'Handler',locker:'File folder / locker',"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1777,
+      "term": "Handler",
+      "context": " court:'Court / Bench',next:'Next date',handler:'Handler',locker:'File folder / locker',"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1796,
+      "term": "handler",
+      "context": " row(L.handler,esc(k.handler||L.none))+row(L.locker,esc(k.locker||L.none))+"
+    },
+    {
+      "path": "backend/trial/legal.html",
+      "line": 1796,
+      "term": "handler",
+      "context": " row(L.handler,esc(k.handler||L.none))+row(L.locker,esc(k.locker||L.none))+"
+    },
+    {
+      "path": "backend/trial/trial.js",
+      "line": 79,
+      "term": "handler",
+      "context": "function form(html,handler){open('New record','<form id=\"form\"><div class=\"formgrid\">'+html+'</div><p clas"
+    },
+    {
+      "path": "backend/trial/trial.js",
+      "line": 79,
+      "term": "handler",
+      "context": "t.fromEntries([...new FormData(f)].filter(([,v])=>v!==''));await handler(data);dlg.close();toast('Saved');load();}catch(err){const el=document.getElemen"
+    }
+  ]
+}
