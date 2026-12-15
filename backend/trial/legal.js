@@ -3224,3 +3224,184 @@ if(SESSION)try{render()}catch(e){}
 if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
   addEventListener('load',()=>{navigator.serviceWorker.register('pwa/service-worker.js').catch(()=>{});});
 }
+;
+/* ===== UI-API wiring (product step 1) =====
+   Connect API: Supabase email/password -> JWT, workspace header, live
+   One View board / Cases / Clients / Diary from /v1/legal/*. Demo login and
+   localStorage data are untouched until a successful connect; any failure
+   keeps local data with a clear Offline badge. Disconnect restores the
+   pre-connect local snapshot. Token lives in sessionStorage only. */
+(function(){
+ const API={connected:false,email:'',workspace:'',role:'',permissions:null,fees:false,lastSync:'',empty:false};
+ window.MINDLEGAL_API=API;
+ const uuidRe=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const rows=x=>Array.isArray(x)?x:(x&&(x.rows||x.items||x.entries))||[];
+ function badge(){
+  let b=document.querySelector('#api-badge');
+  if(!b){const top=document.querySelector('.top');if(!top)return;
+   b=document.createElement('span');b.id='api-badge';
+   const btn=[...top.querySelectorAll('button')].find(x=>/Connect API|API/.test(x.textContent));
+   if(btn){btn.id='api-connect-btn';top.insertBefore(b,btn)}else top.appendChild(b)}
+  b.textContent=API.connected?('● Connected'+(API.empty?' · empty workspace, local shown':'')+(API.role?' · '+API.role:'')):'○ Offline · local data';
+  b.title=API.connected?('Live API · '+API.email+' · workspace '+API.workspace+' · synced '+API.lastSync):'Demo/local workspace. Use Connect API for live server data.';
+  b.style.cssText='align-self:center;font-size:12px;font-weight:650;padding:6px 10px;border-radius:999px;white-space:nowrap;'+
+   (API.connected?'background:#e7f6ee;color:#137547;border:1px solid #bfe6cf':'background:#f3f4f8;color:#667085;border:1px solid #e2e5ee');
+  const btn=document.querySelector('#api-connect-btn');
+  if(btn)btn.textContent=API.connected?'API ✓':'Connect API'}
+ window.apiBadge=badge;
+ const _renderApi=render;render=function(){_renderApi();badge()};
+ async function apiFetch(path,opts){
+  const tok=sessionStorage.getItem('mindlegal-api-token');
+  const r=await fetch(path,{...(opts||{}),headers:{'Content-Type':'application/json',
+   ...(tok?{Authorization:'Bearer '+tok}:{}),
+   ...(API.workspace?{'X-Workspace':API.workspace}:{}),...((opts&&opts.headers)||{})}});
+  let body=null;try{body=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(path+' '+r.status+((body&&body.message)?' — '+(Array.isArray(body.message)?body.message.join(', '):body.message):''));
+  return body}
+ window.apiFetch=apiFetch;
+ function mapClient(c){return{id:c.id,name:c.legal_name||c.name||'Client',
+  type:{individual:'Individual',company:'Company',other:'Other'}[c.client_type]||c.client_type||'Individual',
+  phone:c.phone||'',email:c.email||'',referred:c.referred_by||'',
+  pref:{whatsapp:'WhatsApp',phone:'Phone call',email:'Email'}[c.contact_pref]||c.contact_pref||'WhatsApp',
+  notes:c.notes||'',_api:true}}
+ function mapCase(k,prev){prev=prev||{};return{...prev,id:k.case_id||k.id,
+  court:k.court_system,type:k.case_type,no:k.case_no,year:k.case_year,
+  petitioner:k.party_a||'',respondent:k.party_b||'',
+  side:k.appear_for==='party_b'?(k.party_b||'Respondent'):k.appear_for==='other'?'Other':(k.party_a||'Petitioner'),
+  client:k.client_id||k.party_id||prev.client||'',instructed:k.instructing_advocate||prev.instructed||'',
+  section:k.section_law||'',district:k.district||'',bench:k.court_name||'',
+  filed:(k.filing_date||prev.filed||todayISO()).slice(0,10),
+  next:k.next_date?String(k.next_date).slice(0,10):'',purpose:k.next_purpose||'',
+  status:k.status==='disposed'?'Disposed':'Running',
+  feeAgreed:k.fee_agreed!==undefined?+k.fee_agreed:(prev.feeAgreed||0),
+  feeReceived:k.fee_received!==undefined?+k.fee_received:(prev.feeReceived||0),
+  tell:k.tell_client!==undefined?k.tell_client:true,own:k.is_own_case!==undefined?k.is_own_case:true,
+  oppAdv:k.opposite_advocate||prev.oppAdv||'',
+  handler:k.handler_name||prev.handler||'Owner (Advocate)',
+  locker:k.file_place?((k.file_no?k.file_no+' · ':'')+k.file_place):(prev.locker||'—'),
+  nextAction:k.next_action||prev.nextAction||'Review file and set next step',
+  checklist:prev.checklist||[],_api:true}}
+ async function refreshFromApi(){
+  const [board,clients,cases,diary]=await Promise.all([
+   apiFetch('/v1/legal/board?limit=100'),apiFetch('/v1/legal/clients?limit=100'),
+   apiFetch('/v1/legal/cases?limit=100'),
+   apiFetch('/v1/legal/diary?view=month&date='+todayISO())]);
+  const bRows=rows(board),cRows=rows(clients),kRows=rows(cases);
+  API.empty=!bRows.length&&!cRows.length&&!kRows.length;
+  if(!API.empty){
+   if(!sessionStorage.getItem('mindlegal-local-snapshot'))
+    sessionStorage.setItem('mindlegal-local-snapshot',JSON.stringify(DB));
+   const prevById={};DB.cases.forEach(k=>prevById[k.id]=k);
+   const byId={};
+   kRows.forEach(k=>byId[k.id]=mapCase(k,prevById[k.id]));
+   bRows.forEach(k=>byId[k.case_id]=mapCase(k,byId[k.case_id]||prevById[k.case_id]));
+   rows(diary).forEach(e=>{const k=e.case_id&&byId[e.case_id];
+    if(k&&e.entry_date&&(!k.next||String(e.entry_date).slice(0,10)<k.next)){
+     k.next=String(e.entry_date).slice(0,10);k.purpose=e.purpose||k.purpose}});
+   if(cRows.length)DB.clients=cRows.map(mapClient);
+   if(Object.keys(byId).length)DB.cases=Object.values(byId);
+   sanitizeDB();save()}
+  API.lastSync=new Date().toLocaleTimeString();badge();render();
+  return{board:bRows.length,clients:cRows.length,cases:kRows.length,diary:rows(diary).length}}
+ window.refreshFromApi=refreshFromApi;
+ async function connectWith(email,password,workspace){
+  const cfg=await apiFetch('/v1/config');
+  if(!cfg.supabaseUrl||!cfg.anonKey)throw new Error('Server has no Supabase auth configured');
+  const ws=(workspace||cfg.defaultWorkspace||'').trim();
+  if(!uuidRe.test(ws))throw new Error('Workspace ID (tenant UUID) required');
+  const r=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/auth/v1/token?grant_type=password',
+   {method:'POST',headers:{apikey:cfg.anonKey,'Content-Type':'application/json'},
+    body:JSON.stringify({email,password})});
+  const tok=await r.json().catch(()=>null);
+  if(!r.ok||!tok||!tok.access_token)
+   throw new Error('Supabase sign-in failed '+r.status+((tok&&(tok.error_description||tok.msg))?' — '+(tok.error_description||tok.msg):''));
+  sessionStorage.setItem('mindlegal-api-token',tok.access_token);
+  API.workspace=ws;API.email=email;
+  try{
+   const me=await apiFetch('/v1/me');
+   API.role=me.role||'';API.permissions=me.permissions;
+   API.fees=me.permissions===null||(Array.isArray(me.permissions)&&me.permissions.some(p=>p.permission==='legal:fees'));
+   const counts=await refreshFromApi();
+   API.connected=true;
+   sessionStorage.setItem('mindlegal-api',JSON.stringify({email,workspace:ws,role:API.role}));
+   badge();render();
+   toast('Connected — live workspace loaded ('+counts.cases+' cases, '+counts.clients+' clients'+(API.empty?', empty workspace: local data shown':'')+')');
+   return counts;
+  }catch(e){sessionStorage.removeItem('mindlegal-api-token');API.workspace='';throw e}}
+ window.connectApiWith=connectWith;
+ function disconnectApi(){
+  const snap=sessionStorage.getItem('mindlegal-local-snapshot');
+  sessionStorage.removeItem('mindlegal-api-token');sessionStorage.removeItem('mindlegal-api');
+  sessionStorage.removeItem('mindlegal-local-snapshot');
+  Object.assign(API,{connected:false,email:'',workspace:'',role:'',permissions:null,fees:false,empty:false});
+  if(snap){try{DB=JSON.parse(snap);sanitizeDB();save()}catch(e){}}
+  badge();render();toast('Disconnected — local workspace restored')}
+ window.disconnectApi=disconnectApi;
+ connectApi=function(){
+  const saved=(()=>{try{return JSON.parse(sessionStorage.getItem('mindlegal-api'))||{}}catch(e){return{}}})();
+  $('#dlg2body').innerHTML='<div class="row"><h2 style="margin:0">Connect API</h2><span class="sp"></span>'+
+   '<button class="btn ghost small" onclick="document.querySelector(\'#dlg2\').close()">Close</button></div>'+
+   '<p class="mut">Sign in with your chamber account. Live One View, Cases, Clients and Diary load from the server; demo/local data stays as fallback until connected.</p>'+
+   (API.connected?'<p><b>● Connected</b> as '+esc(API.email)+' · '+esc(API.role)+' · synced '+esc(API.lastSync)+'</p>'+
+    '<div class="row"><button class="btn small" id="api-refresh">Refresh from server</button>'+
+    '<button class="btn ghost small" id="api-disconnect">Disconnect</button></div>':'')+
+   '<form id="api-form" style="display:grid;gap:12px;margin-top:14px">'+
+   '<label>Email<input id="api-email" type="email" required autocomplete="username" value="'+esc(saved.email||'')+'" placeholder="adittya.mindnetik@gmail.com"></label>'+
+   '<label>Password<input id="api-pass" type="password" required autocomplete="current-password"></label>'+
+   '<label>Workspace ID <span class="mut">(blank = server default)</span><input id="api-ws" value="'+esc(saved.workspace||'')+'" placeholder="tenant UUID"></label>'+
+   '<div class="loginerr" id="api-err"></div>'+
+   '<button class="btn" id="api-submit">Connect</button></form>';
+  $('#dlg2').showModal();
+  const rf=$('#api-refresh');if(rf)rf.onclick=async()=>{try{await refreshFromApi();toast('Refreshed from server')}catch(e){toast('Refresh failed: '+e.message)}};
+  const dc=$('#api-disconnect');if(dc)dc.onclick=()=>{disconnectApi();$('#dlg2').close()};
+  $('#api-form').onsubmit=async e=>{e.preventDefault();
+   const btn=$('#api-submit');btn.disabled=true;btn.textContent='Connecting…';$('#api-err').textContent='';
+   try{await connectWith($('#api-email').value.trim(),$('#api-pass').value,$('#api-ws').value);
+    $('#dlg2').close()}
+   catch(err){$('#api-err').textContent=err.message+' — local workspace unchanged.';badge()}
+   finally{btn.disabled=false;btn.textContent='Connect'}}};
+ /* Sync add client/case to API when connected (local save first, never blocks demo) */
+ const _openFormApi=openForm;
+ openForm=function(kind){_openFormApi(kind);
+  if(!API.connected||(kind!=='client'&&kind!=='case'))return;
+  const form=$('#form'),orig=form.onsubmit;
+  form.onsubmit=async e=>{const d=Object.fromEntries(new FormData(form));
+   const beforeClient=kind==='client'?DB.clients[0]:null;
+   const beforeCase=kind==='case'?DB.cases[0]:null;
+   orig(e);
+   try{
+    if(kind==='client'){
+     const created=await apiFetch('/v1/legal/clients',{method:'POST',body:JSON.stringify({
+      legal_name:d.name,email:d.email||null,phone:d.phone||null,
+      client_type:(d.type||'Individual').toLowerCase(),
+      contact_pref:{WhatsApp:'whatsapp','Phone call':'phone',Email:'email'}[d.pref]||'phone',
+      referred_by:d.referred||null})});
+     const local=DB.clients.find(c=>beforeClient&&c.id!==beforeClient.id)||DB.clients[0];
+     if(local&&created.id){const old=local.id;local.id=created.id;local._api=true;
+      DB.cases.forEach(k=>{if(k.client===old)k.client=created.id});save();render()}
+     toast('Client saved to server ✓');
+    }else{
+     const body={court_system:d.court,case_type:d.type,case_no:d.no,
+      case_year:+d.year||new Date().getFullYear(),party_a:d.petitioner,party_b:d.respondent||null,
+      appear_for:/respond|defend|accus/i.test(d.side||'')?'party_b':'party_a',
+      district:d.district||null,court_name:d.bench||null,section_law:d.section||null,
+      next_date:d.next||null,next_purpose:d.purpose||null,
+      instructing_advocate:d.instructed||null};
+     if(uuidRe.test(d.client||''))body.party_id=d.client;
+     if(API.fees){body.fee_agreed=String(+d.feeAgreed||0);body.fee_received=String(+d.feeReceived||0)}
+     const created=await apiFetch('/v1/legal/cases',{method:'POST',body:JSON.stringify(body)});
+     const local=DB.cases.find(k=>beforeCase&&k.id!==beforeCase.id)||DB.cases[0];
+     if(local&&created.id){local.id=created.id;local._api=true;save();render()}
+     toast('Case saved to server ✓'+(body.party_id?'':' (client not on server yet — link after client sync)'))}
+   }catch(err){toast('Saved locally; server sync failed: '+err.message)}}};
+ badge();
+ /* Silent restore: token from this tab session only; failure = Offline badge */
+ (async()=>{try{
+   const saved=JSON.parse(sessionStorage.getItem('mindlegal-api')||'null');
+   if(!saved||!sessionStorage.getItem('mindlegal-api-token'))return;
+   API.email=saved.email||'';API.workspace=saved.workspace||'';API.role=saved.role||'';
+   const me=await apiFetch('/v1/me');API.role=me.role||API.role;API.permissions=me.permissions;
+   API.fees=me.permissions===null||(Array.isArray(me.permissions)&&me.permissions.some(p=>p.permission==='legal:fees'));
+   await refreshFromApi();API.connected=true;badge();render();
+  }catch(e){API.connected=false;badge()}})();
+})();
