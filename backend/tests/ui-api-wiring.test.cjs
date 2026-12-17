@@ -39,9 +39,12 @@ const w=dom.window,d=w.document,tick=(ms=30)=>new Promise(r=>setTimeout(r,ms));
 let pass=0,fail=0;const A=(c,m)=>{if(c){pass++;console.log('PASS '+m)}else{fail++;console.log('FAIL '+m)}};
 (async()=>{await tick(80);
  A(d.querySelector('#api-badge')&&/Offline/.test(d.querySelector('#api-badge').textContent),'offline badge default');
- // demo login still works
+ // sign-in has no prefilled demo credentials (pilot); typing seeded member works
+ A(d.querySelector('#loginemail').value===''&&d.querySelector('#loginpass').value==='','login not prefilled');
+ d.querySelector('#loginemail').value='owner@chamber.example';
+ d.querySelector('#loginpass').value='demo1234';
  [...d.querySelectorAll('button')].find(b=>b.textContent.trim()==='Sign in').click();await tick();
- A(d.querySelector('#loginwrap').style.display==='none','demo login works');
+ A(d.querySelector('#loginwrap').style.display==='none','typed owner login works');
  A(/Arif Rahman/.test(d.querySelector('#view').textContent),'local demo data shown');
  // wrong password: stays offline, local intact
  let err='';try{await w.eval("connectApiWith('adittya.mindnetik@gmail.com','wrong','')")}catch(e){err=e.message}

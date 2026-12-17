@@ -8,11 +8,11 @@
 <button data-role="Owner" class="on" onclick="pickRole(this)">Owner</button>
 <button data-role="Junior" onclick="pickRole(this)">Junior</button>
 <button data-role="Clerk" onclick="pickRole(this)">Clerk</button></div>
-<label>Email<input id="loginemail" value="owner@chamber.example" autocomplete="username"></label>
-<label>Password<input id="loginpass" type="password" value="demo1234" autocomplete="current-password"></label>
+<label>Email<input id="loginemail" type="email" placeholder="you@yourchamber.com" autocomplete="username"></label>
+<label>Password<input id="loginpass" type="password" placeholder="Your password" autocomplete="current-password"></label>
 <div class="loginerr" id="loginerr"></div>
 <button class="btn" style="width:100%;padding:13px" onclick="doLogin()">Sign in</button>
-<p class="mut" style="font-size:12px;margin:14px 0 0">Demo access prefilled. Owner sees fees &amp; private notes; Junior/Clerk fees stay hidden. Production uses secure chamber accounts with MFA.</p>
+<p class="mut" style="font-size:12px;margin:14px 0 0">Use your chamber account. Access is role-based — fees &amp; private notes stay owner-private.</p>
 </div></div></div>
 <div class="app">
 <aside class="side"><div class="brand">Mind<span>CRM</span> Legal</div><div class="sub">Chamber workspace</div>

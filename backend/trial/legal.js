@@ -6,14 +6,15 @@ const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('en-GB',{weekday:'s
 let SESSION=null;try{SESSION=JSON.parse(sessionStorage.getItem('mindlegal-session'))}catch(e){}
 const canFees=()=>!SESSION||SESSION.role==='Owner';
 const money=n=>canFees()?'৳'+Number(n||0).toLocaleString('en-IN'):'•••';
-function pickRole(b){document.querySelectorAll('#rolechips button').forEach(x=>x.classList.toggle('on',x===b));
- const r=b.dataset.role;$('#loginemail').value=r.toLowerCase()+'@chamber.example'}
+function pickRole(b){document.querySelectorAll('#rolechips button').forEach(x=>x.classList.toggle('on',x===b))}
 function doLogin(){const email=$('#loginemail').value.trim(),pass=$('#loginpass').value;
  const role=document.querySelector('#rolechips button.on')?.dataset.role||'Owner';
- if(!email.includes('@')||pass.length<4){$('#loginerr').textContent='Enter a valid email and password (demo: demo1234).';return}
+ if(!email.includes('@')||pass.length<4){$('#loginerr').textContent='Enter a valid email and password.';return}
  SESSION={email,role,name:role==='Owner'?'Owner (Advocate)':role==='Junior'?'Junior — Tanvir':'Clerk — Mamun'};
  sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));applySession();render();toast('Welcome, '+SESSION.name)}
-function doLogout(){SESSION=null;sessionStorage.removeItem('mindlegal-session');applySession()}
+function doLogout(){SESSION=null;sessionStorage.removeItem('mindlegal-session');
+ const p=$('#loginpass');if(p)p.value='';const e=$('#loginemail');if(e)e.value='';
+ applySession()}
 function applySession(){const w=$('#loginwrap');if(w)w.style.display=SESSION?'none':'grid';
  const who=$('#whoami');if(who)who.innerHTML=SESSION?'<b style="color:#fff">'+esc(SESSION.name)+'</b><br>'+esc(SESSION.role)+' · '+esc(SESSION.email)+'<br>':''}
 const COURTS={appellate:'Appellate Division',high_court:'High Court Division',judge_court:'Judge Court',tribunal:'Tribunals'};
@@ -2365,13 +2366,15 @@ if(chips&&!chips.querySelector('[data-role="Client"]')){
  const sel=document.createElement('label');sel.id='loginclient-wrap';sel.style.display='none';
  sel.innerHTML='Select client<select id="loginclient"></select>';
  chips.after(sel)}
-function fillLoginClients(){const s=$('#loginclient');if(!s)return;ensureNew();
- s.innerHTML=DB.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+function fillLoginClients(){const s=$('#loginclient');if(!s)return;
+ /* Pilot privacy: never list client names on the unauthenticated sign-in
+    screen. Client identity resolves from the member email at sign-in. */
+ s.innerHTML=''}
 fillLoginClients();
 const _pickRoleNew=pickRole;
-pickRole=function(b){_pickRoleNew(b);const r=b.dataset.role;
- const wrap=$('#loginclient-wrap');if(wrap)wrap.style.display=r==='Client'?'grid':'none';
- if(r==='Client'){fillLoginClients();$('#loginemail').value='client@chamber.example'}};
+pickRole=function(b){_pickRoleNew(b);
+ /* Client selector stays hidden: identity resolves from member email. */
+ const wrap=$('#loginclient-wrap');if(wrap)wrap.style.display='none'};
 const _doLoginNew=doLogin;
 doLogin=function(){const role=document.querySelector('#rolechips button.on')?.dataset.role;
  _doLoginNew();if(!SESSION)return;
@@ -2635,7 +2638,7 @@ window.memberForm=function(id){ensureMembers();
  <p class="mut">Start from a role preset, then fine-tune exactly what this person may view, create, edit and delete.</p></div>
  <form id="mbform" class="member-form" style="padding:0">
  <label>Full name<input id="mb-name" required value="${esc(m?m.name:'')}" placeholder="e.g. Counsel — Rahman"></label>
- <label>Email<input id="mb-email" type="email" required value="${esc(m?m.email:'')}" placeholder="name@chamber.example"></label>
+ <label>Email<input id="mb-email" type="email" required value="${esc(m?m.email:'')}" placeholder="name@yourchamber.com"></label>
  <div class="full role-preset-field"><span class="field-label">Role preset</span>
   <div class="role-preset-chips">${RBAC_ROLES.map(r=>`<button type="button" class="role-preset-chip ${r===role?'on':''}" data-role="${r}" onclick="memberRoleChip('${r}')">${r}</button>`).join('')}</div>
   <label class="role-preset-select">Role<select id="mb-role" onchange="memberPresetFill(this.value)">
@@ -2700,24 +2703,11 @@ window.memberRemove=function(id){const m=ensureMembers().find(x=>x.id===id);if(!
  logActivity('Removed member: '+m.name+' ('+m.role+', '+m.email+')','','',SESSION?SESSION.name:'Owner (Advocate)');
  save();fillMemberLogin();closeDrawer();render();toast('Member removed')};
 
-/* login: member selector by email/role */
-function fillMemberLogin(){ensureMembers();
- let wrap=$('#loginmember-wrap');
- if(!wrap){const chipsEl=document.querySelector('#rolechips');if(!chipsEl)return;
-  wrap=document.createElement('label');wrap.id='loginmember-wrap';
-  wrap.innerHTML='Sign in as member<select id="loginmember"></select>';
-  chipsEl.after(wrap);
-  wrap.querySelector('select').addEventListener('change',e=>{
-   const m=DB.members.find(x=>x.id===e.target.value);if(!m)return;
-   $('#loginemail').value=m.email;
-   const chip=document.querySelector('#rolechips button[data-role="'+
-    (['Owner','Junior','Clerk','Client'].includes(m.role)?m.role:'Owner')+'"]');
-   if(chip)pickRole(chip);
-   $('#loginemail').value=m.email})}
- const sel=wrap.querySelector('select');
- sel.innerHTML='<option value="">— choose member (or use role below) —</option>'+
-  DB.members.filter(m=>m.status==='Active')
-   .map(m=>`<option value="${m.id}">${esc(m.name)} · ${esc(m.role)} · ${esc(m.email)}</option>`).join('')}
+/* login: no member selector on the sign-in screen (pilot privacy — member
+   names/roles/emails must not be listed before authentication). Members
+   sign in by typing their own email; role resolves from the member record.
+   Kept as a no-op because member add/edit/remove flows call it. */
+function fillMemberLogin(){const wrap=$('#loginmember-wrap');if(wrap)wrap.remove()}
 window.fillMemberLogin=fillMemberLogin;
 fillMemberLogin();
 
