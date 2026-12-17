@@ -106,6 +106,13 @@ export async function updateClient(c:Context,id:string,body:unknown){
   await audit(c,'legal.client.update','legal_client',id,{changes:Object.keys(changes)});
   return stripFees(row,await canFees(c));
 }
+export async function deactivateClient(c:Context,id:string){
+  await allow(c,'legal:write');
+  const r=await c.db.query('UPDATE mindcrm.parties SET active=false WHERE tenant_id=$1 AND id=$2 AND EXISTS (SELECT 1 FROM mindcrm.legal_client_profiles pr WHERE pr.tenant_id=$1 AND pr.party_id=$2) RETURNING id,legal_name,active',[c.tenant,id]);
+  if(!r.rows[0])throw new NotFoundException('Legal client not found');
+  await audit(c,'legal.client.deactivate','legal_client',id,{});
+  return r.rows[0];
+}
 
 // ------------------------------------------------------- generic entities
 const matterCreate=z.object({title:text,party_id:optId,opposite_party:longText.nullable().optional(),

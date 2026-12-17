@@ -31,6 +31,18 @@ test('expense totals: billable due excludes void/reimbursed',()=>{
   assert.deepEqual({...t},{total:'1700.50',billable:'1500.50',due:'1000.50',count:3});
 });
 
+test('staff profile response omits monthly salary without legal:fees',()=>{
+  const helper=src.match(/function staffProfileResponse\([\s\S]*?\n\}/)[0]
+    .replace('(row:Record<string,unknown>,canViewFees:boolean)','(row,canViewFees)');
+  const response=vm.runInNewContext(helper+';staffProfileResponse');
+  const row={member_id:'m-1',designation:'Junior',monthly_salary:'45000'};
+  const privateView=response(row,false);
+  assert.equal(privateView.monthly_salary,undefined);
+  assert.deepEqual({...privateView},{member_id:'m-1',designation:'Junior'});
+  assert.equal(row.monthly_salary,'45000');
+  assert.equal(response(row,true).monthly_salary,'45000');
+});
+
 test('gateway signature HMAC verify, tamper rejected',()=>{
   const payload='{"tran_id":"MCL-1","status":"VALID"}';
   const sig=crypto.createHmac('sha256','test-secret').update(payload).digest('hex');

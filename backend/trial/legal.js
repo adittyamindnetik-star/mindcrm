@@ -4,7 +4,7 @@ const todayISO=()=>new Date().toISOString().slice(0,10);
 const addDays=(iso,n)=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
 const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'—';
 let SESSION=null;try{SESSION=JSON.parse(sessionStorage.getItem('mindlegal-session'))}catch(e){}
-const canFees=()=>!SESSION||SESSION.role==='Owner';
+const canFees=()=>window.MINDLEGAL_API?.connected?!!window.MINDLEGAL_API.fees:(!SESSION||SESSION.role==='Owner');
 const money=n=>canFees()?'৳'+Number(n||0).toLocaleString('en-IN'):'•••';
 function pickRole(b){document.querySelectorAll('#rolechips button').forEach(x=>x.classList.toggle('on',x===b))}
 function doLogin(){const email=$('#loginemail').value.trim(),pass=$('#loginpass').value;
@@ -252,7 +252,7 @@ work(){const t=todayISO();const groups=[['For your review',x=>x.status==='For re
  <h2>Orders running out</h2><div class="list">${DB.orders.slice().sort((a,b)=>a.expires.localeCompare(b.expires)).map(o=>`<div class="item"><span class="pill ${o.expires<=addDays(t,3)?'bad':'warn'}">Expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span><span class="mut">Granted ${fmt(o.granted)} · ${esc(o.note)}</span></div>`).join('')||'<div class="empty">No orders tracked.</div>'}</div>`},
 clients(){return `<div class="row"><h2 style="margin:0">Clients</h2><span class="sp"></span><button class="btn small" onclick="openForm('client')">+ Add client</button></div>
  <table style="margin-top:14px"><tr><th>Client</th><th>Type</th><th>Contact</th><th>Cases</th><th>Fee due</th><th>Prefers</th></tr>
- ${DB.clients.filter(c=>matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+caseDue(k),0);
+ ${DB.clients.filter(c=>c.active!==false&&matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+caseDue(k),0);
  return `<tr class="clickable" onclick="clientDetail('${c.id}')"><td><b>${esc(c.name)}</b><div class="mut">Referred by ${esc(c.referred||'—')}</div></td><td>${esc(c.type)}</td><td>${esc(c.phone)}<div class="mut">${esc(c.email)}</div></td><td>${ks.length}</td><td><b>${money(due)}</b></td><td><span class="pill">${esc(c.pref)}</span></td></tr>`}).join('')}</table>
  <p class="mut">Client pages: revocable link per client showing their cases, next dates and fee due — Phase 2 with portal tokens in the API.</p>`},
 chamber(){const t=todayISO(),tm=addDays(t,1);const pull=DB.files.filter(f=>{const k=caseById(f.case);return k&&k.next===tm});
@@ -3249,11 +3249,17 @@ if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
   if(!r.ok)throw new Error(path+' '+r.status+((body&&body.message)?' — '+(Array.isArray(body.message)?body.message.join(', '):body.message):''));
   return body}
  window.apiFetch=apiFetch;
+ async function fetchAll(path,limit){const result=[];let offset=0;
+  for(let page=0;page<500;page++){
+   const sep=path.includes('?')?'&':'?',part=rows(await apiFetch('/v1/legal/'+path+sep+'limit='+limit+'&offset='+offset));
+   result.push(...part);if(part.length<limit)break;offset+=limit;
+  }
+  return result}
  function mapClient(c){return{id:c.id,name:c.legal_name||c.name||'Client',
   type:{individual:'Individual',company:'Company',other:'Other'}[c.client_type]||c.client_type||'Individual',
   phone:c.phone||'',email:c.email||'',referred:c.referred_by||'',
   pref:{whatsapp:'WhatsApp',phone:'Phone call',email:'Email'}[c.contact_pref]||c.contact_pref||'WhatsApp',
-  notes:c.notes||'',_api:true}}
+  notes:c.notes||'',active:c.active!==false,_api:true,_version:c.version||1}}
  function mapCase(k,prev){prev=prev||{};return{...prev,id:k.case_id||k.id,
   court:k.court_system,type:k.case_type,no:k.case_no,year:k.case_year,
   petitioner:k.party_a||'',respondent:k.party_b||'',
@@ -3263,18 +3269,30 @@ if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
   filed:(k.filing_date||prev.filed||todayISO()).slice(0,10),
   next:k.next_date?String(k.next_date).slice(0,10):'',purpose:k.next_purpose||'',
   status:k.status==='disposed'?'Disposed':'Running',
-  feeAgreed:k.fee_agreed!==undefined?+k.fee_agreed:(prev.feeAgreed||0),
-  feeReceived:k.fee_received!==undefined?+k.fee_received:(prev.feeReceived||0),
+  feeAgreed:API.fees?(k.fee_agreed!==undefined?+k.fee_agreed:(prev.feeAgreed||0)):0,
+  feeReceived:API.fees?(k.fee_received!==undefined?+k.fee_received:(prev.feeReceived||0)):0,
   tell:k.tell_client!==undefined?k.tell_client:true,own:k.is_own_case!==undefined?k.is_own_case:true,
   oppAdv:k.opposite_advocate||prev.oppAdv||'',
   handler:k.handler_name||prev.handler||'Owner (Advocate)',
   locker:k.file_place?((k.file_no?k.file_no+' · ':'')+k.file_place):(prev.locker||'—'),
   nextAction:k.next_action||prev.nextAction||'Review file and set next step',
-  checklist:prev.checklist||[],_api:true}}
+  checklist:prev.checklist||[],archived:!!k.archived_at,_api:true,_version:k.version||1}}
+ function mapMatter(m){return{id:m.id,title:m.title,client:m.party_id||'',opposite:m.opposite_party||'',
+  nature:m.nature||'',status:({new:'New',in_progress:'In progress',waiting:'Waiting',filed:'Filed',closed:'Closed'})[m.status]||m.status,
+  opened:m.opened_on?String(m.opened_on).slice(0,10):todayISO(),case:m.case_id||'',_api:true,_version:m.version||1}}
+ function mapTask(t){return{id:t.id,title:t.title,case:t.case_id||'',assignee:t.assignee||'',
+  due:String(t.due_date||'').slice(0,10),status:({open:'Open',for_review:'For review',done:'Done'})[t.status]||'Open',
+  notes:t.notes||'',_api:true,_version:t.version||1,_assigneeId:t.assignee_id}}
+ function mapPaperFile(f){return{id:f.id,no:f.file_no,case:f.case_id||'',place:f.place||'',
+  status:({in_place:'In place',out:'Out',missing:'Missing'})[f.status]||'In place',
+  outTo:'',since:'',archived:!!f.archived_at,_api:true,_version:f.version||1}}
+ function mapDocument(d){return{id:d.id,title:d.title,type:d.doc_type||'other',case:d.case_id||'',
+  client:d.party_id||'',link:d.link_url||'',place:d.paper_location||'',date:d.doc_date?String(d.doc_date).slice(0,10):'',
+  priv:!!d.is_private,archived:!!d.archived_at,_api:true,_version:d.version||1}}
  async function refreshFromApi(){
   const [board,clients,cases,diary]=await Promise.all([
-   apiFetch('/v1/legal/board?limit=100'),apiFetch('/v1/legal/clients?limit=100'),
-   apiFetch('/v1/legal/cases?limit=100'),
+   apiFetch('/v1/legal/board?limit=100'),fetchAll('clients',100),
+   fetchAll('cases',100),
    apiFetch('/v1/legal/diary?view=month&date='+todayISO())]);
   const bRows=rows(board),cRows=rows(clients),kRows=rows(cases);
   API.empty=!bRows.length&&!cRows.length&&!kRows.length;
@@ -3290,6 +3308,35 @@ if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
      k.next=String(e.entry_date).slice(0,10);k.purpose=e.purpose||k.purpose}});
    if(cRows.length)DB.clients=cRows.map(mapClient);
    if(Object.keys(byId).length)DB.cases=Object.values(byId);
+   const from=addDays(todayISO(),-90),to=addDays(todayISO(),90);
+   const extraJobs=[()=>fetchAll('matters',100),()=>fetchAll('work-tasks',200),
+    ()=>fetchAll('paper-files',100),()=>fetchAll('documents',100),
+    ()=>apiFetch('/v1/legal/hr/staff'),()=>fetchAll('hr/attendance?from='+from+'&to='+to,200),
+    ()=>fetchAll('hr/leave',200)];
+   const extra=await Promise.allSettled(extraJobs.map(run=>run()));
+   const getExtra=i=>extra[i].status==='fulfilled'?(Array.isArray(extra[i].value)?extra[i].value:rows(extra[i].value)):null;
+   const mRows=getExtra(0),tRows=getExtra(1),fRows=getExtra(2),dRows=getExtra(3),sRows=getExtra(4),aRows=getExtra(5),lRows=getExtra(6);
+   if(mRows&&mRows.length)DB.matters=mRows.map(mapMatter);
+   if(tRows&&tRows.length)DB.tasks=tRows.map(mapTask);
+   if(fRows&&fRows.length)DB.files=fRows.map(mapPaperFile);
+   if(dRows&&dRows.length)DB.docs=dRows.map(mapDocument);
+   if(sRows&&sRows.length){
+    const localStaff=DB.staff.slice(),localTeam=DB.team.slice();
+    DB.team=sRows.filter(x=>x.active!==false).map(x=>({name:x.display_name,
+     role:localTeam.find(m=>m.name===x.display_name)?.role||x.designation||'Member',_memberId:x.member_id}));
+    DB.staff=sRows.map(x=>{const old=localStaff.find(y=>y.name===x.display_name)||{};return{
+     name:x.display_name,role:x.designation||old.role||'Staff',salary:API.fees?(x.monthly_salary!=null?Number(x.monthly_salary):old.salary||0):0,
+     phone:x.phone||old.phone||'',joined:x.joined_on?String(x.joined_on).slice(0,10):old.joined||'',
+     status:({active:'Active',on_leave:'On leave',exited:'Exited'})[x.status]||'Active',_memberId:x.member_id,_api:true}});
+   }
+   if(aRows&&aRows.length){DB.attendance={};aRows.forEach(x=>{
+    const name=x.display_name||DB.staff.find(s=>s._memberId===x.member_id)?.name;if(!name)return;
+    const date=String(x.work_date).slice(0,10);DB.attendance[date]=DB.attendance[date]||{};
+    DB.attendance[date][name]=({present:'Present',absent:'Absent',late:'Late',half_day:'Half day',leave:'Leave',remote:'Remote',holiday:'Holiday'})[x.status]||x.status;
+   })}
+   if(lRows&&lRows.length)DB.leaveRequests=lRows.map(x=>({id:x.id,_apiId:x.id,_version:x.version||1,
+    name:x.display_name||DB.staff.find(s=>s._memberId===x.member_id)?.name||'',from:String(x.from_date).slice(0,10),
+    to:String(x.to_date).slice(0,10),reason:x.reason||'',status:(x.status||'pending').replace(/^./,c=>c.toUpperCase()),_memberId:x.member_id}));
    sanitizeDB();save()}
   API.lastSync=new Date().toLocaleTimeString();badge();render();
   return{board:bRows.length,clients:cRows.length,cases:kRows.length,diary:rows(diary).length}}
@@ -3350,40 +3397,158 @@ if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
     $('#dlg2').close()}
    catch(err){$('#api-err').textContent=err.message+' — local workspace unchanged.';badge()}
    finally{btn.disabled=false;btn.textContent='Connect'}}};
- /* Sync add client/case to API when connected (local save first, never blocks demo) */
+ /* Local-first writes: server failure leaves the existing local workspace usable. */
  const _openFormApi=openForm;
  openForm=function(kind){_openFormApi(kind);
-  if(!API.connected||(kind!=='client'&&kind!=='case'))return;
+  if(!API.connected||!['client','case','matter','task','file','doc'].includes(kind))return;
   const form=$('#form'),orig=form.onsubmit;
   form.onsubmit=async e=>{const d=Object.fromEntries(new FormData(form));
-   const beforeClient=kind==='client'?DB.clients[0]:null;
-   const beforeCase=kind==='case'?DB.cases[0]:null;
+   const collection={client:'clients',case:'cases',matter:'matters',task:'tasks',file:'files',doc:'docs'}[kind];
+   const before=DB[collection][0];
    orig(e);
    try{
+    const local=DB[collection].find(x=>before&&x.id!==before.id)||DB[collection][0];if(!local)return;
+    let path,body,created;
     if(kind==='client'){
-     const created=await apiFetch('/v1/legal/clients',{method:'POST',body:JSON.stringify({
+     path='/v1/legal/clients';body={
       legal_name:d.name,email:d.email||null,phone:d.phone||null,
       client_type:(d.type||'Individual').toLowerCase(),
       contact_pref:{WhatsApp:'whatsapp','Phone call':'phone',Email:'email'}[d.pref]||'phone',
-      referred_by:d.referred||null})});
-     const local=DB.clients.find(c=>beforeClient&&c.id!==beforeClient.id)||DB.clients[0];
-     if(local&&created.id){const old=local.id;local.id=created.id;local._api=true;
-      DB.cases.forEach(k=>{if(k.client===old)k.client=created.id});save();render()}
-     toast('Client saved to server ✓');
-    }else{
-     const body={court_system:d.court,case_type:d.type,case_no:d.no,
+      referred_by:d.referred||null};
+    }else if(kind==='case'){
+     path='/v1/legal/cases';body={court_system:d.court,case_type:d.type,case_no:d.no,
       case_year:+d.year||new Date().getFullYear(),party_a:d.petitioner,party_b:d.respondent||null,
       appear_for:/respond|defend|accus/i.test(d.side||'')?'party_b':'party_a',
       district:d.district||null,court_name:d.bench||null,section_law:d.section||null,
       next_date:d.next||null,next_purpose:d.purpose||null,
-      instructing_advocate:d.instructed||null};
+      instructing_advocate:d.instructed||null,filing_date:local.filed||todayISO(),
+      status:'running',tell_client:true,is_own_case:true};
      if(uuidRe.test(d.client||''))body.party_id=d.client;
      if(API.fees){body.fee_agreed=String(+d.feeAgreed||0);body.fee_received=String(+d.feeReceived||0)}
-     const created=await apiFetch('/v1/legal/cases',{method:'POST',body:JSON.stringify(body)});
-     const local=DB.cases.find(k=>beforeCase&&k.id!==beforeCase.id)||DB.cases[0];
-     if(local&&created.id){local.id=created.id;local._api=true;save();render()}
-     toast('Case saved to server ✓'+(body.party_id?'':' (client not on server yet — link after client sync)'))}
+     }else if(kind==='matter'){
+     path='/v1/legal/matters';body={title:d.title,opposite_party:d.opposite||null,nature:d.nature||null,
+      status:'in_progress',opened_on:local.opened||todayISO()};if(uuidRe.test(d.client||''))body.party_id=d.client;
+    }else if(kind==='task'){
+     const member=DB.team.find(m=>m.name===d.assignee&&m._memberId);
+     if(!member)throw new Error('Choose a chamber member present in the connected workspace');
+     path='/v1/legal/work-tasks';body={title:d.title,due_date:d.due||todayISO(),assignee_id:member._memberId,
+      status:'open',case_id:uuidRe.test(d.case||'')?d.case:null};
+    }else if(kind==='file'){
+     path='/v1/legal/paper-files';body={file_no:d.no,title:null,place:d.place||null,
+      status:({'In place':'in_place','Out':'out','Missing':'missing'})[d.status]||'in_place',
+      case_id:uuidRe.test(d.case||'')?d.case:null};
+    }else{
+     path='/v1/legal/documents';body={title:d.title,doc_type:(d.type||'Other').toLowerCase(),
+      paper_location:d.place||null,case_id:uuidRe.test(d.case||'')?d.case:null,
+      party_id:uuidRe.test(local.client||'')?local.client:
+       (uuidRe.test((caseById(d.case)||{}).client||'')?(caseById(d.case)||{}).client:null),
+      is_private:!!local.priv,doc_date:local.date||todayISO()};
+    }
+    created=await apiFetch(path,{method:'POST',body:JSON.stringify(body)});
+    if(created&&created.id){const old=local.id;local.id=created.id;local._api=true;local._version=created.version||1;
+     if(kind==='client')DB.cases.forEach(k=>{if(k.client===old)k.client=created.id});
+     if(kind==='matter')local.client=created.party_id||local.client;
+     save();render()}
+    toast((kind[0].toUpperCase()+kind.slice(1))+' saved to server ✓');
    }catch(err){toast('Saved locally; server sync failed: '+err.message)}}};
+
+ const apiCanWrite=()=>!API.connected||API.permissions===null||
+  (Array.isArray(API.permissions)&&API.permissions.some(p=>p.permission==='legal:write'));
+ function apiEditClient(id){const c=DB.clients.find(x=>x.id===id);if(!c||!apiCanWrite()||!window.rbacCan('clients','edit'))return;
+  _openFormApi('client');const form=$('#form');
+  form.querySelector('h2').textContent='Edit client';form.querySelector('[name=name]').value=c.name||'';
+  form.querySelector('[name=type]').value=c.type||'Individual';
+  form.querySelector('[name=pref]').value=c.pref||'Phone call';
+  form.querySelector('[name=phone]').value=c.phone||'';form.querySelector('[name=email]').value=c.email||'';
+  form.querySelector('[name=referred]').value=c.referred||'';
+  form.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));
+   Object.assign(c,{name:d.name.trim()||c.name,type:d.type,pref:d.pref,phone:d.phone.trim(),email:d.email.trim(),referred:d.referred.trim()});
+   save();$('#dlg').close();render();clientDetail(id);
+   if(API.connected&&c._api)try{const x=await apiFetch('/v1/legal/clients/'+id,{method:'PATCH',body:JSON.stringify({version:c._version||1,changes:{
+    legal_name:c.name,client_type:c.type.toLowerCase(),contact_pref:{WhatsApp:'whatsapp','Phone call':'phone',Email:'email'}[c.pref]||'phone',
+    phone:c.phone||null,email:c.email||null,referred_by:c.referred||null}})});c._version=x.version||c._version;save();toast('Client changes synced')}
+    catch(err){toast('Client changes kept locally; sync failed: '+err.message)}
+   else toast('Client changes saved locally')};
+  $('#dlg').showModal()}
+ window.editClientApi=apiEditClient;
+ function apiEditCase(id){const k=caseById(id);if(!k||!apiCanWrite()||!window.rbacCan('cases','edit'))return;
+  _openFormApi('case');const form=$('#form');
+  form.querySelector('h2').textContent='Edit case';
+  ['court','type','no','year','petitioner','respondent','side','client','bench','district','section','instructed','next','purpose','feeAgreed','feeReceived']
+   .forEach(n=>{const el=form.querySelector('[name="'+n+'"]');if(el)el.value=({court:k.court,type:k.type,no:k.no,year:k.year,
+    petitioner:k.petitioner,respondent:k.respondent,side:k.side,client:k.client,bench:k.bench,district:k.district,
+    section:k.section,instructed:k.instructed,next:k.next,purpose:k.purpose,feeAgreed:k.feeAgreed,feeReceived:k.feeReceived})[n]??''});
+  form.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(form));
+   Object.assign(k,{court:d.court,type:d.type,no:d.no,year:+d.year||k.year,petitioner:d.petitioner.trim(),respondent:d.respondent.trim(),
+    side:d.side,client:d.client||'',bench:d.bench.trim(),district:d.district.trim(),section:d.section.trim(),instructed:d.instructed.trim(),
+    next:d.next||'',purpose:d.purpose.trim()});
+   if(!API.connected||API.fees){k.feeAgreed=+d.feeAgreed||0;k.feeReceived=+d.feeReceived||0}
+   save();$('#dlg').close();render();caseDetail(id);
+   if(API.connected&&k._api){const changes={court_system:k.court,case_type:k.type,case_no:k.no,case_year:k.year,
+    party_a:k.petitioner,party_b:k.respondent||null,appear_for:/respond|defend|accus/i.test(k.side||'')?'party_b':'party_a',
+    district:k.district||null,court_name:k.bench||null,section_law:k.section||null,next_date:k.next||null,
+    next_purpose:k.purpose||null,instructing_advocate:k.instructed||null,party_id:uuidRe.test(k.client||'')?k.client:null};
+    if(API.fees){changes.fee_agreed=String(k.feeAgreed||0);changes.fee_received=String(k.feeReceived||0)}
+    try{const x=await apiFetch('/v1/legal/cases/'+id,{method:'PATCH',body:JSON.stringify({version:k._version||1,changes})});
+     k._version=x.version||k._version;save();toast('Case changes synced')}
+    catch(err){toast('Case changes kept locally; sync failed: '+err.message)}}
+   else toast('Case changes saved locally')};
+  $('#dlg').showModal()}
+ window.editCaseApi=apiEditCase;
+ const _caseDetailEdit=caseDetail;caseDetail=function(id){_caseDetailEdit(id);const k=caseById(id);if(!k)return;
+  const row=$('#drawer .row');if(row&&apiCanWrite()&&window.rbacCan('cases','edit')&&!row.querySelector('[data-api-edit-case]'))row.insertAdjacentHTML('beforeend',
+   '<button class="btn ghost small" data-api-edit-case aria-label="Edit case" onclick="editCaseApi(\''+id+'\')">Edit case</button>')};
+ const _clientDetailEdit=clientDetail;clientDetail=function(id){_clientDetailEdit(id);const c=DB.clients.find(x=>x.id===id);if(!c)return;
+  const row=$('#drawer .row');if(row&&apiCanWrite()&&window.rbacCan('clients','edit')&&!row.querySelector('[data-api-edit-client]'))row.insertAdjacentHTML('beforeend',
+   '<button class="btn ghost small" data-api-edit-client aria-label="Edit client" onclick="editClientApi(\''+id+'\')">Edit client</button>'+
+   (window.rbacCan('clients','delete')?'<button class="btn ghost small" aria-label="Deactivate client" onclick="deactivateClientApi(\''+id+'\')">Deactivate</button>':''))};
+ window.deactivateClientApi=async function(id){const c=DB.clients.find(x=>x.id===id);if(!apiCanWrite()||!window.rbacCan('clients','delete')||!c||!confirm('Deactivate this client? Their linked history will remain.'))return;
+  c.active=false;save();render();closeDrawer();
+  if(API.connected&&c._api)try{await apiFetch('/v1/legal/clients/'+id,{method:'DELETE'});toast('Client deactivated on server')}
+   catch(e){toast('Client deactivation kept locally; sync failed: '+e.message)}};
+ const _toggleArchiveCase=window.toggleArchiveCase;window.toggleArchiveCase=function(id){_toggleArchiveCase(id);
+  const k=caseById(id);if(API.connected&&k&&k._api)apiFetch('/v1/legal/archive/case/'+id,{method:'POST',body:JSON.stringify({archived:!!k.archived})})
+   .then(x=>{k._version=x.version||k._version;toast(k.archived?'Case archive synced':'Case restored on server')})
+   .catch(e=>toast('Case archive kept locally; sync failed: '+e.message))};
+ const _toggleArchiveFile=window.toggleArchiveFile;window.toggleArchiveFile=function(id){_toggleArchiveFile(id);
+  const f=DB.files.find(x=>x.id===id);if(API.connected&&f&&f._api)apiFetch('/v1/legal/archive/file/'+id,{method:'POST',body:JSON.stringify({archived:!!f.archived})})
+   .then(x=>{f._version=x.version||f._version;toast('File archive synced')}).catch(e=>toast('File archive kept locally; sync failed: '+e.message))};
+ const _taskStatus=taskStatus;taskStatus=function(id,status){_taskStatus(id,status);const t=DB.tasks.find(x=>x.id===id);
+  if(!API.connected||!t||!t._api)return;const apiStatus=({'Open':'open','For review':'for_review','Done':'done'})[status]||'open';
+  apiFetch('/v1/legal/work-tasks/'+id,{method:'PATCH',body:JSON.stringify({version:t._version||1,changes:{status:apiStatus}})})
+   .then(x=>{t._version=x.version||t._version;toast('Task status synced')}).catch(e=>toast('Task status kept locally; sync failed: '+e.message))};
+ const _moveFile=moveFile;moveFile=function(id){const f=DB.files.find(x=>x.id===id),before=f&&{place:f.place,status:f.status,outTo:f.outTo};
+  _moveFile(id);if(!API.connected||!f||!f._api)return;
+  apiFetch('/v1/legal/paper-files/'+id,{method:'PATCH',body:JSON.stringify({version:f._version||1,changes:{
+   place:f.place||null,status:({'In place':'in_place','Out':'out','Missing':'missing'})[f.status]||'in_place',
+   notes:f.outTo?'Out to '+f.outTo+(f.since?' since '+f.since:''):null}})})
+   .then(x=>{f._version=x.version||f._version;toast('File location synced')})
+   .catch(e=>{Object.assign(f,before);save();render();toast('File location reverted; sync failed: '+e.message)})};
+ const _fileMatter=fileMatter;fileMatter=function(id){const m=DB.matters.find(x=>x.id===id);_fileMatter(id);
+  const k=DB.cases[0];if(!API.connected||!m||!m._api||!k)return;
+  const body={court_system:k.court,case_type:k.type,case_no:k.no,case_year:k.year,party_a:k.petitioner,
+   party_b:k.respondent||null,appear_for:'party_a',party_id:uuidRe.test(k.client||'')?k.client:null,
+   filing_date:k.filed||todayISO(),status:'running',tell_client:!!k.tell,is_own_case:!!k.own};
+  apiFetch('/v1/legal/matters/'+id+'/file',{method:'POST',body:JSON.stringify(body)})
+   .then(x=>{const remote=x.case||{};Object.assign(k,mapCase(remote,k));m.status='Filed';
+    m._version=x.matter&&x.matter.version||m._version;save();render()})
+   .catch(e=>toast('Matter filing kept locally; sync failed: '+e.message))};
+ const _markAttendance=window.markAttendance;window.markAttendance=function(name,status){_markAttendance(name,status);
+  const s=DB.staff.find(x=>x.name===name&&x._memberId);if(!API.connected||!s)return;
+  const apiStatus=({'Present':'present','Absent':'absent','Late':'late','Half day':'half_day','Leave':'leave','Remote':'remote','Holiday':'holiday'})[status]||'present';
+  apiFetch('/v1/legal/hr/attendance',{method:'POST',body:JSON.stringify({member_id:s._memberId,work_date:todayISO(),status:apiStatus})})
+   .then(()=>toast('Attendance synced')).catch(e=>toast('Attendance kept locally; sync failed: '+e.message))};
+ const _leaveDecision=window.leaveDecision;window.leaveDecision=function(id,status){const l=DB.leaveRequests.find(x=>x.id===id);_leaveDecision(id,status);
+  if(!API.connected||!l||!l._apiId)return;
+  apiFetch('/v1/legal/hr/leave/'+l._apiId,{method:'PATCH',body:JSON.stringify({status:status.toLowerCase()})})
+   .then(()=>toast('Leave decision synced')).catch(e=>toast('Leave decision kept locally; sync failed: '+e.message))};
+ const _leaveForm=window.leaveForm;window.leaveForm=function(){_leaveForm();const form=$('#lvform');if(!form||!API.connected)return;
+  const original=form.onsubmit;form.onsubmit=async e=>{const name=$('#lv-name').value,member=DB.staff.find(s=>s.name===name&&s._memberId);
+   const from=$('#lv-from').value,to=$('#lv-to').value,reason=$('#lv-reason').value.trim();original(e);
+   if(!member)return;try{const x=await apiFetch('/v1/legal/hr/leave',{method:'POST',body:JSON.stringify({member_id:member._memberId,
+    leave_type:'other',from_date:from,to_date:to,reason})});const l=DB.leaveRequests.find(v=>v.name===name&&v.from===from&&v.to===to&&v.reason===reason);
+    if(l&&x.id){l.id=x.id;l._apiId=x.id;l._version=x.version||1;save()};toast('Leave request synced')}
+    catch(err){toast('Leave request kept locally; sync failed: '+err.message)}}};
  badge();
  /* Silent restore: token from this tab session only; failure = Offline badge */
  (async()=>{try{
