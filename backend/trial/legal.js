@@ -1,3407 +1,4899 @@
-/* MindCRM Legal trial UI â€” extracted from legal.html inline scripts (order preserved) for CSP script-src 'self'. */
-const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const todayISO=()=>new Date().toISOString().slice(0,10);
-const addDays=(iso,n)=>{const d=new Date(iso+'T00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
-const fmt=iso=>iso?new Date(iso+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'â€”';
-let SESSION=null;try{SESSION=JSON.parse(sessionStorage.getItem('mindlegal-session'))}catch(e){}
-const canFees=()=>!SESSION||SESSION.role==='Owner';
-const money=n=>canFees()?'à§³'+Number(n||0).toLocaleString('en-IN'):'â€¢â€¢â€¢';
-function pickRole(b){document.querySelectorAll('#rolechips button').forEach(x=>x.classList.toggle('on',x===b));
- const r=b.dataset.role;$('#loginemail').value=r.toLowerCase()+'@chamber.example'}
-function doLogin(){const email=$('#loginemail').value.trim(),pass=$('#loginpass').value;
- const role=document.querySelector('#rolechips button.on')?.dataset.role||'Owner';
- if(!email.includes('@')||pass.length<4){$('#loginerr').textContent='Enter a valid email and password (demo: demo1234).';return}
- SESSION={email,role,name:role==='Owner'?'Owner (Advocate)':role==='Junior'?'Junior â€” Tanvir':'Clerk â€” Mamun'};
- sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));applySession();render();toast('Welcome, '+SESSION.name)}
-function doLogout(){SESSION=null;sessionStorage.removeItem('mindlegal-session');applySession()}
-function applySession(){const w=$('#loginwrap');if(w)w.style.display=SESSION?'none':'grid';
- const who=$('#whoami');if(who)who.innerHTML=SESSION?'<b style="color:#fff">'+esc(SESSION.name)+'</b><br>'+esc(SESSION.role)+' Â· '+esc(SESSION.email)+'<br>':''}
-const COURTS={appellate:'Appellate Division',high_court:'High Court Division',judge_court:'Judge Court',tribunal:'Tribunals'};
-const PARTIES={appellate:['Appellant','Respondent'],high_court:['Petitioner','Respondent'],judge_court:['Plaintiff / Complainant','Defendant / Accused'],tribunal:['Applicant','Opposite party']};
-function seed(){const t=todayISO();return {
-clients:[
-{id:'c1',name:'Arif Rahman',type:'Individual',phone:'01700000001',email:'arif@example.com',referred:'Senior chamber',pref:'WhatsApp',notes:''},
-{id:'c2',name:'Delta Textiles Ltd',type:'Company',phone:'01800000002',email:'legal@delta.example',referred:'Existing client',pref:'Email',notes:''},
-{id:'c3',name:'Nasrin Akter',type:'Individual',phone:'01900000003',email:'nasrin@example.com',referred:'Walk-in',pref:'Phone call',notes:''}],
-cases:[
-{id:'k1',court:'high_court',type:'Writ Petition',no:'4521',year:2026,petitioner:'Arif Rahman',respondent:'Government of Bangladesh',side:'Petitioner',client:'c1',instructed:'',section:'Article 102',district:'Dhaka',bench:'Court No. 12',filed:addDays(t,-40),next:t,purpose:'For Hearing',status:'Running',feeAgreed:150000,feeReceived:100000,tell:true,own:true,oppAdv:'DAG office'},
-{id:'k2',court:'judge_court',type:'Money Suit',no:'118',year:2025,petitioner:'Delta Textiles Ltd',respondent:'Green Traders',side:'Plaintiff',client:'c2',instructed:'',section:'CPC',district:'Gazipur',bench:'Joint District Judge',filed:addDays(t,-120),next:addDays(t,1),purpose:'For Evidence',status:'Running',feeAgreed:300000,feeReceived:120000,tell:true,own:true,oppAdv:'Adv. Karim'},
-{id:'k3',court:'appellate',type:'Civil Appeal',no:'88',year:2026,petitioner:'Nasrin Akter',respondent:'City Corporation',side:'Appellant',client:'c3',instructed:'Senior Adv. Chowdhury',section:'',district:'Dhaka',bench:'Appellate Division',filed:addDays(t,-15),next:'',purpose:'',status:'Running',feeAgreed:200000,feeReceived:200000,tell:false,own:true,oppAdv:''},
-{id:'k4',court:'tribunal',type:'Artha Rin Suit',no:'640',year:2024,petitioner:'Delta Textiles Ltd',respondent:'Metro Bank',side:'Defendant',client:'c2',instructed:'',section:'Artha Rin Adalat Ain',district:'Dhaka',bench:'Artha Rin Adalat 3',filed:addDays(t,-300),next:addDays(t,6),purpose:'For Argument',status:'Running',feeAgreed:250000,feeReceived:80000,tell:true,own:true,oppAdv:'Adv. Sultana'}],
-matters:[
-{id:'m1',title:'Land mutation dispute â€” Uttara plot',client:'c1',opposite:'Rahim Uddin',nature:'Property / mutation',status:'In progress',opened:addDays(t,-9)},
-{id:'m2',title:'Cheque dishonour notice',client:'c3',opposite:'Green Traders',nature:'NI Act â€” notice stage',status:'Waiting',opened:addDays(t,-3)}],
-orders:[
-{id:'o1',case:'k1',type:'Stay',granted:addDays(t,-12),expires:addDays(t,2),note:'Stay of impugned order'},
-{id:'o2',case:'k4',type:'Injunction',granted:addDays(t,-20),expires:addDays(t,9),note:'Status quo'}],
-tasks:[
-{id:'t1',title:'Prepare paper book for Writ Petition 4521',case:'k1',assignee:'Junior â€” Tanvir',due:t,status:'For review'},
-{id:'t2',title:'Collect certified copy of order',case:'k2',assignee:'Clerk â€” Mamun',due:addDays(t,-1),status:'Open'},
-{id:'t3',title:'Draft legal notice',case:'',assignee:'Junior â€” Tanvir',due:addDays(t,1),status:'Open'}],
-docs:[
-{id:'d1',title:'Writ petition with annexures',type:'Petition',case:'k1',client:'c1',link:'',place:'Chamber shelf A-3',date:addDays(t,-40),priv:false},
-{id:'d2',title:'Vakalatnama â€” Delta Textiles',type:'Vakalatnama',case:'k2',client:'c2',link:'',place:'File room',date:addDays(t,-100),priv:true}],
-files:[
-{id:'f1',no:'MF-001',case:'k1',place:'Shelf A-3',status:'In place'},
-{id:'f2',no:'MF-002',case:'k2',place:'Court bag',status:'Out'},
-{id:'f3',no:'MF-003',case:'k4',place:'Shelf B-1',status:'In place'}],
-holidays:[],activity:[
-{id:'a1',at:addDays(t,-1),actor:'Junior â€” Tanvir',action:'Prepared paper book, sent for review',case:'k1',client:'c1'},
-{id:'a2',at:addDays(t,-2),actor:'Clerk â€” Mamun',action:'Collected order copy from court',case:'k2',client:'c2'},
-{id:'a3',at:addDays(t,-3),actor:'Owner (Advocate)',action:'Took charge of the case',case:'k4',client:'c2'},
-{id:'a4',at:addDays(t,-1),actor:'Clerk â€” Mamun',action:'Filed vakalatnama',case:'k2',client:'c2'}],
-notifications:[
-{id:'n1',at:addDays(t,-1),channel:'WhatsApp',to:'Arif Rahman',template:'Hearing reminder',case:'k1',client:'c1',text:'Hearing tomorrow reminder sent'}],
-team:[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior â€” Tanvir',role:'Junior'},{name:'Clerk â€” Mamun',role:'Clerk'}]
-}}
-let DB;try{DB=JSON.parse(localStorage.getItem('mindlegal'))||seed()}catch(e){DB=seed()}
-/* Defensive migration: old/partial/corrupt saved data must never break sign-in.
-   Coerce every collection to an array of plain objects, objects to plain objects. */
-const _isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
-function sanitizeDB(){
- if(!_isObj(DB))DB=seed();
- ['clients','cases','matters','orders','tasks','docs','files','team','activity','notifications',
-  'holidays','confirmQueue','notices','clientLinks','savedViews','expenses','meetings',
-  'leaveRequests','paymentRequests','staff'].forEach(k=>{
-   DB[k]=Array.isArray(DB[k])?DB[k].filter(_isObj):[]});
- if(!_isObj(DB.attendance))DB.attendance={};
- Object.keys(DB.attendance).forEach(d=>{if(!_isObj(DB.attendance[d]))DB.attendance[d]={}});
- if(!DB.team.length)DB.team=[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior â€” Tanvir',role:'Junior'},{name:'Clerk â€” Mamun',role:'Clerk'}];
- DB.clients.forEach((c,i)=>{c.id=String(c.id||('c-mig-'+i));c.name=c.name||'Client';
-   if(c.retainer&&!_isObj(c.retainer))delete c.retainer;
-   if(c.retainer&&!Array.isArray(c.retainer.entries))c.retainer.entries=[]});
- DB.cases.forEach((k,i)=>{k.id=String(k.id||('k-mig-'+i));k.type=k.type||'Case';k.no=k.no||'â€”';
-   k.year=k.year||new Date().getFullYear();k.status=k.status||'Running';
-   k.petitioner=k.petitioner||'';k.respondent=k.respondent||'';
-   k.feeAgreed=+k.feeAgreed||0;k.feeReceived=+k.feeReceived||0;
-   if(!Array.isArray(k.checklist))k.checklist=[];
-   k.checklist=k.checklist.filter(_isObj);
-   ['quotations','invoices','payments','deadlines'].forEach(f=>{
-     if(k[f]!==undefined&&!Array.isArray(k[f]))delete k[f];
-     if(Array.isArray(k[f]))k[f]=k[f].filter(_isObj)})});
- DB.staff.forEach((m,i)=>{m.name=m.name||('Staff '+(i+1));m.role=m.role||'Staff'});
- return DB}
-window.sanitizeDB=sanitizeDB;
-sanitizeDB();
-const HANDLERS={'k1':'Junior â€” Tanvir','k2':'Clerk â€” Mamun','k3':'Owner (Advocate)','k4':'Owner (Advocate)'};
-const LOCKERS={'k1':'Locker A Â· Folder MF-001','k2':'Locker B Â· Folder MF-002','k3':'Locker A Â· Folder MF-004','k4':'Locker C Â· Folder MF-003'};
-const NEXTA={'k1':'Argue the writ; carry paper book + stay order copy','k2':'Lead evidence; confirm witnesses by phone','k3':'Fix a date â€” check cause list and mention','k4':'Prepare argument notes; collect bank statement'};
-DB.cases.forEach(k=>{k.handler=k.handler||HANDLERS[k.id]||'Owner (Advocate)';
- k.locker=k.locker||LOCKERS[k.id]||'Locker A Â· Folder â€”';
- k.nextAction=k.nextAction||NEXTA[k.id]||'Review file and set next step';
- if(!k.checklist.length)k.checklist=[['Vakalatnama',true],['Petition / Plaint',true],['Affidavit',k.id!=='k3'],['Order copy',k.id==='k1'||k.id==='k4'],['Judgment',false],['Fee receipt',k.feeReceived>0]].map(([name,done])=>({name,done}))});
-const save=()=>localStorage.setItem('mindlegal',JSON.stringify(DB));
-function resetData(){if(confirm('Reset workspace to starting data?')){DB=seed();save();render();toast('Workspace reset')}}
-let page='command',courtTab='all',statusTab='Running',actPerson='',actCase='';
-const PAGES=[['command','â¬¢','One View'],['today','â—‰','Today'],['diary','â–¦','Diary'],['cases','âš–','Cases'],['matters','âœ','Matters'],['work','âœ“','Work'],['clients','â—','Clients'],['chamber','â–£','Chamber'],['reminders','ğŸ””','Reminders'],['activity','â˜°','Activity'],['reports','â–¤','Reports']];
-const clientName=id=>DB.clients.find(c=>c.id===id)?.name||'â€”';
-const caseLabel=k=>k?`${k.type} ${k.no}/${k.year}`:'â€”';
-const caseById=id=>DB.cases.find(k=>k.id===id);
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2600)}
-let gPending=false;
-document.addEventListener('keydown',e=>{
- const tag=document.activeElement.tagName,typing=['INPUT','TEXTAREA','SELECT'].includes(tag);
- if(e.key==='Escape'){closeDrawer();const s=$('#sdrop');if(s)s.innerHTML='';return}
- if(typing)return;
- if(e.key==='/'){e.preventDefault();$('#q').focus();return}
- if(e.key==='?'){shortcutsHelp();return}
- if(e.key==='n'||e.key==='N'){openForm('case');return}
- if(e.key==='g'||e.key==='G'){gPending=true;setTimeout(()=>gPending=false,900);return}
- if(gPending){const map={o:'command',t:'today',d:'diary',c:'cases',m:'matters',w:'work',l:'clients',h:'chamber',r:'reports',a:'activity'};
-  const dest=map[e.key.toLowerCase()];gPending=false;if(dest){page=dest;render()}}
-});
-document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap')){const s=$('#sdrop');if(s)s.innerHTML=''}});
-/* Sidebar groups (MindVision-style): each group expands/collapses
-   independently, open state persisted, active page's group auto-expands
-   whenever navigation lands on a page inside it. */
-const NAV_GROUPS=[
- ['overview','Overview',['command','today','diary','courtlists']],
- ['practice','Practice',['cases','matters','work']],
- ['clients-files','Clients & Files',['clients','files']],
- ['chamber-ops','Chamber Ops',['chamber','reminders','activity']],
- ['insights','Insights',['reports']]];
-const navGroupOf=id=>(NAV_GROUPS.find(g=>g[2].includes(id))||[])[0]||'';
-let navOpenGroups=null;try{navOpenGroups=JSON.parse(localStorage.getItem('mindlegal-nav-groups'))}catch(e){}
-if(!navOpenGroups||typeof navOpenGroups!=='object')navOpenGroups={overview:true};
-let navLastPage=null;
-function persistNavGroups(){try{localStorage.setItem('mindlegal-nav-groups',JSON.stringify(navOpenGroups))}catch(e){}}
-function navBadges(){try{const t=todayISO();
- const hearings=DB.cases.filter(k=>k.status==='Running'&&k.next&&k.next<=addDays(t,2)).length;
- const payments=DB.clients.filter(c=>DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)>0).length;
- const recent=DB.activity.filter(a=>a.at>=addDays(t,-1)).length;
- return{reminders:hearings+payments,activity:recent}}catch(e){return{}}}
-function toggleNavGroup(gid){
- navOpenGroups[gid]=!navOpenGroups[gid];persistNavGroups();
- const gr=document.querySelector(`.nav-group[data-group="${gid}"]`);if(!gr)return;
- const open=!!navOpenGroups[gid];
- gr.classList.toggle('open',open);
- const head=gr.querySelector('.nav-group-head'),items=gr.querySelector('.nav-group-items');
- if(head)head.setAttribute('aria-expanded',String(open));
- if(items)items.setAttribute('aria-hidden',String(!open))}
-function nav(){
- if(page!==navLastPage){const gid=navGroupOf(page);if(gid&&!navOpenGroups[gid]){navOpenGroups[gid]=true;persistNavGroups()}navLastPage=page}
- const badges=navBadges(),byId=Object.fromEntries(PAGES.map(p=>[p[0],p]));
- const badge=n=>n?`<span class="nav-badge" aria-label="${n} needing attention">${n>99?'99+':n}</span>`:'';
- const item=id=>{const p=byId[id];if(!p)return'';const[pid,ic,l]=p;
-  return `<button type="button" class="nav-item ${page===pid?'on':''}" ${page===pid?'aria-current="page"':''} onclick="page='${pid}';render()"><span class="nav-icon" aria-hidden="true">${ic}</span><span class="lbl">${l}</span>${badge(badges[pid])}</button>`};
- const grouped=new Set(NAV_GROUPS.flatMap(g=>g[2]));
- $('#nav').innerHTML=NAV_GROUPS.map(([gid,label,ids])=>{
-  const open=!!navOpenGroups[gid],hasActive=ids.includes(page);
-  const total=ids.reduce((s,id)=>s+(badges[id]||0),0);
-  return `<div class="nav-group ${open?'open':''}" data-group="${gid}">
-   <button type="button" class="nav-group-head ${hasActive?'has-active':''}" id="navhead-${gid}" aria-expanded="${open}" aria-controls="navitems-${gid}" onclick="toggleNavGroup('${gid}')">
-    <span class="lbl">${label}</span>${badge(total)}<span class="nav-chev" aria-hidden="true">â€º</span></button>
-   <div class="nav-group-items" id="navitems-${gid}" role="group" aria-labelledby="navhead-${gid}" aria-hidden="${!open}">
-    <div class="nav-group-inner">${ids.map(item).join('')}</div></div></div>`}).join('')
-  +PAGES.filter(p=>!grouped.has(p[0])).map(p=>item(p[0])).join('')}
-function matchQ(s){const q=$('#q').value.trim().toLowerCase();return !q||String(s).toLowerCase().includes(q)}
-function caseRow(k){return `<tr class="clickable" onclick="caseDetail('${k.id}')"><td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</div></td>
-<td>${esc(COURTS[k.court])}<div class="mut">${esc(k.bench||'')} ${k.district?'Â· '+esc(k.district):''}</div></td>
-<td>${esc(clientName(k.client))}<div class="mut">For ${esc(k.side)}</div></td>
-<td>${k.next?fmt(k.next):'<span class="pill warn">Needs a date</span>'}<div class="mut">${esc(k.purpose||'')}</div></td>
-<td><span class="pill ${k.status==='Running'?'ok':'grey'}">${k.status}</span><div class="mut">Due ${money(k.feeAgreed-k.feeReceived)}</div></td>
-<td><button class="btn ghost small" onclick="event.stopPropagation();setNext('${k.id}')">Set date</button> ${k.status==='Running'?`<button class="btn ghost small" onclick="event.stopPropagation();disposeCase('${k.id}')">Dispose</button>`:''}</td></tr>`}
-function setNext(id){const k=caseById(id);const d=prompt('Next date (YYYY-MM-DD)',k.next||todayISO());if(!d)return;const p=prompt('What happens next? (purpose)',k.purpose||'For Hearing');k.next=d;k.purpose=p||k.purpose;logActivity('Set next date '+fmt(d)+' â€” '+(k.purpose||''),id,k.client);save();render();toast(isHoliday(d)?'âš  '+fmt(d)+' is '+holidayName(d)+' â€” check this date':'Diary updated')}
-function disposeCase(id){const k=caseById(id);if(confirm('Mark '+caseLabel(k)+' disposed?')){k.status='Disposed';logActivity('Marked case disposed',id,k.client);save();render();toast('Case disposed')}}
-const VIEWS={
-command(){const t=todayISO();
- const ks=DB.cases.filter(k=>matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.handler||'')+' '+(k.locker||'')+' '+(k.nextAction||'')));
- const due=DB.cases.reduce((s,k)=>s+caseDue(k),0);
- return `<div class="grid">
- <div class="card kpi"><b>${DB.clients.length}</b><span>Clients</span></div>
- <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running').length}</b><span>Running cases</span></div>
- <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running'&&k.next===t).length}</b><span>Hearings today</span></div>
- <div class="card kpi"><b>${money(due)}</b><span>Payment due</span></div>
- <div class="card kpi"><b>${alerts().length}</b><span>Alerts needing action</span></div></div>
- <div class="row"><h2 style="margin:0">Everything, one view</h2><span class="mut">Click any row for full case detail. Search above filters client, case, counsel, lockerâ€¦</span><span class="sp"></span>
- <button class="btn ghost small" onclick="page='reminders';render()">ğŸ”” Reminders queue</button>
- <button class="btn ghost small" onclick="page='activity';render()">â˜° Activity log</button></div>
- <div style="overflow:auto;margin-top:14px"><table><tr><th>Client</th><th>Case</th><th>Counsel</th><th>Next hearing</th><th>File folder / locker</th><th>Payment due</th><th>Next action</th><th>Notify</th></tr>
- ${ks.map(k=>`<tr class="clickable" onclick="caseDetail('${k.id}')">
-  <td><b>${esc(clientName(k.client))}</b></td>
-  <td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} Â· ${esc(COURTS[k.court]||'')}</div></td>
-  <td>${esc(k.handler||'â€”')}</td>
-  <td>${k.next?fmt(k.next):'<span class="pill warn">Needs a date</span>'}<div class="mut">${esc(k.purpose||'')}</div></td>
-  <td>${esc(k.locker||'â€”')}</td>
-  <td><b>${money(caseDue(k))}</b><div class="mut">of ${money(k.feeAgreed)}</div></td>
-  <td>${esc(k.nextAction||'â€”')}</td>
-  <td><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}')">Send</button></td></tr>`).join('')||'<tr><td colspan="8"><div class="empty">No matches.</div></td></tr>'}
- </table></div>`},
-reminders(){const t=todayISO(),tm=addDays(t,1);
- const hearings=DB.cases.filter(k=>k.status==='Running'&&k.next&&k.next<=addDays(t,2)).sort((a,b)=>a.next.localeCompare(b.next));
- const payments=DB.clients.map(c=>({c,due:DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)})).filter(x=>x.due>0).sort((a,b)=>b.due-a.due);
- return `<h2 style="margin-top:0">Hearing reminders due</h2><div class="list">
- ${hearings.map(k=>`<div class="item"><span class="pill ${k.next===t?'bad':k.next===tm?'warn':''}">${k.next===t?'Today':k.next===tm?'Tomorrow':fmt(k.next)}</span>
-  <div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(clientName(k.client))} Â· ${esc(k.purpose||'')} Â· Counsel ${esc(k.handler||'â€”')}</div></div><span class="sp"></span>
-  <button class="btn small" onclick="notifyComposer('${k.client}','${k.id}','hearing')">Send reminder</button></div>`).join('')||'<div class="empty">No hearings in the next 2 days.</div>'}</div>
- <h2>Payment reminders due</h2><div class="list">
- ${payments.map(({c,due})=>`<div class="item"><div><b>${esc(c.name)}</b><div class="mut">Prefers ${esc(c.pref)} Â· ${esc(c.phone)}</div></div><span class="sp"></span><b>${money(due)}</b>
-  <button class="btn small" onclick="notifyComposer('${c.id}','','payment')">Send reminder</button></div>`).join('')||'<div class="empty">No payments due.</div>'}</div>
- <h2>Outbox â€” sent notifications</h2><div class="list">
- ${DB.notifications.slice().reverse().map(n=>`<div class="item"><span class="pill">${esc(n.channel)}</span><div><b>${esc(n.to)}</b> <span class="mut">${esc(n.template)} Â· ${fmt(n.at)}</span><div class="mut">${esc(n.text)}</div></div></div>`).join('')||'<div class="empty">Nothing sent yet.</div>'}</div>`},
-activity(){const people=[...new Set(DB.activity.map(a=>a.actor))];
- const list=DB.activity.slice().reverse().filter(a=>(!actPerson||a.actor===actPerson)&&(!actCase||a.case===actCase)&&matchQ(a.action+' '+a.actor));
- return `<div class="row"><h2 style="margin:0">Chamber activity log</h2><span class="mut">If someone is missing, read the log and take charge.</span><span class="sp"></span>
- <select onchange="actPerson=this.value;render()" style="flex:0 1 200px"><option value="">Everyone</option>${people.map(x=>`<option ${actPerson===x?'selected':''}>${esc(x)}</option>`).join('')}</select>
- <select onchange="actCase=this.value;render()" style="flex:0 1 220px"><option value="">All cases</option>${DB.cases.map(k=>`<option value="${k.id}" ${actCase===k.id?'selected':''}>${esc(caseLabel(k))}</option>`).join('')}</select></div>
- <div class="list" style="margin-top:14px">${list.map(a=>`<div class="item"><div><b>${esc(a.actor)}</b> â€” ${esc(a.action)}<div class="mut">${fmt(a.at)}${a.case?' Â· '+esc(caseLabel(caseById(a.case))):''}${a.client?' Â· '+esc(clientName(a.client)):''}</div></div>
- ${a.case?`<span class="sp"></span><button class="btn ghost small" onclick="caseDetail('${a.case}')">Open case</button><button class="btn small" onclick="takeCharge('${a.case}')">Take charge</button>`:''}</div>`).join('')||'<div class="empty">No activity matches.</div>'}</div>`},
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éí×^9ãTèµ©hºÚn¶X§zÍKÊˆZ[™Ô“HYØ[šX[RH8 %^˜XİYœ›ÛHYØ[š[[›[™HØÜš\È
+Ü™\ˆ™\Ù\™Y
+H›ÜˆÔÔØÜš\\Ü˜È	ÜÙ[‰Ëˆ
+‹Â˜ÛÛœİ	\ÏO™Øİ[Y[œ]Y\TÙ[XİÜŠÊK\ØÏ\ÏO”İš[™ÊÏÏÉÉÊKœ™\XÙJÖÉˆ—KÙËÏOŠÉÉ‰Î‰É˜[\ÉË	Ï	Î‰É›ÉË	Ï‰Î‰É™İÉË	È‰Î‰Éœ][İÉßVØ×JJNÂ˜ÛÛœİÙ^RTÓÏJ
+OO›™]È]J
+KÒTÓÔİš[™Ê
+KœÛXÙJL
+NÂ˜ÛÛœİY^\ÏJ\ÛËŠOOØÛÛœİ[™]È]J\ÛÊÉÕŒ	ÊNÙœÙ]]J™Ù]]J
+JÛŠNÜ™]\›ˆÒTÓÔİš[™Ê
+KœÛXÙJL
+_NÂ˜ÛÛœİ›]Z\ÛÏOš\ÛÏÛ™]È]J\ÛÊÉÕŒ	ÊKÓØØ[Q]Tİš[™Ê	Ù[‹QĞ‰ËİÙYZÙ^N‰ÜÚÜ	Ë^N‰Û[Y\šXÉË[Û‰ÜÚÜ	ßJN‰ø %	ÎÂ›]ÑTÔÒSÓ[[İ^ÔÑTÔÒSÓR”ÓÓ‹œ\œÙJÙ\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[\Ù\ÜÚ[Û‰ÊJ_XØ]Ú
+J^ßB˜ÛÛœİØ[‘™Y\ÏJ
+OOÚ[™İË“RS‘QĞSĞTOË˜ÛÛ›™XİYÈH]Ú[™İË“RS‘QĞSĞTK™™Y\ÎŠTÑTÔÒSÓŸÑTÔÒSÓ‹œ›ÛOOOIÓİÛ™\‰ÊNÂ˜ÛÛœİ[Û™^O[O˜Ø[‘™Y\Ê
+OÉø)ìÉÊÓ[X™\ŠŸ
+KÓØØ[Tİš[™Ê	Ù[‹RS‰ÊN‰ø (¸ (¸ (‰ÎÂ™[˜İ[ÛˆXÚÔ›ÛJŠ^ÙØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÜ›ÛXÚ\È]Û‰ÊK™›Ü‘XXÚ
+O˜Û\ÜÓ\İÙÙÛJ	ÛÛ‰ËOOXŠJNÂˆÛÛœİX‹™]\Ù]œ›ÛNÉ
+	ÈÛÙÚ[™[XZ[	ÊK˜[YO\‹ÓİÙ\Ø\ÙJ
+JÉĞÚ[X™\‹™^[\IßB™[˜İ[ÛˆÓÙÚ[Š
+^ØÛÛœİ[XZ[I
+	ÈÛÙÚ[™[XZ[	ÊK˜[YKš[J
+K\ÜÏI
+	ÈÛÙÚ[œ\ÜÉÊK˜[YNÂˆÛÛœİ›ÛOYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ›ÛXÚ\È]Û‹›Û‰ÊOË™]\Ù]œ›Û_	ÓİÛ™\‰ÎÂˆYŠY[XZ[š[˜ÛY\Ê	Ğ	Ê_\ÜË›[™İ
+^É
+	ÈÛÙÚ[™\œ‰ÊK^ÛÛ[IÑ[\ˆH˜[Y[XZ[[™\ÜİÛÜ™
+[[Îˆ[[ÌLŒÍ
+K‰ÎÜ™]\›ŸBˆÑTÔÒSÓ^Ù[XZ[›ÛK˜[YNœ›ÛOOOIÓİÛ™\‰ÏÉÓİÛ™\ˆ
+Y›ØØ]JIÎœ›ÛOOOIÒ[š[Ü‰ÏÉÒ[š[Üˆ8 %[š\‰Î‰ĞÛ\šÈ8 %X[][‰ßNÂˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[\Ù\ÜÚ[Û‰Ë”ÓÓ‹œİš[™ÚYJÑTÔÒSÓŠJNØ\TÙ\ÜÚ[ÛŠ
+NÜ™[™\Š
+NİØ\İ
+	ÕÙ[ÛÛYK	ÊÔÑTÔÒSÓ‹›˜[YJ_B™[˜İ[ÛˆÓÙÛİ]
 
-today(){const t=todayISO(),tm=addDays(t,1);
- const listed=DB.cases.filter(k=>k.status==='Running'&&k.next===t);
- const tomorrow=DB.cases.filter(k=>k.status==='Running'&&k.next===tm);
- const exp=DB.orders.filter(o=>o.expires<=addDays(t,3));
- const due=DB.tasks.filter(x=>x.status!=='Done'&&x.due<=t);
- const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
- const feeDue=DB.cases.reduce((s,k)=>s+caseDue(k),0);
- return `<div class="grid">
- <div class="card kpi"><b>${listed.length}</b><span>Listed / diary today</span></div>
- <div class="card kpi"><b>${exp.length}</b><span>Orders running out (3 days)</span></div>
- <div class="card kpi"><b>${due.length}</b><span>Work due / overdue</span></div>
- <div class="card kpi"><b>${needs.length}</b><span>Cases need a date</span></div>
- <div class="card kpi"><b>${money(feeDue)}</b><span>Fees due (owner-private)</span></div></div>
- <h2>Today â€” ${fmt(t)}</h2><div class="list">${listed.length?listed.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">${esc(k.bench)}</span></div>`).join(''):'<div class="empty">Nothing listed today.</div>'}</div>
- <h2>Tomorrow</h2><div class="list">${tomorrow.length?tomorrow.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">Pull file tonight</span></div>`).join(''):'<div class="empty">Nothing tomorrow yet.</div>'}</div>
- <h2>Needs you</h2><div class="list">
- ${exp.map(o=>`<div class="item"><span class="pill bad">Order expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span><span class="mut">${esc(o.note)}</span></div>`).join('')}
- ${due.map(x=>`<div class="item"><span class="pill ${x.due<t?'bad':'warn'}">${x.due<t?'Overdue':'Due today'}</span><b>${esc(x.title)}</b><span class="mut">${esc(x.assignee)} Â· ${esc(x.status)}</span></div>`).join('')}
- ${needs.map(k=>`<div class="item"><span class="pill warn">Needs a date</span><b>${esc(caseLabel(k))}</b><button class="btn ghost small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')}
- ${(!exp.length&&!due.length&&!needs.length)?'<div class="empty">All clear.</div>':''}</div>`},
-diary(){const t=todayISO();const days=[...Array(7)].map((_,i)=>addDays(t,i));
- const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
- return `<div class="row"><h2 style="margin:0">Next 7 days</h2><span class="sp"></span><span class="mut">Supreme Court listings sync in Phase 2 â€” manual diary works now.</span></div>
- ${days.map(d=>{const ks=DB.cases.filter(k=>k.status==='Running'&&k.next===d);const os=DB.orders.filter(o=>o.expires===d);
-  return `<h2>${fmt(d)}${d===t?' Â· Today':''}${isHoliday(d)?' <span class="pill warn">'+esc(holidayName(d))+'</span>':''}</h2><div class="list">${ks.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="pill">${esc(k.purpose)}</span><span class="mut">${esc(COURTS[k.court])} Â· ${esc(k.bench)}</span></div>`).join('')}${os.map(o=>`<div class="item"><span class="pill bad">Order runs out</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span></div>`).join('')}${(!ks.length&&!os.length)?'<div class="empty">No dates.</div>':''}</div>`}).join('')}
- <div class="card" style="margin-top:20px"><h3>Court holidays</h3><p class="mut">Fridayâ€“Saturday weekend is automatic. Add vacation / public holidays â€” diary warns if a next date falls on a holiday.</p>
- <div class="row"><input type="date" id="hol-date" style="flex:0 1 180px"><input id="hol-name" placeholder="Holiday name (e.g. Court vacation)" style="flex:1"><button class="btn small" onclick="addHoliday()">Add holiday</button></div>
- <div class="list" style="margin-top:12px">${DB.holidays.map((x,i)=>({x,i})).sort((a,b)=>a.x.date.localeCompare(b.x.date)).map(({x,i})=>`<div class="item"><b>${fmt(x.date)}</b><span>${esc(x.name)}</span><span class="sp"></span><button class="btn ghost small" onclick="DB.holidays.splice(${i},1);save();render()">Remove</button></div>`).join('')||'<div class="empty">No extra holidays added.</div>'}</div></div></div>
- <h2>Needs a date (${needs.length})</h2><div class="list">${needs.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="sp"></span><button class="btn small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')||'<div class="empty">Every running case has a date. </div>'}</div>`},
-cases(){let ks=DB.cases.filter(k=>(courtTab==='all'||k.court===courtTab)&&(statusTab==='All'||k.status===statusTab)&&matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)+' '+(k.oppAdv||'')));
- return `<div class="tabs">${['all',...Object.keys(COURTS)].map(c=>`<button class="${courtTab===c?'on':''}" onclick="courtTab='${c}';render()">${c==='all'?'All':COURTS[c]} (${DB.cases.filter(k=>c==='all'||k.court===c).length})</button>`).join('')}
- <span class="sp"></span>${['Running','Disposed','All'].map(s=>`<button class="${statusTab===s?'on':''}" onclick="statusTab='${s}';render()">${s}</button>`).join('')}
- <button class="btn ghost small" onclick="importCsv()">â‡ª Import register (CSV)</button><button class="btn ghost small" onclick="sampleCsv()">Sample CSV</button><button class="btn small" onclick="openForm('case')">+ Add case</button></div>
- ${ks.length?`<table><tr><th>Case</th><th>Court / Bench</th><th>Client</th><th>Next date</th><th>Status</th><th></th></tr>${ks.map(caseRow).join('')}</table>`:'<div class="empty">No cases here. Add your first case or import the register.</div>'}`},
-matters(){return `<div class="row"><h2 style="margin:0">Matters â€” before filing</h2><span class="sp"></span><button class="btn small" onclick="openForm('matter')">+ New matter</button></div>
- <div class="list" style="margin-top:14px">${DB.matters.filter(m=>matchQ(m.title+' '+m.opposite)).map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} Â· Opposite: ${esc(m.opposite)} Â· Client: ${esc(clientName(m.client))} Â· Opened ${fmt(m.opened)}</div></div><span class="sp"></span><span class="pill ${m.status==='Filed'?'ok':m.status==='Waiting'?'warn':''}">${esc(m.status)}</span>${m.status!=='Filed'?`<button class="btn small" onclick="fileMatter('${m.id}')">File as case</button>`:''}</div>`).join('')||'<div class="empty">No matters.</div>'}</div>
- <div class="card" style="margin-top:16px"><h3>Conflict check</h3><p class="mut">Search a name across clients, parties and opposite parties before accepting a brief.</p>
- <div class="row"><input id="confq" placeholder="Name to checkâ€¦" style="flex:1"><button class="btn" onclick="conflict()">Check</button></div><div id="confout" style="margin-top:12px"></div></div>`},
-work(){const t=todayISO();const groups=[['For your review',x=>x.status==='For review'],['Overdue',x=>x.status==='Open'&&x.due<t],['Due today',x=>x.status==='Open'&&x.due===t],['Coming up',x=>x.status==='Open'&&x.due>t],['Done',x=>x.status==='Done']];
- return `<div class="row"><h2 style="margin:0">Desk</h2><span class="sp"></span><button class="btn small" onclick="openForm('task')">+ Assign task</button><button class="btn ghost small" onclick="openForm('order')">+ Order</button></div>
- ${groups.map(([g,f])=>{const xs=DB.tasks.filter(f);return xs.length?`<h2>${g}</h2><div class="list">${xs.map(x=>`<div class="item"><div><b>${esc(x.title)}</b><div class="mut">${esc(x.assignee)} Â· Due ${fmt(x.due)}${x.case?' Â· '+esc(caseLabel(caseById(x.case))):''}</div></div><span class="sp"></span><span class="pill ${x.status==='For review'?'warn':x.status==='Done'?'ok':'grey'}">${esc(x.status)}</span>${x.status==='Open'?`<button class="btn ghost small" onclick="taskStatus('${x.id}','For review')">Send for review</button>`:''}${x.status==='For review'?`<button class="btn small" onclick="taskStatus('${x.id}','Done')">Approve</button><button class="btn ghost small" onclick="taskStatus('${x.id}','Open')">Send back</button>`:''}</div>`).join('')}</div>`:''}).join('')}
- <h2>Orders running out</h2><div class="list">${DB.orders.slice().sort((a,b)=>a.expires.localeCompare(b.expires)).map(o=>`<div class="item"><span class="pill ${o.expires<=addDays(t,3)?'bad':'warn'}">Expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span><span class="mut">Granted ${fmt(o.granted)} Â· ${esc(o.note)}</span></div>`).join('')||'<div class="empty">No orders tracked.</div>'}</div>`},
-clients(){return `<div class="row"><h2 style="margin:0">Clients</h2><span class="sp"></span><button class="btn small" onclick="openForm('client')">+ Add client</button></div>
- <table style="margin-top:14px"><tr><th>Client</th><th>Type</th><th>Contact</th><th>Cases</th><th>Fee due</th><th>Prefers</th></tr>
- ${DB.clients.filter(c=>matchQ(c.name+' '+c.phone+' '+c.email)).map(c=>{const ks=DB.cases.filter(k=>k.client===c.id);const due=ks.reduce((s,k)=>s+caseDue(k),0);
- return `<tr class="clickable" onclick="clientDetail('${c.id}')"><td><b>${esc(c.name)}</b><div class="mut">Referred by ${esc(c.referred||'â€”')}</div></td><td>${esc(c.type)}</td><td>${esc(c.phone)}<div class="mut">${esc(c.email)}</div></td><td>${ks.length}</td><td><b>${money(due)}</b></td><td><span class="pill">${esc(c.pref)}</span></td></tr>`}).join('')}</table>
- <p class="mut">Client pages: revocable link per client showing their cases, next dates and fee due â€” Phase 2 with portal tokens in the API.</p>`},
-chamber(){const t=todayISO(),tm=addDays(t,1);const pull=DB.files.filter(f=>{const k=caseById(f.case);return k&&k.next===tm});
- return `<div class="grid">${DB.team.map(m=>{const xs=DB.tasks.filter(x=>x.assignee===m.name);return `<div class="card"><h3>${esc(m.name)}</h3><div class="mut">${esc(m.role)}</div><p>${xs.filter(x=>x.status==='Done').length} done Â· ${xs.filter(x=>x.status!=='Done').length} open Â· ${xs.filter(x=>x.status==='For review').length} for review</p></div>`}).join('')}</div>
- <h2>Paper files â€” pull list for tomorrow (${fmt(tm)})</h2><div class="list">${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} Â· ${esc(f.status)}</span></div>`).join('')||'<div class="empty">No files to pull for tomorrow.</div>'}</div>
- <h2>All paper files</h2><div class="list">${DB.files.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)}</span><span class="sp"></span><span class="pill ${f.status==='In place'?'ok':'warn'}">${esc(f.status)}</span></div>`).join('')}</div>
- <h2>Documents</h2><div class="row" style="margin-bottom:10px"><span class="sp"></span><button class="btn small" onclick="openForm('doc')">+ Add document</button></div>
- <div class="list">${DB.docs.map(d=>`<div class="item"><div><b>${esc(d.title)}</b><div class="mut">${esc(d.type)} Â· ${esc(caseLabel(caseById(d.case)))} Â· ${esc(d.place||d.link||'')} Â· ${fmt(d.date)}</div></div><span class="sp"></span>${d.priv?'<span class="pill grey">Only me</span>':''}</div>`).join('')}</div>`},
-reports(){const byCourt=Object.keys(COURTS).map(c=>[COURTS[c],DB.cases.filter(k=>k.court===c&&k.status==='Running').length]);
- const due=DB.clients.map(c=>[c.name,DB.cases.filter(k=>k.client===c.id).reduce((s,k)=>s+caseDue(k),0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
- return `<div class="grid"><div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Running').length}</b><span>Running cases</span></div>
- <div class="card kpi"><b>${DB.cases.filter(k=>k.status==='Disposed').length}</b><span>Disposed</span></div>
- <div class="card kpi"><b>${DB.matters.filter(m=>m.status!=='Filed').length}</b><span>Open matters</span></div>
- <div class="card kpi"><b>${money(due.reduce((s,x)=>s+x[1],0))}</b><span>Total fees due</span></div></div>
- <h2>Running cases by court</h2><div class="list">${byCourt.map(([c,n])=>`<div class="item"><b>${c}</b><span class="sp"></span><span class="pill">${n}</span></div>`).join('')}</div>
- <h2>Fees due by client</h2><div class="list">${due.map(([n,v])=>`<div class="item"><b>${esc(n)}</b><span class="sp"></span><b>${money(v)}</b></div>`).join('')||'<div class="empty">No fees due.</div>'}</div>`}
-};
-function taskStatus(id,s){DB.tasks.find(x=>x.id===id).status=s;save();render();toast('Task '+s)}
-function fileMatter(id){const m=DB.matters.find(x=>x.id===id);m.status='Filed';
- DB.cases.unshift({id:'k'+Date.now(),court:'judge_court',type:'Case',no:'â€”',year:new Date().getFullYear(),petitioner:clientName(m.client),respondent:m.opposite,side:'Plaintiff',client:m.client,instructed:'',section:'',district:'',bench:'',filed:todayISO(),next:'',purpose:'',status:'Running',feeAgreed:0,feeReceived:0,tell:true,own:true,oppAdv:''});
- save();page='cases';render();toast('Matter filed â€” complete the case details and set a date')}
-function conflict(){const q=$('#confq').value.trim().toLowerCase();const out=$('#confout');if(!q){out.innerHTML='';return}
- const hits=[];
- DB.clients.forEach(c=>{if(c.name.toLowerCase().includes(q))hits.push(['Client',c.name,'Existing client â€” check side before accepting'])});
- DB.cases.forEach(k=>{if((k.petitioner+' '+k.respondent).toLowerCase().includes(q))hits.push(['Case party',caseLabel(k)+' â€” '+k.petitioner+' vs '+k.respondent,'Appears in a running/disposed case'])});
- DB.matters.forEach(m=>{if(m.opposite.toLowerCase().includes(q))hits.push(['Opposite party',m.title,'Opposite party in an open matter â€” HIGH RISK'])});
- out.innerHTML=hits.length?`<div class="list">${hits.map(h=>`<div class="item"><span class="pill ${h[0]==='Opposite party'?'bad':'warn'}">${h[0]}</span><div><b>${esc(h[1])}</b><div class="mut">${esc(h[2])}</div></div></div>`).join('')}</div>`:'<div class="empty">No matches found. Still confirm verbally before accepting the brief.</div>'}
-const PAGE_SUB={command:'Every client, case, counsel, locker, due and next action',today:'Listed today, tomorrow brief and orders running out',diary:'Day, week and month court diary',courtlists:'Supreme Court cause lists and confirm queue',cases:'Case register across all court systems',matters:'Pre-filing matters and conflict check',work:'Chamber tasks, review and assignment',clients:'Client files, history and balances',files:'Physical file register, lockers and pull list',chamber:'Team, supervision and chamber settings',reminders:'Hearing and payment reminders to send',activity:'Who did what â€” take charge from the log',reports:'Registers, aging, workload and exports'};
-function render(){nav();const pg=PAGES.find(p=>p[0]===page);$('#title').textContent=pg[2];
- const grp=(NAV_GROUPS.find(g=>g[2].includes(page))||[])[1];const sub=$('#pagesub');
- if(sub)sub.innerHTML=(grp?'<b>'+esc(grp)+'</b> â€º ':'')+esc(PAGE_SUB[page]||'');
- $('#view').innerHTML=VIEWS[page]();updateBell()}
-const F=(n,l,inner,full)=>`<label class="${full?'full':''}">${l}${inner}</label>`;
-const inp=(n,ph='',type='text',req='')=>`<input name="${n}" type="${type}" placeholder="${ph}" ${req}>`;
-const sel=(n,opts)=>`<select name="${n}">${opts.map(o=>Array.isArray(o)?`<option value="${o[0]}">${o[1]}</option>`:`<option>${o}</option>`).join('')}</select>`;
-const clientSel=()=>sel('client',DB.clients.map(c=>[c.id,c.name]));
-const caseSel=()=>sel('case',DB.cases.filter(k=>k.status==='Running').map(k=>[k.id,caseLabel(k)]));
-const FORMS={
-case:{title:'Add case',fields:()=>F('court','Court',sel('court',Object.entries(COURTS)))+F('type','Case type',inp('type','Writ Petition / Money Suitâ€¦','text','required'))+F('no','Case no.',inp('no','','text','required'))+F('year','Year',inp('year',new Date().getFullYear(),'number'))+F('petitioner','Petitioner / Plaintiff',inp('petitioner','','text','required'))+F('respondent','Respondent / Defendant',inp('respondent','','text','required'))+F('side','I appear for',inp('side','Petitioner'))+F('client','Client',clientSel())+F('bench','Court / Bench',inp('bench'))+F('district','District',inp('district'))+F('section','Section / law',inp('section'))+F('instructed','Instructed by',inp('instructed'))+F('next','Next date',inp('next','','date'))+F('purpose','What happens next',inp('purpose','For Hearing'))+F('feeAgreed','Fee agreed (à§³)',inp('feeAgreed','0','number'))+F('feeReceived','Fee received (à§³)',inp('feeReceived','0','number')),
- save:d=>DB.cases.unshift({id:'k'+Date.now(),status:'Running',filed:todayISO(),tell:true,own:true,oppAdv:'',...d,year:+d.year||new Date().getFullYear(),feeAgreed:+d.feeAgreed||0,feeReceived:+d.feeReceived||0}),go:'cases'},
-client:{title:'Add client',fields:()=>F('name','Full name',inp('name','','text','required'),1)+F('type','Type',sel('type',['Individual','Company','Other']))+F('pref','Prefers',sel('pref',['WhatsApp','Phone call','Email']))+F('phone','Phone',inp('phone'))+F('email','Email',inp('email','','email'))+F('referred','Referred by',inp('referred'),1),
- save:d=>DB.clients.unshift({id:'c'+Date.now(),notes:'',...d}),go:'clients'},
-matter:{title:'New matter',fields:()=>F('title','Matter title',inp('title','','text','required'),1)+F('client','Client',clientSel())+F('opposite','Opposite party',inp('opposite'))+F('nature','Nature of the matter',inp('nature'),1),
- save:d=>DB.matters.unshift({id:'m'+Date.now(),status:'In progress',opened:todayISO(),...d}),go:'matters'},
-task:{title:'Assign task',fields:()=>F('title','Task',inp('title','','text','required'),1)+F('assignee','Assign to',sel('assignee',DB.team.map(m=>m.name)))+F('due','Due',inp('due','','date'))+F('case','Case (optional)',sel('case',[['','â€”'],...DB.cases.map(k=>[k.id,caseLabel(k)])]),1),
- save:d=>DB.tasks.unshift({id:'t'+Date.now(),status:'Open',due:d.due||todayISO(),...d}),go:'work'},
-order:{title:'Track order',fields:()=>F('case','Case',caseSel(),1)+F('type','Order type',sel('type',['Stay','Bail','Injunction','Status quo','Other']))+F('granted','Granted',inp('granted','','date'))+F('expires','Runs out',inp('expires','','date'))+F('note','Note',inp('note'),1),
- save:d=>DB.orders.unshift({id:'o'+Date.now(),granted:d.granted||todayISO(),expires:d.expires||addDays(todayISO(),14),...d}),go:'work'},
-doc:{title:'Add document',fields:()=>F('title','Title',inp('title','','text','required'),1)+F('type','Type',sel('type',['Petition','Affidavit','Order','Judgment','Vakalatnama','Deed','Agreement','Notice','Other']))+F('case','Case',caseSel())+F('place','Where it is / link',inp('place','Shelf, file room, or Drive link'),1),
- save:d=>DB.docs.unshift({id:'d'+Date.now(),client:'',link:'',date:todayISO(),priv:false,...d}),go:'chamber'}
-};
-function openForm(kind){const f=FORMS[kind];$('#form').innerHTML=`<h2>${f.title}</h2>${f.fields()}<div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg').close()">Cancel</button><button class="btn">Save</button></div>`;
- $('#form').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));f.save(d);save();$('#dlg').close();page=f.go;render();toast(f.title+' saved')};
- $('#dlg').showModal()}
-async function connectApi(){
- const ws=prompt('Workspace ID (tenant UUID)');if(!ws)return;
- const tok=prompt('Access token (kept in this tab only, never saved)');if(!tok)return;
- const H={Authorization:'Bearer '+tok,'X-Workspace':ws};
- const get=async p=>{const r=await fetch('/v1/legal/'+p,{headers:H});if(!r.ok)throw new Error(p+' '+r.status);return r.json()};
- try{
-  const [clients,cases,matters,orders]=await Promise.all([get('clients?limit=100'),get('cases?limit=100'),get('matters?limit=100'),get('orders?limit=100')]);
-  const rows=x=>Array.isArray(x)?x:(x.rows||x.items||[]);
-  DB.clients=rows(clients).map(c=>({id:c.id,name:c.legal_name||c.name,type:c.client_type||'Individual',phone:c.phone||'',email:c.email||'',referred:c.referred_by||'',pref:c.contact_pref||'WhatsApp',notes:c.notes||''}));
-  DB.cases=rows(cases).map(k=>({id:k.id,court:k.court_system,type:k.case_type,no:k.case_no,year:k.case_year,petitioner:k.party_a,respondent:k.party_b,side:k.appear_for,client:k.party_id,instructed:k.instructing_advocate||'',section:k.section_law||'',district:k.district||'',bench:k.court_name||'',filed:k.filing_date,next:k.next_date,purpose:k.next_purpose||'',status:k.status==='disposed'?'Disposed':'Running',feeAgreed:+k.fee_agreed||0,feeReceived:+k.fee_received||0,tell:k.tell_client,own:k.is_own_case,oppAdv:k.opposite_advocate||''}));
-  DB.matters=rows(matters).map(m=>({id:m.id,title:m.title,client:m.party_id,opposite:m.opposite_party||'',nature:m.nature||'',status:{new:'New',in_progress:'In progress',waiting:'Waiting',filed:'Filed',closed:'Closed'}[m.status]||m.status,opened:m.opened_on}));
-  DB.orders=rows(orders).map(o=>({id:o.id,case:o.case_id,type:o.order_type,granted:o.granted_on,expires:o.expires_on,note:o.note||''}));
-  save();render();toast('Connected â€” live workspace loaded');
- }catch(e){toast('API connect failed: '+e.message+' (local workspace unchanged)')}
-}
-/* ===== Premium upgrade: theme, alerts, detail, import, holidays, search ===== */
-function applyTheme(){const t=localStorage.getItem('mindlegal-theme')||'light';document.documentElement.dataset.theme=t;const b=$('#themebtn');if(b)b.textContent=t==='dark'?'â˜€ï¸':'ğŸŒ™'}
-function toggleTheme(){const cur=document.documentElement.dataset.theme==='dark'?'light':'dark';localStorage.setItem('mindlegal-theme',cur);applyTheme();toast(cur==='dark'?'Dark mode on':'Light mode on')}
-function isWeekend(iso){const d=new Date(iso+'T00:00').getDay();return d===5||d===6}
-function holidayName(iso){const x=DB.holidays.find(h=>h.date===iso);if(x)return x.name;if(isWeekend(iso))return 'Weekend (Friâ€“Sat)';return ''}
-function isHoliday(iso){return !!holidayName(iso)}
-function addHoliday(){const d=$('#hol-date').value,n=$('#hol-name').value.trim();if(!d){toast('Pick a date first');return}
- DB.holidays.push({date:d,name:n||'Court holiday'});save();render();toast('Holiday added')}
-function alerts(){const t=todayISO(),tm=addDays(t,1),out=[];
- DB.orders.filter(o=>o.expires<=addDays(t,3)).forEach(o=>out.push({icon:'â³',kind:'Order expiring',text:o.type+' â€” '+caseLabel(caseById(o.case))+' expires '+fmt(o.expires),go:()=>caseDetail(o.case)}));
- DB.tasks.filter(x=>x.status==='Open'&&x.due<t).forEach(x=>out.push({icon:'ğŸ”´',kind:'Overdue task',text:x.title+' ('+x.assignee+')',go:()=>x.case?caseDetail(x.case):taskDetail(x.id)}));
- DB.tasks.filter(x=>x.status==='For review').forEach(x=>out.push({icon:'ğŸ‘€',kind:'For review',text:x.title,go:()=>x.case?caseDetail(x.case):taskDetail(x.id)}));
- DB.cases.filter(k=>k.status==='Running'&&!k.next).forEach(k=>out.push({icon:'ğŸ“…',kind:'Needs a date',text:caseLabel(k)+' â€” '+k.petitioner+' vs '+k.respondent,go:()=>caseDetail(k.id)}));
- DB.cases.filter(k=>k.status==='Running'&&k.next===tm).forEach(k=>out.push({icon:'âš–ï¸',kind:'Listed tomorrow',text:caseLabel(k)+' Â· '+(k.purpose||'')+' Â· pull the file tonight',go:()=>caseDetail(k.id)}));
- DB.cases.filter(k=>k.status==='Running'&&k.next&&isHoliday(k.next)).forEach(k=>out.push({icon:'ğŸ–ï¸',kind:'Date on holiday',text:caseLabel(k)+' next date '+fmt(k.next)+' is '+holidayName(k.next),go:()=>caseDetail(k.id)}));
- return out}
-function updateBell(){const b=$('#bellbadge');if(!b)return;const n=alerts().length;b.textContent=n;b.style.display=n?'flex':'none'}
-function alertCenter(){const list=alerts();
- $('#dlg2body').innerHTML=`<div class="row"><h2 style="margin:0">ğŸ”” Alerts (${list.length})</h2><span class="sp"></span><button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>
- <div class="list" style="margin-top:14px">${list.length?list.map((a,i)=>`<div class="item clickable" onclick="document.querySelector('#dlg2').close();alerts()[${i}].go()"><span>${a.icon}</span><div><b>${esc(a.kind)}</b><div class="mut">${esc(a.text)}</div></div></div>`).join(''):'<div class="empty">All clear. Nothing needs you.</div>'}</div>`;
- $('#dlg2').showModal()}
-function shortcutsHelp(){
- $('#dlg2body').innerHTML=`<div class="row"><h2 style="margin:0">Keyboard shortcuts</h2><span class="sp"></span><button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>
- <dl class="kv"><dt><kbd>/</kbd></dt><dd>Search</dd><dt><kbd>n</kbd></dt><dd>New case</dd><dt><kbd>?</kbd></dt><dd>This help</dd>
- <dt><kbd>g</kbd> then <kbd>o</kbd></dt><dd>One View</dd><dt><kbd>g</kbd> then <kbd>t</kbd></dt><dd>Today</dd><dt><kbd>g</kbd> then <kbd>d</kbd></dt><dd>Diary</dd><dt><kbd>g</kbd> then <kbd>c</kbd></dt><dd>Cases</dd>
- <dt><kbd>g</kbd> then <kbd>m</kbd></dt><dd>Matters</dd><dt><kbd>g</kbd> then <kbd>w</kbd></dt><dd>Work</dd><dt><kbd>g</kbd> then <kbd>l</kbd></dt><dd>Clients</dd>
- <dt><kbd>g</kbd> then <kbd>h</kbd></dt><dd>Chamber</dd><dt><kbd>g</kbd> then <kbd>r</kbd></dt><dd>Reports</dd><dt><kbd>Esc</kbd></dt><dd>Close drawer / search</dd></dl>`;
- $('#dlg2').showModal()}
-function closeDrawer(){const w=$('#drawerwrap');if(w)w.style.display='none'}
-function openDrawer(html){$('#drawer').innerHTML=html;$('#drawerwrap').style.display='block'}
-function caseDetail(id){const k=caseById(id);if(!k)return;
- const orders=DB.orders.filter(o=>o.case===id),docs=DB.docs.filter(d=>d.case===id),tasks=DB.tasks.filter(x=>x.case===id),files=DB.files.filter(f=>f.case===id);
- const pct=k.feeAgreed?Math.min(100,Math.round(k.feeReceived/k.feeAgreed*100)):0;
- const labels=PARTIES[k.court]||['Party A','Party B'];
- openDrawer(`<div class="row"><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span><span class="pill">${esc(COURTS[k.court]||k.court)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <h2>${esc(caseLabel(k))}</h2><div class="mut">${esc(labels[0])}: <b>${esc(k.petitioner)}</b> vs ${esc(labels[1])}: <b>${esc(k.respondent)}</b></div>
- <dl class="kv">
- <dt>Client</dt><dd>${esc(clientName(k.client))} Â· we appear for ${esc(k.side||'â€”')}</dd>
- <dt>Court / Bench</dt><dd>${esc(k.bench||'â€”')}${k.district?' Â· '+esc(k.district):''}</dd>
- <dt>Section / law</dt><dd>${esc(k.section||'â€”')}</dd>
- <dt>Filed</dt><dd>${fmt(k.filed)}</dd>
- <dt>Next date</dt><dd>${k.next?fmt(k.next)+(isHoliday(k.next)?' <span class="pill warn">âš  '+esc(holidayName(k.next))+'</span>':''):'<span class="pill warn">Needs a date</span>'} ${esc(k.purpose||'')}</dd>
- <dt>Opposite advocate</dt><dd>${esc(k.oppAdv||'â€”')}</dd>
- <dt>Instructed by</dt><dd>${esc(k.instructed||'â€”')}</dd>
- <dt>Counsel</dt><dd><b>${esc(k.handler||'â€”')}</b></dd>
- <dt>File folder / locker</dt><dd>${esc(k.locker||'â€”')} <button class="btn ghost small" onclick="editLocker('${k.id}')">Move</button></dd>
- <dt>Tell client</dt><dd>${k.tell?'Yes â€” client gets updates':'No'}</dd></dl>
- <div class="card" style="box-shadow:none"><h3>Next course of action</h3><p style="margin:4px 0 10px">${esc(k.nextAction||'â€”')}</p>
- <button class="btn ghost small" onclick="editNextAction('${k.id}')">Edit next action</button>
- <button class="btn small" onclick="takeCharge('${k.id}')">âœ‹ Take charge</button>
- <button class="btn ghost small" onclick="notifyComposer('${k.client}','${k.id}')">ğŸ”” Notify client</button></div>
- <h3 style="margin-top:16px">Document checklist</h3><div class="list">
- ${(k.checklist||[]).map((d,i)=>`<label class="item clickable" style="flex-direction:row"><input type="checkbox" style="width:auto" ${d.done?'checked':''} onchange="toggleCheck('${k.id}',${i})"><span style="${d.done?'':'font-weight:650'}">${esc(d.name)}</span><span class="sp"></span><span class="pill ${d.done?'ok':'bad'}">${d.done?'In file':'Missing'}</span></label>`).join('')}
- </div><button class="btn ghost small" style="margin-top:10px" onclick="addCheck('${k.id}')">+ Add document</button>
- ${billingSection(k)}
- ${orders.length?`<h3>Orders</h3><div class="list">${orders.map(o=>`<div class="item"><span class="pill ${o.expires<=addDays(todayISO(),3)?'bad':'warn'}">Expires ${fmt(o.expires)}</span><b>${esc(o.type)}</b><span class="mut">${esc(o.note||'')}</span></div>`).join('')}</div>`:''}
- ${tasks.length?`<h3>Tasks</h3><div class="list">${tasks.map(x=>`<div class="item"><div><b>${esc(x.title)}</b><div class="mut">${esc(x.assignee)} Â· Due ${fmt(x.due)}</div></div><span class="sp"></span><span class="pill grey">${esc(x.status)}</span></div>`).join('')}</div>`:''}
- ${docs.length?`<h3>Documents</h3><div class="list">${docs.map(d=>`<div class="item"><div><b>${esc(d.title)}</b><div class="mut">${esc(d.type)} Â· ${esc(d.place||d.link||'')}</div></div>${d.priv?'<span class="pill grey">Only me</span>':''}</div>`).join('')}</div>`:''}
- ${files.length?`<h3>Paper file</h3><div class="list">${files.map(f=>`<div class="item"><b>${esc(f.no)}</b><span class="mut">${esc(f.place)} Â· ${esc(f.status)}</span></div>`).join('')}</div>`:''}
- <h3 style="margin-top:18px">Activity log</h3><div class="list">
- ${DB.activity.filter(a=>a.case===id).slice().reverse().map(a=>`<div class="item"><div><b>${esc(a.actor)}</b> â€” ${esc(a.action)}<div class="mut">${fmt(a.at)}</div></div></div>`).join('')||'<div class="empty">No activity yet.</div>'}</div>
- <div class="row" style="margin-top:18px"><button class="btn small" onclick="setNext('${k.id}');caseDetail('${k.id}')">Set next date</button>
- ${k.status==='Running'?`<button class="btn ghost small" onclick="disposeCase('${k.id}');closeDrawer()">Dispose case</button>`:''}
- <button class="btn ghost small" onclick="closeDrawer();page='clients';render();clientDetail('${k.client}')">View client</button></div>`)}
-function clientDetail(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;
- const ks=DB.cases.filter(k=>k.client===id),ms=DB.matters.filter(m=>m.client===id);
- const due=ks.reduce((s,k)=>s+caseDue(k),0);
- openDrawer(`<div class="row"><span class="pill">${esc(c.type)}</span><span class="pill grey">Prefers ${esc(c.pref)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <h2>${esc(c.name)}</h2>
- <dl class="kv"><dt>Phone</dt><dd>${esc(c.phone||'â€”')}</dd><dt>Email</dt><dd>${esc(c.email||'â€”')}</dd>
- <dt>Referred by</dt><dd>${esc(c.referred||'â€”')}</dd><dt>Fee due</dt><dd><b>${money(due)}</b></dd></dl>
- <div class="row"><button class="btn small" onclick="notifyComposer('${c.id}','','hearing')">ğŸ”” Hearing reminder</button>
- <button class="btn ghost small" onclick="notifyComposer('${c.id}','','payment')">Payment reminder</button>
- <button class="btn ghost small" onclick="notifyComposer('${c.id}','','document')">Document needed</button></div>
- <h3>Cases (${ks.length})</h3><div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Counsel ${esc(k.handler||'â€”')} Â· Hearing ${k.next?fmt(k.next):'â€”'} ${esc(k.purpose||'')} Â· ${esc(k.locker||'')} Â· Due ${money(caseDue(k))} Â· Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
- ${ms.length?`<h3>Matters (${ms.length})</h3><div class="list">${ms.map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} Â· Opposite: ${esc(m.opposite)}</div></div><span class="sp"></span><span class="pill">${esc(m.status)}</span></div>`).join('')}</div>`:''}`)}
-function searchDrop(){const q=$('#q').value.trim().toLowerCase(),box=$('#sdrop');if(!q){box.innerHTML='';return}
- const cases=DB.cases.filter(k=>(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)).toLowerCase().includes(q)).slice(0,6);
- const clients=DB.clients.filter(c=>(c.name+' '+c.phone+' '+c.email).toLowerCase().includes(q)).slice(0,5);
- const matters=DB.matters.filter(m=>(m.title+' '+m.opposite).toLowerCase().includes(q)).slice(0,5);
- if(!cases.length&&!clients.length&&!matters.length){box.innerHTML='<div class="dropdown"><div class="empty" style="border:0">No matches.</div></div>';return}
- box.innerHTML=`<div class="dropdown">
- ${cases.length?`<h4>Cases</h4>${cases.map(k=>`<button class="hit" onclick="$('#sdrop').innerHTML='';caseDetail('${k.id}')"><b>${esc(caseLabel(k))}</b> <span class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</span></button>`).join('')}`:''}
- ${clients.length?`<h4>Clients</h4>${clients.map(c=>`<button class="hit" onclick="$('#sdrop').innerHTML='';clientDetail('${c.id}')"><b>${esc(c.name)}</b> <span class="mut">${esc(c.type)} Â· ${esc(c.phone)}</span></button>`).join('')}`:''}
- ${matters.length?`<h4>Matters</h4>${matters.map(m=>`<button class="hit" onclick="$('#sdrop').innerHTML='';page='matters';render()"><b>${esc(m.title)}</b> <span class="mut">${esc(m.status)} Â· Opposite: ${esc(m.opposite)}</span></button>`).join('')}`:''}</div>`}
-function parseCsv(text){const rows=[];let row=[],cell='',quoted=false;
- for(let i=0;i<text.length;i++){const ch=text[i];
-  if(quoted){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else quoted=false}else cell+=ch}
-  else if(ch==='"')quoted=true;
-  else if(ch===','){row.push(cell);cell=''}
-  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(c=>c.trim()))rows.push(row);row=[]}
-  else cell+=ch}
- row.push(cell);if(row.some(c=>c.trim()))rows.push(row);return rows}
-let importRows=[];
-function sampleCsv(){const csv='court,type,no,year,petitioner,respondent,client,next,purpose,fee_agreed,fee_received\n'+
- 'high_court,Writ Petition,6102,2026,Sample Client,Government of Bangladesh,Sample Client,'+addDays(todayISO(),3)+',For Hearing,120000,60000\n'+
- 'judge_court,Money Suit,77,2025,Sample Company,Sample Traders,Sample Company,'+addDays(todayISO(),5)+',For Evidence,200000,50000\n';
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mindcrm-register-sample.csv';a.click();toast('Sample CSV downloaded')}
-function importCsv(){const input=document.createElement('input');input.type='file';input.accept='.csv,text/csv';
- input.onchange=()=>{const f=input.files[0];if(!f)return;const reader=new FileReader();
-  reader.onload=()=>{try{previewImport(String(reader.result))}catch(e){toast('Import failed: '+e.message)}};
-  reader.readAsText(f)};input.click()}
-function previewImport(text){const rows=parseCsv(text);if(rows.length<2)throw new Error('CSV needs a header row plus data');
- const head=rows[0].map(h=>h.trim().toLowerCase().replace(/[\s-]+/g,'_'));
- const idx=n=>head.indexOf(n);
- importRows=rows.slice(1).map(r=>{const g=n=>{const i=idx(n);return i>=0?String(r[i]||'').trim():''};
-  return {court:COURTS[g('court')]?g('court'):'judge_court',type:g('type')||'Case',no:g('no')||g('case_no')||'â€”',
-   year:+g('year')||new Date().getFullYear(),petitioner:g('petitioner')||g('party_a')||g('plaintiff'),respondent:g('respondent')||g('party_b')||g('defendant'),
-   clientName:g('client'),next:g('next')||g('next_date'),purpose:g('purpose'),feeAgreed:+g('fee_agreed')||0,feeReceived:+g('fee_received')||0}});
- $('#dlg2body').innerHTML=`<div class="row"><h2 style="margin:0">Import register â€” preview ${importRows.length} case(s)</h2><span class="sp"></span><button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Cancel</button></div>
- <p class="mut">Nothing is added until you confirm. Unknown clients are created automatically.</p>
- <div style="overflow:auto;max-height:46vh"><table><tr><th>Case</th><th>Parties</th><th>Client</th><th>Next date</th></tr>
- ${importRows.map(k=>`<tr><td><b>${esc(k.type)} ${esc(k.no)}/${k.year}</b><div class="mut">${esc(COURTS[k.court])}</div></td><td>${esc(k.petitioner)} vs ${esc(k.respondent)}</td><td>${esc(k.clientName||'â€”')}</td><td>${k.next?fmt(k.next):'â€”'}${k.next&&isHoliday(k.next)?' <span class="pill warn">âš  holiday</span>':''}</td></tr>`).join('')}</table></div>
- <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" onclick="confirmImport()">Import ${importRows.length} case(s)</button></div>`;
- $('#dlg2').showModal()}
-function confirmImport(){let created=0;
- importRows.forEach((k,i)=>{let client=DB.clients.find(c=>c.name.toLowerCase()===(k.clientName||'').toLowerCase());
-  if(!client&&k.clientName){client={id:'c'+Date.now()+'_'+i,name:k.clientName,type:'Individual',phone:'',email:'nasrin@example.com',referred:'Register import',pref:'WhatsApp',notes:''};DB.clients.unshift(client)}
-  DB.cases.unshift({id:'k'+Date.now()+'_'+i,court:k.court,type:k.type,no:k.no,year:k.year,petitioner:k.petitioner,respondent:k.respondent,
-   side:(PARTIES[k.court]||['Petitioner'])[0],client:client?client.id:'',instructed:'',section:'',district:'',bench:'',filed:todayISO(),
-   next:k.next,purpose:k.purpose,status:'Running',feeAgreed:k.feeAgreed,feeReceived:k.feeReceived,tell:true,own:true,oppAdv:''});created++});
- importRows=[];save();document.querySelector('#dlg2').close();page='cases';render();toast(created+' case(s) imported from register')}
-/* ===== Client observation: counsel, locker, checklist, notifications, activity ===== */
-function logActivity(action,caseId,clientId,actor){DB.activity.push({id:'a'+Date.now()+Math.random().toString(36).slice(2,6),at:todayISO(),actor:actor||'Owner (Advocate)',action,case:caseId||'',client:clientId||''})}
-function takeCharge(id){const k=caseById(id);if(!k)return;
- const names=DB.team.map(m=>m.name);
- const who=prompt('Take charge â€” counsel name ('+names.join(' / ')+')','Owner (Advocate)');
- if(!who)return;const prev=k.handler;k.handler=who;
- logActivity('Took charge of case (was: '+(prev||'unassigned')+')',id,k.client,who);
- save();render();caseDetail(id);toast(who+' is now handling '+caseLabel(k))}
-function toggleCheck(id,i){const k=caseById(id);k.checklist[i].done=!k.checklist[i].done;
- logActivity((k.checklist[i].done?'Ticked document: ':'Unticked document: ')+k.checklist[i].name,id,k.client);
- save();caseDetail(id)}
-function addCheck(id){const k=caseById(id);const name=prompt('Document to add to checklist');if(!name)return;
- k.checklist.push({name,done:false});logActivity('Added checklist document: '+name,id,k.client);save();caseDetail(id)}
-function editNextAction(id){const k=caseById(id);const v=prompt('Next course of action',k.nextAction||'');if(v===null)return;
- k.nextAction=v;logActivity('Updated next action: '+v,id,k.client);save();render();caseDetail(id)}
-function editLocker(id){const k=caseById(id);const v=prompt('Physical file folder / locker location',k.locker||'');if(v===null)return;
- k.locker=v;logActivity('Moved file to '+v,id,k.client);save();render();caseDetail(id)}
-function notifyText(template,c,k){const due=k?caseDue(k):DB.cases.filter(x=>x.client===c.id).reduce((s,x)=>s+Math.max(0,x.feeAgreed-x.feeReceived),0);
- if(template==='hearing'&&k)return `Assalamu alaikum ${c.name}, reminder from our chamber: your case ${caseLabel(k)} is listed on ${fmt(k.next)} (${k.purpose||'hearing'}) at ${k.bench||COURTS[k.court]}. Please keep your phone reachable. Thank you.`;
- if(template==='payment')return `Assalamu alaikum ${c.name}, gentle reminder from our chamber: ${money(due)} is due${k?' for '+caseLabel(k):''}. Please arrange payment at your convenience. Thank you.`;
- if(template==='document')return `Assalamu alaikum ${c.name}, we need a document from you${k?' for '+caseLabel(k):''}. Please send it or visit the chamber at your earliest convenience. Thank you.`;
- return `Assalamu alaikum ${c.name}, update from our chamber${k?' on '+caseLabel(k):''}: next date ${k&&k.next?fmt(k.next):'to be fixed'}${k&&k.purpose?' ('+k.purpose+')':''}. We will keep you informed. Thank you.`}
-function notifyComposer(clientId,caseId,template){const c=DB.clients.find(x=>x.id===clientId);if(!c){toast('Client not found');return}
- const k=caseId?caseById(caseId):null;template=template||'hearing';
- const phone=String(c.phone||'').replace(/\D/g,'');const intl=phone.startsWith('880')?phone:'880'+phone.replace(/^0/,'');
- const render2=()=>{const text=notifyText(template,c,k);
-  $('#dlg2body').innerHTML=`<div class="row"><h2 style="margin:0">Notify ${esc(c.name)}</h2><span class="sp"></span><button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>
-  <p class="mut">${k?esc(caseLabel(k))+' Â· ':''}Prefers ${esc(c.pref)} Â· ${esc(c.phone)} Â· ${esc(c.email)}</p>
-  <div class="tabs">${[['hearing','Hearing reminder'],['payment','Payment reminder'],['document','Document needed'],['general','General update']].map(([v,l])=>`<button class="${template===v?'on':''}" onclick="notifyComposer('${clientId}','${caseId||''}','${v}')">${l}</button>`).join('')}</div>
-  <textarea id="notify-text" rows="5">${esc(text)}</textarea>
-  <div class="row" style="margin-top:14px">
-   <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${intl}?text=${encodeURIComponent(text)}" onclick="logNotify('WhatsApp','${clientId}','${caseId||''}','${template}')">WhatsApp</a>
-   <a class="btn ghost" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Chamber update'+(k?' â€” '+caseLabel(k):''))}&body=${encodeURIComponent(text)}" onclick="logNotify('Email','${clientId}','${caseId||''}','${template}')">Email</a>
-   <a class="btn ghost" href="sms:${esc(c.phone)}?&body=${encodeURIComponent(text)}" onclick="logNotify('SMS','${clientId}','${caseId||''}','${template}')">SMS</a>
-  </div><p class="mut">Opens your WhatsApp / mail / SMS app with the message prefilled. Sending is logged to Activity + Outbox.</p>`};
- render2();$('#dlg2').showModal()}
-function logNotify(channel,clientId,caseId,template){const c=DB.clients.find(x=>x.id===clientId);
- const text=($('#notify-text')||{}).value||'';
- DB.notifications.push({id:'n'+Date.now(),at:todayISO(),channel,to:c?c.name:'',template:{hearing:'Hearing reminder',payment:'Payment reminder',document:'Document needed',general:'General update'}[template]||template,case:caseId||'',client:clientId,text});
- logActivity('Sent '+channel+' notification ('+template+') to '+(c?c.name:''),caseId,clientId);
- save();toast(channel+' opened â€” logged to Activity & Outbox')}
+^ÔÑTÔÒSÓ[[ÜÙ\ÜÚ[Û”İÜ˜YÙKœ™[[İ™R][J	ÛZ[™YØ[\Ù\ÜÚ[Û‰ÊNØ\TÙ\ÜÚ[ÛŠ
+_B™[˜İ[Ûˆ\TÙ\ÜÚ[ÛŠ
+^ØÛÛœİÏI
+	ÈÛÙÚ[Ü˜\	ÊNÚYŠÊ]Ëœİ[K™\Ü^OTÑTÔÒSÓÉÛ›Û™IÎ‰ÙÜšY	ÎÂˆÛÛœİÚÏI
+	ÈİÚØ[ZIÊNÚYŠÚÊ]ÚËš[›™\’STÑTÔÒSÓÉÏˆİ[OH˜ÛÛÜˆÙ™™ˆ‰ÊÙ\ØÊÑTÔÒSÓ‹›˜[YJJÉÏØœ‰ÊÙ\ØÊÑTÔÒSÓ‹œ›ÛJJÉÈ0­È	ÊÙ\ØÊÑTÔÒSÓ‹™[XZ[
+JÉÏœ‰Î‰ÉßB˜ÛÛœİÓÕT•Ï^Ø\[]N‰Ğ\[]H]š\Ú[Û‰ËYÚØÛİ\‰ÒYÚÛİ\]š\Ú[Û‰ËYÙWØÛİ\‰ÒYÙHÛİ\	ËšX[˜[‰ÕšX[˜[ÉßNÂ˜ÛÛœİT•QTÏ^Ø\[]N–ÉĞ\[[	Ë	Ô™\ÜÛ™[	×KYÚØÛİ\–ÉÔ]][Û™\‰Ë	Ô™\ÜÛ™[	×KYÙWØÛİ\–ÉÔZ[Y™ˆÈÛÛ\Z[˜[	Ë	ÑY™[™[ÈXØİ\ÙY	×KšX[˜[–ÉĞ\XØ[	Ë	ÓÜÜÚ]H\I×_NÂ™[˜İ[ÛˆÙYY
+
+^ØÛÛœİ]Ù^RTÓÊ
+NÜ™]\›ˆÂ˜ÛY[Î–ÂÚY‰ØÌIË˜[YN‰Ğ\šYˆ˜ZX[‰Ë\N‰Ò[™]šYX[	ËÛ™N‰ÌMÌIË[XZ[‰Ø\šY^[\K˜ÛÛIË™Y™\œ™Y‰ÔÙ[š[ÜˆÚ[X™\‰Ë™Y‰ÕÚ]Ğ\	Ë›İ\Î‰ÉßKÚY‰ØÌ‰Ë˜[YN‰Ñ[H^[\È	Ë\N‰ĞÛÛ\[IËÛ™N‰ÌN‰Ë[XZ[‰ÛYØ[[K™^[\IË™Y™\œ™Y‰Ñ^\İ[™ÈÛY[	Ë™Y‰Ñ[XZ[	Ë›İ\Î‰ÉßKÚY‰ØÌÉË˜[YN‰Ó˜\Üš[ˆZİ\‰Ë\N‰Ò[™]šYX[	ËÛ™N‰ÌNLÉË[XZ[‰Û˜\Üš[^[\K˜ÛÛIË™Y™\œ™Y‰ÕØ[ËZ[‰Ë™Y‰ÔÛ™HØ[	Ë›İ\Î‰ÉßWK˜Ø\Ù\Î–ÂÚY‰ÚÌIËÛİ\‰ÚYÚØÛİ\	Ë\N‰ÕÜš]]][Û‰Ë›Î‰ÍLŒIËYX\ŒŒ‹]][Û™\‰Ğ\šYˆ˜ZX[‰Ë™\ÜÛ™[‰ÑÛİ™\››Y[Ùˆ˜[™ÛY\Ú	ËÚYN‰Ô]][Û™\‰ËÛY[‰ØÌIË[œİXİY‰ÉËÙXİ[Û‰Ğ\XÛHL‰Ë\İšXİ‰ÑZØIË™[˜Ú‰ĞÛİ\›ËˆL‰Ëš[Y˜Y^\ÊM
+K™^\œÜÙN‰Ñ›ÜˆX\š[™ÉËİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒML™YT™XÙZ]™YŒL[YKİÛYKÜY‰ÑQÈÙ™šXÙIßKÚY‰ÚÌ‰ËÛİ\‰ÚYÙWØÛİ\	Ë\N‰Ó[Û™^HİZ]	Ë›Î‰ÌLN	ËYX\ŒŒK]][Û™\‰Ñ[H^[\È	Ë™\ÜÛ™[‰ÑÜ™Y[ˆ˜Y\œÉËÚYN‰ÔZ[Y™‰ËÛY[‰ØÌ‰Ë[œİXİY‰ÉËÙXİ[Û‰ĞÔÉË\İšXİ‰ÑØ^š\\‰Ë™[˜Ú‰Ò›Ú[\İšXİYÙIËš[Y˜Y^\ÊLLŒ
+K™^˜Y^\ÊJK\œÜÙN‰Ñ›Üˆ]šY[˜ÙIËİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒÌ™YT™XÙZ]™YŒLŒ[YKİÛYKÜY‰ĞY‹ˆØ\š[IßKÚY‰ÚÌÉËÛİ\‰Ø\[]IË\N‰ĞÚ]š[\X[	Ë›Î‰Î	ËYX\ŒŒ‹]][Û™\‰Ó˜\Üš[ˆZİ\‰Ë™\ÜÛ™[‰ĞÚ]HÛÜœÜ˜][Û‰ËÚYN‰Ğ\[[	ËÛY[‰ØÌÉË[œİXİY‰ÔÙ[š[ÜˆY‹ˆÚİÙ\IËÙXİ[Û‰ÉË\İšXİ‰ÑZØIË™[˜Ú‰Ğ\[]H]š\Ú[Û‰Ëš[Y˜Y^\ÊLMJK™^‰ÉË\œÜÙN‰ÉËİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒŒ™YT™XÙZ]™YŒŒ[™˜[ÙKİÛYKÜY‰ÉßKÚY‰ÚÍ	ËÛİ\‰İšX[˜[	Ë\N‰Ğ\Hš[ˆİZ]	Ë›Î‰Í	ËYX\ŒŒ]][Û™\‰Ñ[H^[\È	Ë™\ÜÛ™[‰ÓY]›È˜[šÉËÚYN‰ÑY™[™[	ËÛY[‰ØÌ‰Ë[œİXİY‰ÉËÙXİ[Û‰Ğ\Hš[ˆY[]Z[‰Ë\İšXİ‰ÑZØIË™[˜Ú‰Ğ\Hš[ˆY[]ÉËš[Y˜Y^\ÊLÌ
+K™^˜Y^\ÊŠK\œÜÙN‰Ñ›Üˆ\™İ[Y[	Ëİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒL™YT™XÙZ]™Y[YKİÛYKÜY‰ĞY‹ˆİ[[˜IßWK›X]\œÎ–ÂÚY‰ÛLIË]N‰Ó[™]]][Ûˆ\Ü]H8 %]\˜Hİ	ËÛY[‰ØÌIËÜÜÚ]N‰Ô˜Z[HY[‰Ë˜]\™N‰Ô›Ü\HÈ]]][Û‰Ëİ]\Î‰Ò[ˆ›ÙÜ™\ÜÉËÜ[™Y˜Y^\ÊNJ_KÚY‰ÛL‰Ë]N‰ĞÚ\]YH\ÚÛ›İ\ˆ›İXÙIËÛY[‰ØÌÉËÜÜÚ]N‰ÑÜ™Y[ˆ˜Y\œÉË˜]\™N‰Ó’HXİ8 %›İXÙHİYÙIËİ]\Î‰ÕØZ][™ÉËÜ[™Y˜Y^\ÊLÊ_WK›Ü™\œÎ–ÂÚY‰ÛÌIËØ\ÙN‰ÚÌIË\N‰Ôİ^IËÜ˜[Y˜Y^\ÊLLŠK^\™\Î˜Y^\ÊŠK›İN‰Ôİ^HÙˆ[\YÛ™YÜ™\‰ßKÚY‰ÛÌ‰ËØ\ÙN‰ÚÍ	Ë\N‰Ò[š[˜İ[Û‰ËÜ˜[Y˜Y^\ÊLŒ
+K^\™\Î˜Y^\ÊJK›İN‰Ôİ]\È][ÉßWK\ÚÜÎ–ÂÚY‰İIË]N‰Ô™\\™H\\ˆ›ÛÚÈ›ÜˆÜš]]][ÛˆLŒIËØ\ÙN‰ÚÌIË\ÜÚYÛ™YN‰Ò[š[Üˆ8 %[š\‰ËYNİ]\Î‰Ñ›Üˆ™]šY]ÉßKÚY‰İ‰Ë]N‰ĞÛÛXİÙ\YšYYÛÜHÙˆÜ™\‰ËØ\ÙN‰ÚÌ‰Ë\ÜÚYÛ™YN‰ĞÛ\šÈ8 %X[][‰ËYN˜Y^\ÊLJKİ]\Î‰ÓÜ[‰ßKÚY‰İÉË]N‰Ñ˜YYØ[›İXÙIËØ\ÙN‰ÉË\ÜÚYÛ™YN‰Ò[š[Üˆ8 %[š\‰ËYN˜Y^\ÊJKİ]\Î‰ÓÜ[‰ßWK™ØÜÎ–ÂÚY‰ÙIË]N‰ÕÜš]]][ÛˆÚ][›™^\™\ÉË\N‰Ô]][Û‰ËØ\ÙN‰ÚÌIËÛY[‰ØÌIË[šÎ‰ÉËXÙN‰ĞÚ[X™\ˆÚ[ˆKLÉË]N˜Y^\ÊM
+Kš]™˜[Ù_KÚY‰Ù‰Ë]N‰Õ˜ZØ[]˜[XH8 %[H^[\ÉË\N‰Õ˜ZØ[]˜[XIËØ\ÙN‰ÚÌ‰ËÛY[‰ØÌ‰Ë[šÎ‰ÉËXÙN‰Ñš[H›ÛÛIË]N˜Y^\ÊLL
+Kš]Y_WK™š[\Î–ÂÚY‰ÙŒIË›Î‰ÓQ‹LIËØ\ÙN‰ÚÌIËXÙN‰ÔÚ[ˆKLÉËİ]\Î‰Ò[ˆXÙIßKÚY‰ÙŒ‰Ë›Î‰ÓQ‹L‰ËØ\ÙN‰ÚÌ‰ËXÙN‰ĞÛİ\˜YÉËİ]\Î‰Óİ]	ßKÚY‰ÙŒÉË›Î‰ÓQ‹LÉËØ\ÙN‰ÚÍ	ËXÙN‰ÔÚ[ˆ‹LIËİ]\Î‰Ò[ˆXÙIßWKšÛY^\Î–×KXİ]š]N–ÂÚY‰ØLIË]˜Y^\ÊLJKXİÜ‰Ò[š[Üˆ8 %[š\‰ËXİ[Û‰Ô™\\™Y\\ˆ›ÛÚËÙ[›Üˆ™]šY]ÉËØ\ÙN‰ÚÌIËÛY[‰ØÌIßKÚY‰ØL‰Ë]˜Y^\ÊLŠKXİÜ‰ĞÛ\šÈ8 %X[][‰ËXİ[Û‰ĞÛÛXİYÜ™\ˆÛÜHœ›ÛHÛİ\	ËØ\ÙN‰ÚÌ‰ËÛY[‰ØÌ‰ßKÚY‰ØLÉË]˜Y^\ÊLÊKXİÜ‰ÓİÛ™\ˆ
+Y›ØØ]JIËXİ[Û‰ÕÛÚÈÚ\™ÙHÙˆHØ\ÙIËØ\ÙN‰ÚÍ	ËÛY[‰ØÌ‰ßKÚY‰ØM	Ë]˜Y^\ÊLJKXİÜ‰ĞÛ\šÈ8 %X[][‰ËXİ[Û‰Ñš[Y˜ZØ[]˜[XIËØ\ÙN‰ÚÌ‰ËÛY[‰ØÌ‰ßWK››İYšXØ][ÛœÎ–ÂÚY‰ÛŒIË]˜Y^\ÊLJKÚ[›™[‰ÕÚ]Ğ\	ËÎ‰Ğ\šYˆ˜ZX[‰Ë[\]N‰ÒX\š[™È™[Z[™\‰ËØ\ÙN‰ÚÌIËÛY[‰ØÌIË^‰ÒX\š[™ÈÛ[Üœ›İÈ™[Z[™\ˆÙ[	ßWKX[N–ŞÛ˜[YN‰ÓİÛ™\ˆ
+Y›ØØ]JIË›ÛN‰ÓİÛ™\‰ßKÛ˜[YN‰Ò[š[Üˆ8 %[š\‰Ë›ÛN‰Ò[š[Ü‰ßKÛ˜[YN‰ĞÛ\šÈ8 %X[][‰Ë›ÛN‰ĞÛ\šÉßWBŸ_B›]İ^ÑR”ÓÓ‹œ\œÙJØØ[İÜ˜YÙK™Ù]][J	ÛZ[™YØ[	ÊJ_ÙYY
+
+_XØ]Ú
+J^Ñ\ÙYY
+
+_B‹ÊˆY™[œÚ]™HZYÜ˜][ÛˆÛÜ\X[ØÛÜœ\Ø]™Y]H]\İ™]™\ˆœ™XZÈÚYÛ‹Z[‹‚ˆÛÙ\˜ÙH]™\HÛÛXİ[ÛˆÈ[ˆ\œ˜^HÙˆZ[ˆØš™XİËØš™XİÈÈZ[ˆØš™XİËˆ
+‹Â˜ÛÛœİÚ\ÓØš^O	‰\[ÙˆOOIÛØš™Xİ	É‰ˆP\œ˜^Kš\Ğ\œ˜^J
+NÂ™[˜İ[ÛˆØ[š]^™QŠ
+^ÂˆYŠWÚ\ÓØšŠŠJQ\ÙYY
+
+NÂˆÉØÛY[ÉË	ØØ\Ù\ÉË	ÛX]\œÉË	ÛÜ™\œÉË	İ\ÚÜÉË	ÙØÜÉË	Ùš[\ÉË	İX[IË	ØXİ]š]IË	Û›İYšXØ][ÛœÉËˆ	ÚÛY^\ÉË	ØÛÛ™š\›T]Y]YIË	Û›İXÙ\ÉË	ØÛY[[šÜÉË	ÜØ]™YšY]ÜÉË	Ù^[œÙ\ÉË	ÛYY][™ÜÉËˆ	ÛX]™T™\]Y\İÉË	Ü^[Y[™\]Y\İÉË	ÜİY™‰×K™›Ü‘XXÚ
+ÏOÂˆ–Ú×OP\œ˜^Kš\Ğ\œ˜^J–Ú×JOÑ–Ú×K™š[\ŠÚ\ÓØšŠN–×_JNÂˆYŠWÚ\ÓØšŠ‹˜][™[˜ÙJJQ‹˜][™[˜ÙO^ßNÂˆØš™XİšÙ^\Ê‹˜][™[˜ÙJK™›Ü‘XXÚ
+OÚYŠWÚ\ÓØšŠ‹˜][™[˜ÙVÙJJQ‹˜][™[˜ÙVÙO^ß_JNÂˆYŠQ‹X[K›[™İ
+Q‹X[OVŞÛ˜[YN‰ÓİÛ™\ˆ
+Y›ØØ]JIË›ÛN‰ÓİÛ™\‰ßKÛ˜[YN‰Ò[š[Üˆ8 %[š\‰Ë›ÛN‰Ò[š[Ü‰ßKÛ˜[YN‰ĞÛ\šÈ8 %X[][‰Ë›ÛN‰ĞÛ\šÉßWNÂˆ‹˜ÛY[Ë™›Ü‘XXÚ
+
+ËJOOØËšYTİš[™ÊËšY
+	ØË[ZYËIÊÚJJNØË›˜[YOXË›˜[Y_	ĞÛY[	ÎÂˆYŠËœ™]Z[™\‰‰ˆWÚ\ÓØšŠËœ™]Z[™\ŠJY[]HËœ™]Z[™\ÂˆYŠËœ™]Z[™\‰‰ˆP\œ˜^Kš\Ğ\œ˜^JËœ™]Z[™\‹™[šY\ÊJXËœ™]Z[™\‹™[šY\ÏV×_JNÂˆ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+
+ËJOOÚËšYTİš[™ÊËšY
+	ÚË[ZYËIÊÚJJNÚË\OZË\_	ĞØ\ÙIÎÚË››ÏZË››ß	ø %	ÎÂˆËYX\ZËYX\Ÿ™]È]J
+K™Ù][YX\Š
+NÚËœİ]\ÏZËœİ]\ß	Ô[›š[™ÉÎÂˆËœ]][Û™\ZËœ]][Û™\Ÿ	ÉÎÚËœ™\ÜÛ™[ZËœ™\ÜÛ™[	ÉÎÂˆË™™YPYÜ™YYJÚË™™YPYÜ™YYÚË™™YT™XÙZ]™YJÚË™™YT™XÙZ]™YÂˆYŠP\œ˜^Kš\Ğ\œ˜^JË˜ÚXÚÛ\İ
+JZË˜ÚXÚÛ\İV×NÂˆË˜ÚXÚÛ\İZË˜ÚXÚÛ\İ™š[\ŠÚ\ÓØšŠNÂˆÉÜ][İ][ÛœÉË	Ú[›ÚXÙ\ÉË	Ü^[Y[ÉË	ÙXY[™\É×K™›Ü‘XXÚ
+OÂˆYŠÖÙ—HOO][™Yš[™Y	‰ˆP\œ˜^Kš\Ğ\œ˜^JÖÙ—JJY[]HÖÙ—NÂˆYŠ\œ˜^Kš\Ğ\œ˜^JÖÙ—JJZÖÙ—OZÖÙ—K™š[\ŠÚ\ÓØšŠ_J_JNÂˆ‹œİY™‹™›Ü‘XXÚ
+
+KJOOÛK›˜[YO[K›˜[Y_
+	ÔİY™ˆ	ÊÊJÌJJNÛKœ›ÛO[Kœ›Û_	ÔİY™‰ßJNÂˆ™]\›ˆŸBÚ[™İËœØ[š]^™Q\Ø[š]^™QÂœØ[š]^™QŠ
+NÂ˜ÛÛœİS‘T”Ï^ÉÚÌIÎ‰Ò[š[Üˆ8 %[š\‰Ë	ÚÌ‰Î‰ĞÛ\šÈ8 %X[][‰Ë	ÚÌÉÎ‰ÓİÛ™\ˆ
+Y›ØØ]JIË	ÚÍ	Î‰ÓİÛ™\ˆ
+Y›ØØ]JIßNÂ˜ÛÛœİĞÒÑT”Ï^ÉÚÌIÎ‰ÓØÚÙ\ˆH0­È›Û\ˆQ‹LIË	ÚÌ‰Î‰ÓØÚÙ\ˆˆ0­È›Û\ˆQ‹L‰Ë	ÚÌÉÎ‰ÓØÚÙ\ˆH0­È›Û\ˆQ‹L	Ë	ÚÍ	Î‰ÓØÚÙ\ˆÈ0­È›Û\ˆQ‹LÉßNÂ˜ÛÛœİ‘VO^ÉÚÌIÎ‰Ğ\™İYHHÜš]ÈØ\œH\\ˆ›ÛÚÈ
+Èİ^HÜ™\ˆÛÜIË	ÚÌ‰Î‰ÓXY]šY[˜ÙNÈÛÛ™š\›HÚ]™\ÜÙ\ÈHÛ™IË	ÚÌÉÎ‰Ñš^H]H8 %ÚXÚÈØ]\ÙH\İ[™Y[[Û‰Ë	ÚÍ	Î‰Ô™\\™H\™İ[Y[›İ\ÎÈÛÛXİ˜[šÈİ][Y[	ßNÂ‘‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOÚËš[™\ZËš[™\ŸS‘T”ÖÚËšY_	ÓİÛ™\ˆ
+Y›ØØ]JIÎÂˆË›ØÚÙ\ZË›ØÚÙ\ŸĞÒÑT”ÖÚËšY_	ÓØÚÙ\ˆH0­È›Û\ˆ8 %	ÎÂˆË›™^Xİ[ÛZË›™^Xİ[ÛŸ‘VVÚËšY_	Ô™]šY]Èš[H[™Ù]™^İ\	ÎÂˆYŠZË˜ÚXÚÛ\İ›[™İ
+ZË˜ÚXÚÛ\İVÖÉÕ˜ZØ[]˜[XIËYWKÉÔ]][ÛˆÈZ[	ËYWKÉĞY™šY]š]	ËËšYOOIÚÌÉ×KÉÓÜ™\ˆÛÜIËËšYOOIÚÌIßËšYOOIÚÍ	×KÉÒYÛY[	Ë˜[ÙWKÉÑ™YH™XÙZ\	ËË™™YT™XÙZ]™YŒWK›X\
+
+Û˜[YKÛ™WJOOŠÛ˜[YKÛ™_JJ_JNÂ˜ÛÛœİØ]™OJ
+OO›ØØ[İÜ˜YÙKœÙ]][J	ÛZ[™YØ[	Ë”ÓÓ‹œİš[™ÚYJŠJNÂ™[˜İ[Ûˆ™\Ù]]J
+^ÚYŠÛÛ™š\›J	Ô™\Ù]ÛÜšÜÜXÙHÈİ\[™È]OÉÊJ^Ñ\ÙYY
+
+NÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÕÛÜšÜÜXÙH™\Ù]	Ê__B›]YÙOIØÛÛ[X[™	ËÛİ\XIØ[	Ëİ]\ÕXIÔ[›š[™ÉËXİ\œÛÛIÉËXİØ\ÙOIÉÎÂ˜ÛÛœİQÑTÏVÖÉØÛÛ[X[™	Ë	ø«(‰Ë	ÓÛ™HšY]É×KÉİÙ^IË	ø¥âIË	ÕÙ^I×KÉÙX\IË	ø¥©‰Ë	ÑX\I×KÉØØ\Ù\ÉË	ø¦¥‰Ë	ĞØ\Ù\É×KÉÛX]\œÉË	ø§#‰Ë	ÓX]\œÉ×KÉİÛÜšÉË	ø§$ÉË	ÕÛÜšÉ×KÉØÛY[ÉË	ø¥ã‰Ë	ĞÛY[É×KÉØÚ[X™\‰Ë	ø¥¨ÉË	ĞÚ[X™\‰×KÉÜ™[Z[™\œÉË	ü'å%	Ë	Ô™[Z[™\œÉ×KÉØXİ]š]IË	ø¦,	Ë	ĞXİ]š]I×KÉÜ™\ÜÉË	ø¥©	Ë	Ô™\ÜÉ×WNÂ˜ÛÛœİÛY[˜[YOZYO‘‹˜ÛY[Ë™š[™
+ÏO˜ËšYOOZY
+OË›˜[Y_	ø %	ÎÂ˜ÛÛœİØ\ÙSX™[ZÏOšÏØ	ÚË\_H	ÚË››ßKÉÚËYX\ŸX‰ø %	ÎÂ˜ÛÛœİØ\ÙPRYZYO‘‹˜Ø\Ù\Ë™š[™
+ÏOšËšYOOZY
+NÂ™[˜İ[ÛˆØ\İ
+J^ØÛÛœİI
+	ÈİØ\İ	ÊNİ^ÛÛ[[Nİœİ[K™\Ü^OIØ›ØÚÉÎÜÙ][Y[İ]
 
 
-/* ===== LexFlow parity + client criteria: diary spec, files, client history, reports, court lists ===== */
-let diaryMode='day',diaryDate=todayISO(),diaryCourt='all',diaryMonthOff=0;
-let repType='register',repFrom=addDays(todayISO(),-30),repTo=addDays(todayISO(),30),repCourt='all',repHandler='all';
-function ensureData(){
- ['confirmQueue','notices','clientLinks','savedViews'].forEach(k=>DB[k]=DB[k]||[]);
- const t=todayISO();
- if(!DB._paritySeeded){DB._paritySeeded=true;
-  if(!DB.confirmQueue.length)DB.confirmQueue=[
-   {id:'cq1',entry:'W.P. 4521/2026 â€” Arif Rahman vs Govt. (Court No. 12, Sl. 12)',case:'k1',score:'92% Â· number+year exact, party name abbreviated',status:'pending'},
-   {id:'cq2',entry:'Civil Appeal 88/2026 â€” Nasrin Akter vs City Corp. (Appellate Division, Sl. 4)',case:'k3',score:'78% Â· number exact, respondent shortened',status:'pending'}];
-  if(!DB.notices.length)DB.notices=[
-   {id:'nt1',at:t,title:'High Court Division: revised bench composition for this week',source:'Supreme Court notice board'},
-   {id:'nt2',at:addDays(t,-1),title:'Appellate Division cause list publication time notice',source:'Supreme Court notice board'},
-   {id:'nt3',at:addDays(t,-3),title:'Court vacation and holiday list reminder',source:'Registrar office'}];
- }
- DB.files.forEach(f=>{if(f.outTo===undefined)f.outTo=f.status==='Out'?'Junior â€” Tanvir':'';if(f.since===undefined)f.since=f.status==='Out'?addDays(t,-1):''});
- DB.cases.forEach(k=>{if(k.serial===undefined)k.serial=k.id==='k1'?'12':'';if(k.listed===undefined)k.listed=k.id==='k1'});
-}
-const _renderBase=render;
-render=function(){ensureData();_renderBase()};
-if(!PAGES.some(p=>p[0]==='files'))PAGES.splice(PAGES.findIndex(p=>p[0]==='chamber')+1,0,['files','ğŸ—„','Files']);
-if(!PAGES.some(p=>p[0]==='courtlists'))PAGES.splice(PAGES.findIndex(p=>p[0]==='diary')+1,0,['courtlists','Â§','Court lists']);
-document.addEventListener('keydown',e=>{
- const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
- if(typing||!gPending)return;
- const dest={f:'files',k:'courtlists'}[e.key.toLowerCase()];
- if(dest){gPending=false;e.stopPropagation();e.preventDefault();page=dest;render()}
-},true);
-function printSection(html){let pa=$('#printarea');if(!pa){pa=document.createElement('div');pa.id='printarea';document.body.appendChild(pa)}
- pa.innerHTML=html;document.body.classList.add('print-mode');
- const done=()=>{document.body.classList.remove('print-mode');window.removeEventListener('afterprint',done)};
- window.addEventListener('afterprint',done);window.print();setTimeout(done,800)}
-const printHead=(title,sub)=>`<div class="print-head"><h1>MindCRM Legal â€” Chamber</h1><h2>${esc(title)}</h2><div>${esc(sub||'')} Â· Printed ${fmt(todayISO())}</div></div>`;
-function diaryCases(d){return DB.cases.filter(k=>k.status==='Running'&&k.next===d&&(diaryCourt==='all'||k.court===diaryCourt))}
-function diaryDayHtml(d){const ks=diaryCases(d);
- if(!ks.length)return '<div class="empty">No hearings this day'+(isHoliday(d)?' â€” '+esc(holidayName(d)):'')+'.</div>';
- return Object.keys(COURTS).filter(c=>ks.some(k=>k.court===c)).map(c=>{
-  const inCourt=ks.filter(k=>k.court===c);
-  const benches=[...new Set(inCourt.map(k=>k.bench||'Bench TBC'))];
-  return `<h2>${esc(COURTS[c])} <span class="pill">${inCourt.length}</span></h2>`+benches.map(b=>`
-   <div class="card" style="margin-bottom:12px"><h3>${esc(b)}</h3>
-   <div style="overflow:auto"><table><tr><th>Sl.</th><th>Case</th><th>Purpose</th><th>Client</th><th>Counsel</th><th>File locker</th><th></th></tr>
-   ${inCourt.filter(k=>(k.bench||'Bench TBC')===b).map((k,i)=>`<tr class="clickable" onclick="caseDetail('${k.id}')">
-    <td><b>${esc(k.serial||'â€”')}</b></td>
-    <td><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)}</div></td>
-    <td><span class="pill">${esc(k.purpose||'â€”')}</span></td><td>${esc(clientName(k.client))}</td>
-    <td>${esc(k.handler||'â€”')}</td><td>${esc(k.locker||'â€”')}</td>
-    <td><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}','hearing')">Notify</button></td></tr>`).join('')}
-   </table></div></div>`).join('')}).join('')}
-function printDayList(){printSection(printHead('Court diary â€” day list',fmt(diaryDate))+
- diaryCases(diaryDate).map(k=>`<div class="print-row"><b>Sl. ${esc(k.serial||'â€”')} Â· ${esc(caseLabel(k))}</b> â€” ${esc(k.petitioner)} vs ${esc(k.respondent)}<br>
- ${esc(COURTS[k.court])} Â· ${esc(k.bench||'')} Â· ${esc(k.purpose||'')} Â· Client ${esc(clientName(k.client))} Â· Counsel ${esc(k.handler||'â€”')} Â· File ${esc(k.locker||'â€”')}</div>`).join('')
- ||'<p>No hearings this day.</p>')}
-VIEWS.diary=function(){const t=todayISO(),tm=addDays(t,1);
- const needs=DB.cases.filter(k=>k.status==='Running'&&!k.next);
- const tomorrow=DB.cases.filter(k=>k.status==='Running'&&k.next===tm);
- const pull=DB.files.filter(f=>tomorrow.some(k=>k.id===f.case));
- let body='';
- if(diaryMode==='day')body=`<div class="row"><button class="btn ghost small" onclick="diaryDate=addDays(diaryDate,-1);render()">â† Prev</button>
-  <input type="date" value="${diaryDate}" style="flex:0 1 180px" onchange="diaryDate=this.value;render()">
-  <button class="btn ghost small" onclick="diaryDate=addDays(diaryDate,1);render()">Next â†’</button>
-  <button class="btn ghost small" onclick="diaryDate=todayISO();render()">Today</button>
-  ${isHoliday(diaryDate)?'<span class="pill warn">âš  '+esc(holidayName(diaryDate))+'</span>':''}
-  <span class="sp"></span><button class="btn small" onclick="printDayList()">ğŸ–¨ Print day list</button></div>
-  <h2>${fmt(diaryDate)}${diaryDate===t?' Â· Today':diaryDate===tm?' Â· Tomorrow':''}</h2>${diaryDayHtml(diaryDate)}`;
- else if(diaryMode==='week'){const days=[...Array(7)].map((_,i)=>addDays(t,i));
-  body=days.map(d=>{const ks=diaryCases(d),os=DB.orders.filter(o=>o.expires===d);
-   return `<h2>${fmt(d)}${d===t?' Â· Today':''}${isHoliday(d)?' <span class="pill warn">'+esc(holidayName(d))+'</span>':''}</h2>
-   <div class="list">${ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill">${esc(COURTS[k.court])}</span><div><b>Sl. ${esc(k.serial||'â€”')} Â· ${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} Â· ${esc(k.bench||'')} Â· Counsel ${esc(k.handler||'â€”')} Â· ${esc(k.locker||'')}</div></div><span class="sp"></span><span class="pill">${esc(k.purpose||'')}</span></div>`).join('')}
-   ${os.map(o=>`<div class="item"><span class="pill bad">Order runs out</span><b>${esc(o.type)}</b><span>${esc(caseLabel(caseById(o.case)))}</span></div>`).join('')}
-   ${(!ks.length&&!os.length)?'<div class="empty">No dates.</div>':''}</div>`}).join('')}
- else{const base=new Date();base.setDate(1);base.setMonth(base.getMonth()+diaryMonthOff);
-  const y=base.getFullYear(),mo=base.getMonth(),first=new Date(y,mo,1),startDow=first.getDay(),dim=new Date(y,mo+1,0).getDate();
-  const cells=[];for(let i=0;i<startDow;i++)cells.push(null);for(let d=1;d<=dim;d++)cells.push(y+'-'+String(mo+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'));
-  body=`<div class="row"><button class="btn ghost small" onclick="diaryMonthOff--;render()">â† Prev month</button>
-   <h2 style="margin:0">${first.toLocaleDateString('en-GB',{month:'long',year:'numeric'})}</h2>
-   <button class="btn ghost small" onclick="diaryMonthOff++;render()">Next month â†’</button><span class="sp"></span>
-   <span class="mut"><i class="dot" style="background:var(--violet)"></i> Hearing <i class="dot" style="background:var(--bad)"></i> Order expiry <i class="dot" style="background:#f2994a"></i> Task due</span></div>
-   <div class="cal">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-h">${d}</div>`).join('')}
-   ${cells.map(d=>{if(!d)return '<div class="cal-d blank"></div>';
-    const h=DB.cases.filter(k=>k.status==='Running'&&k.next===d&&(diaryCourt==='all'||k.court===diaryCourt)).length;
-    const o=DB.orders.filter(x=>x.expires===d).length,tk=DB.tasks.filter(x=>x.status!=='Done'&&x.due===d).length;
-    return `<div class="cal-d clickable ${isHoliday(d)?'holiday':''} ${d===t?'today':''}" onclick="diaryDate='${d}';diaryMode='day';render()">
-     <b>${+d.slice(8)}</b>${isHoliday(d)?'<div class="mut" style="font-size:12px">'+esc(holidayName(d))+'</div>':''}
-     <div>${h?'<i class="dot" style="background:var(--violet)"></i>'.repeat(Math.min(h,4))+' <span class="mut">'+h+'</span>':''}
-     ${o?'<i class="dot" style="background:var(--bad)"></i>':''}${tk?'<i class="dot" style="background:#f2994a"></i>':''}</div></div>`}).join('')}</div>`}
- return `<div class="row"><h2 style="margin:0">Court diary</h2><span class="sp"></span>
- <div class="tabs" style="margin:0">${[['day','Day'],['week','Week'],['month','Month']].map(([v,l])=>`<button class="${diaryMode===v?'on':''}" onclick="diaryMode='${v}';render()">${l}</button>`).join('')}</div>
- <select style="flex:0 1 210px" onchange="diaryCourt=this.value;render()"><option value="all">All courts</option>
- ${Object.entries(COURTS).map(([v,l])=>`<option value="${v}" ${diaryCourt===v?'selected':''}>${l}</option>`).join('')}</select></div>
- <div style="margin-top:16px">${body}</div>
- <h2>Tomorrow brief â€” ${fmt(tm)}</h2><div class="grid">
-  <div class="card"><h3>Hearings tomorrow (${tomorrow.length})</h3><div class="list" style="margin-top:10px">
-   ${tomorrow.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.purpose||'')} Â· ${esc(k.bench||'')} Â· Counsel ${esc(k.handler||'â€”')}</div></div><span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}','hearing')">Remind client</button></div>`).join('')||'<div class="empty">No hearings tomorrow.</div>'}</div></div>
-  <div class="card"><h3>Pull these files tonight (${pull.length})</h3><div class="list" style="margin-top:10px">
-   ${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} Â· ${esc(f.status)}${f.outTo?' Â· out to '+esc(f.outTo):''}</span></div>`).join('')||'<div class="empty">No paper files to pull.</div>'}</div>
-   <button class="btn ghost small" style="margin-top:10px" onclick="page='files';render()">Open file register</button>
-   <button class="btn ghost small" style="margin-top:10px" onclick="page='reminders';render()">Reminders queue</button></div></div>
- <div class="card"><h3>Court holidays</h3><p class="mut">Fridayâ€“Saturday weekend is automatic. Add vacation / public holidays â€” diary warns if a next date falls on a holiday.</p>
- <div class="row"><input type="date" id="hol-date" style="flex:0 1 180px"><input id="hol-name" placeholder="Holiday name (e.g. Court vacation)" style="flex:1"><button class="btn small" onclick="addHoliday()">Add holiday</button></div>
- <div class="list" style="margin-top:12px">${DB.holidays.map((x,i)=>({x,i})).sort((a,b)=>a.x.date.localeCompare(b.x.date)).map(({x,i})=>`<div class="item"><b>${fmt(x.date)}</b><span>${esc(x.name)}</span><span class="sp"></span><button class="btn ghost small" onclick="DB.holidays.splice(${i},1);save();render()">Remove</button></div>`).join('')||'<div class="empty">No extra holidays added.</div>'}</div></div>
- <h2>Needs a date (${needs.length})</h2><div class="list">${needs.map(k=>`<div class="item"><b>${esc(caseLabel(k))}</b><span>${esc(k.petitioner)} vs ${esc(k.respondent)}</span><span class="mut">Counsel ${esc(k.handler||'â€”')}</span><span class="sp"></span><button class="btn small" onclick="setNext('${k.id}')">Set date</button></div>`).join('')||'<div class="empty">Every running case has a date.</div>'}</div>`};
-/* ---- Files ---- */
-FORMS.file={title:'Add paper file',fields:()=>F('no','File no.',inp('no','MF-005','text','required'))+F('case','Case',caseSel())+F('place','Folder / locker place',inp('place','Locker A Â· Shelf 2','text','required'),1)+F('status','Status',sel('status',['In place','Out','Missing'])),
- save:d=>{DB.files.unshift({id:'f'+Date.now(),outTo:'',since:'',...d});logActivity('Added paper file '+d.no+' at '+d.place,d.case,(caseById(d.case)||{}).client)},go:'files'};
-FORMS.doc.go='files';
-function moveFile(id){const f=DB.files.find(x=>x.id===id);if(!f)return;
- const place=prompt('Move file '+f.no+' to folder / locker',f.place);if(place===null)return;
- const status=prompt('Status: In place / Out / Missing',f.status);if(status===null)return;
- f.place=place;f.status=['In place','Out','Missing'].includes(status)?status:f.status;
- f.outTo=f.status==='Out'?(prompt('Out to whom?',f.outTo||'Junior â€” Tanvir')||''):'';f.since=f.status==='Out'?todayISO():'';
- const k=caseById(f.case);if(k)k.locker=place+' Â· Folder '+f.no;
- logActivity('Moved file '+f.no+' to '+place+' ('+f.status+(f.outTo?', out to '+f.outTo:'')+')',f.case,k?k.client:'');
- save();render();toast('File '+f.no+' moved â€” logged')}
-VIEWS.files=function(){const tm=addDays(todayISO(),1);
- const pull=DB.files.filter(f=>{const k=caseById(f.case);return k&&k.next===tm});
- const places={};DB.files.forEach(f=>places[f.place]=(places[f.place]||0)+1);
- const missingDocs=DB.cases.flatMap(k=>(k.checklist||[]).filter(d=>!d.done).map(d=>({k,name:d.name})));
- return `<div class="row"><h2 style="margin:0">Client file management</h2><span class="sp"></span>
- <button class="btn ghost small" onclick="openForm('doc')">+ Add document</button><button class="btn small" onclick="openForm('file')">+ Add file</button></div>
- <div class="grid" style="margin-top:16px">
- <div class="card kpi"><b>${DB.files.length}</b><span>Physical files</span></div>
- <div class="card kpi"><b>${DB.files.filter(f=>f.status==='Out').length}</b><span>Files out</span></div>
- <div class="card kpi"><b>${DB.files.filter(f=>f.status==='Missing').length}</b><span>Files missing</span></div>
- <div class="card kpi"><b>${missingDocs.length}</b><span>Documents missing</span></div></div>
- <h2>Pull list â€” tomorrow ${fmt(tm)}</h2><div class="list">${pull.map(f=>`<div class="item"><b>${esc(f.no)}</b><span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} Â· ${esc(f.status)}${f.outTo?' Â· out to '+esc(f.outTo)+' since '+fmt(f.since):''}</span><span class="sp"></span><button class="btn ghost small" onclick="moveFile('${f.id}')">Move</button></div>`).join('')||'<div class="empty">No files to pull for tomorrow.</div>'}</div>
- <h2>Places â€” folders & lockers</h2><div class="list">${Object.entries(places).sort().map(([p,n])=>`<div class="item"><b>${esc(p)}</b><span class="sp"></span><span class="pill">${n} file(s)</span></div>`).join('')||'<div class="empty">No places yet.</div>'}</div>
- <h2>Physical file register</h2><div style="overflow:auto"><table><tr><th>File no.</th><th>Case</th><th>Client</th><th>Folder / locker</th><th>Status</th><th>Out to / since</th><th></th></tr>
- ${DB.files.filter(f=>matchQ(f.no+' '+f.place+' '+caseLabel(caseById(f.case))+' '+clientName((caseById(f.case)||{}).client))).map(f=>{const k=caseById(f.case);
-  return `<tr><td><b>${esc(f.no)}</b></td><td class="clickable" onclick="caseDetail('${f.case}')"><b>${esc(caseLabel(k))}</b><div class="mut">Hearing ${k&&k.next?fmt(k.next):'â€”'}</div></td>
-  <td>${esc(clientName(k?k.client:''))}</td><td>${esc(f.place)}</td>
-  <td><span class="pill ${f.status==='In place'?'ok':f.status==='Missing'?'bad':'warn'}">${esc(f.status)}</span></td>
-  <td>${f.outTo?esc(f.outTo)+'<div class="mut">since '+fmt(f.since)+'</div>':'â€”'}</td>
-  <td><button class="btn ghost small" onclick="moveFile('${f.id}')">Move file</button></td></tr>`}).join('')}</table></div>
- <h2>Document register</h2><div style="overflow:auto"><table><tr><th>Document</th><th>Type</th><th>Case</th><th>Client</th><th>Link / place</th><th>Date</th><th>Visibility</th></tr>
- ${DB.docs.map(d=>`<tr><td><b>${esc(d.title)}</b></td><td><span class="pill">${esc(d.type)}</span></td><td>${esc(caseLabel(caseById(d.case)))}</td>
- <td>${esc(clientName(d.client||(caseById(d.case)||{}).client))}</td><td>${d.link?'<a href="'+esc(d.link)+'" target="_blank" rel="noopener">Open link</a>':esc(d.place||'â€”')}</td>
- <td>${fmt(d.date)}</td><td>${d.priv?'<span class="pill grey">Only me</span>':'<span class="pill ok">Team</span>'}</td></tr>`).join('')||'<tr><td colspan="7"><div class="empty">No documents registered.</div></td></tr>'}</table></div>
- <h2>Missing documents across chamber (${missingDocs.length})</h2><div class="list">
- ${missingDocs.map(({k,name})=>`<div class="item"><span class="pill bad">Missing</span><b>${esc(name)}</b><span>${esc(caseLabel(k))}</span><span class="mut">${esc(clientName(k.client))} Â· Counsel ${esc(k.handler||'â€”')}</span><span class="sp"></span>
- <button class="btn ghost small" onclick="caseDetail('${k.id}')">Open case</button><button class="btn small" onclick="notifyComposer('${k.client}','${k.id}','document')">Ask client</button></div>`).join('')||'<div class="empty">No missing documents. ğŸ‰</div>'}</div>`};
-/* ---- Client history summary ---- */
-function clientSummary(c){const ks=DB.cases.filter(k=>k.client===c.id),ms=DB.matters.filter(m=>m.client===c.id);
- const dates=[...ks.map(k=>k.filed),...ms.map(m=>m.opened)].filter(Boolean).sort();
- const courts=[...new Set(ks.map(k=>COURTS[k.court]||k.court))];
- const agreed=ks.reduce((s,k)=>s+k.feeAgreed,0),received=ks.reduce((s,k)=>s+k.feeReceived,0),due=Math.max(0,agreed-received);
- const missing=ks.flatMap(k=>(k.checklist||[]).filter(d=>!d.done).map(d=>d.name+' ('+caseLabel(k)+')'));
- const acts=DB.activity.filter(a=>a.client===c.id).slice().sort((a,b)=>b.at.localeCompare(a.at));
- const notifs=DB.notifications.filter(n=>n.client===c.id).slice().sort((a,b)=>b.at.localeCompare(a.at));
- const upcoming=ks.filter(k=>k.status==='Running'&&k.next).sort((a,b)=>a.next.localeCompare(b.next))[0];
- const nextAction=ks.filter(k=>k.status==='Running'&&k.nextAction).map(k=>k.nextAction+' â€” '+caseLabel(k))[0]||'â€”';
- const events=[];
- ks.forEach(k=>{events.push({at:k.filed,text:'Case filed: '+caseLabel(k)+' ('+(COURTS[k.court]||'')+')'});
-  if(k.next)events.push({at:k.next,text:'Hearing: '+caseLabel(k)+' â€” '+(k.purpose||'')})});
- ms.forEach(m=>events.push({at:m.opened,text:'Matter opened: '+m.title+' ('+m.status+')'}));
- acts.forEach(a=>events.push({at:a.at,text:a.actor+': '+a.action}));
- notifs.forEach(n=>events.push({at:n.at,text:n.channel+' sent: '+n.template}));
- DB.docs.filter(d=>d.client===c.id||ks.some(k=>k.id===d.case)).forEach(d=>events.push({at:d.date,text:'Document: '+d.title+' ('+d.type+')'}));
- events.sort((a,b)=>(b.at||'').localeCompare(a.at||''));
- const text=`${c.name} â€” client since ${dates.length?fmt(dates[0]):'â€”'}. ${ks.length} case(s): ${ks.filter(k=>k.status==='Running').length} running, ${ks.filter(k=>k.status==='Disposed').length} disposed, in ${courts.join(', ')||'no court yet'}. Fees agreed ${money(agreed)}, received ${money(received)}, due ${money(due)}. ${missing.length?missing.length+' document(s) missing: '+missing.join('; ')+'.':'No documents missing.'} Next hearing: ${upcoming?fmt(upcoming.next)+' â€” '+caseLabel(upcoming)+' ('+(upcoming.purpose||'')+')':'none fixed'}. Next action: ${nextAction}. Last activity: ${acts.length?fmt(acts[0].at)+' â€” '+acts[0].action:'â€”'}. Last notification: ${notifs.length?fmt(notifs[0].at)+' via '+notifs[0].channel+' ('+notifs[0].template+')':'none sent'}.`;
- return {ks,ms,dates,courts,agreed,received,due,missing,acts,notifs,upcoming,nextAction,events,text}}
-function copySummary(id){const c=DB.clients.find(x=>x.id===id);const text=clientSummary(c).text;
- const done=()=>toast('History summary copied');
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
- else fallbackCopy(text,done)}
-function fallbackCopy(text,done){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
- try{document.execCommand('copy')}catch(e){}ta.remove();done()}
-function printClientSummary(id){const c=DB.clients.find(x=>x.id===id),s=clientSummary(c);
- printSection(printHead('Client history summary',c.name)+`<p>${esc(s.text)}</p><h3>Timeline</h3>`+
- s.events.map(e=>`<div class="print-row"><b>${fmt(e.at)}</b> â€” ${esc(e.text)}</div>`).join(''))}
-function clientLinkSection(c){const links=DB.clientLinks.filter(l=>l.client===c.id);
- return `<h3>Client page link</h3><p class="mut">Shareable page: client sees their cases, next dates and fee due â€” nothing else. Revoke anytime.</p>
- <div class="list">${links.map(l=>`<div class="item"><div style="word-break:break-all"><b>${esc(l.url)}</b><div class="mut">Created ${fmt(l.at)} Â· ${l.revoked?'Revoked':'Active'}</div></div><span class="sp"></span>
- ${l.revoked?'<span class="pill bad">Revoked</span>':`<button class="btn ghost small" onclick="copyText('${esc(l.url)}')">Copy</button><button class="btn ghost small" onclick="revokeClientLink('${l.id}','${c.id}')">Revoke</button>`}</div>`).join('')||'<div class="empty">No client page link yet.</div>'}</div>
- <button class="btn small" style="margin-top:10px" onclick="createClientLink('${c.id}')">Create link</button>`}
-function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>toast('Copied'));else fallbackCopy(t,()=>toast('Copied'))}
-function createClientLink(id){const token=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
- DB.clientLinks.unshift({id:'cl'+Date.now(),client:id,url:'https://mindcrm.example/client/'+token,at:todayISO(),revoked:false});
- logActivity('Created client page link','',id);save();clientDetail(id);toast('Client page link created')}
-function revokeClientLink(linkId,clientId){const l=DB.clientLinks.find(x=>x.id===linkId);if(l)l.revoked=true;
- logActivity('Revoked client page link','',clientId);save();clientDetail(clientId);toast('Link revoked')}
-clientDetail=function(id){const c=DB.clients.find(x=>x.id===id);if(!c)return;ensureData();
- const s=clientSummary(c);
- openDrawer(`<div class="row"><span class="pill">${esc(c.type)}</span><span class="pill grey">Prefers ${esc(c.pref)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <h2>${esc(c.name)}</h2>
- <dl class="kv"><dt>Phone</dt><dd>${esc(c.phone||'â€”')}</dd><dt>Email</dt><dd>${esc(c.email||'â€”')}</dd>
- <dt>Referred by</dt><dd>${esc(c.referred||'â€”')}</dd><dt>Fee due</dt><dd><b>${money(s.due)}</b></dd></dl>
- <div class="card" style="box-shadow:none"><h3>History summary</h3><p style="margin:6px 0">${esc(s.text)}</p>
- <div class="row"><button class="btn ghost small" onclick="copySummary('${c.id}')">â§‰ Copy summary</button>
- <button class="btn ghost small" onclick="printClientSummary('${c.id}')">ğŸ–¨ Print summary</button></div></div>
- <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:14px">
- <div class="card kpi"><b>${s.ks.length}</b><span>Cases (${s.ks.filter(k=>k.status==='Running').length} running)</span></div>
- <div class="card kpi"><b>${money(s.received)}</b><span>Fees received</span></div>
- <div class="card kpi"><b>${s.missing.length}</b><span>Docs missing</span></div>
- <div class="card kpi"><b>${s.upcoming?fmt(s.upcoming.next):'â€”'}</b><span>Next hearing</span></div></div>
- <div class="row"><button class="btn small" onclick="notifyComposer('${c.id}','','hearing')">ğŸ”” Hearing reminder</button>
- <button class="btn ghost small" onclick="notifyComposer('${c.id}','','payment')">Payment reminder</button>
- <button class="btn ghost small" onclick="notifyComposer('${c.id}','','document')">Document needed</button></div>
- <h3>Cases (${s.ks.length})</h3><div class="list">${s.ks.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">Counsel ${esc(k.handler||'â€”')} Â· Hearing ${k.next?fmt(k.next):'â€”'} ${esc(k.purpose||'')} Â· ${esc(k.locker||'')} Â· Due ${money(caseDue(k))} Â· Docs ${(k.checklist||[]).filter(d=>d.done).length}/${(k.checklist||[]).length}</div></div><span class="sp"></span><span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span></div>`).join('')||'<div class="empty">No cases yet.</div>'}</div>
- ${s.ms.length?`<h3>Matters (${s.ms.length})</h3><div class="list">${s.ms.map(m=>`<div class="item"><div><b>${esc(m.title)}</b><div class="mut">${esc(m.nature)} Â· Opposite: ${esc(m.opposite)}</div></div><span class="sp"></span><span class="pill">${esc(m.status)}</span></div>`).join('')}</div>`:''}
- ${clientBillingSection(c)}
- ${clientLinkSection(c)}
- <h3 style="margin-top:18px">Client timeline</h3><div class="list">
- ${s.events.map(e=>`<div class="item"><b>${fmt(e.at)}</b><span>${esc(e.text)}</span></div>`).join('')||'<div class="empty">No history yet.</div>'}</div>`)};
-/* ---- Court lists (LexFlow parity) ---- */
-function decideConfirm(id,decision){const q=DB.confirmQueue.find(x=>x.id===id);if(!q)return;
- q.status=decision;const k=caseById(q.case);
- if(decision==='confirmed'&&k){k.listed=true;if(!k.next)k.next=todayISO();if(!k.serial)k.serial='4'}
- logActivity((decision==='confirmed'?'Confirmed cause-list match: ':'Rejected cause-list match: ')+q.entry,q.case,k?k.client:'');
- save();render();toast(decision==='confirmed'?'Match confirmed â€” case listed':'Match rejected')}
-VIEWS.courtlists=function(){const t=todayISO();
- const listed=DB.cases.filter(k=>k.status==='Running'&&k.next===t&&(k.court==='appellate'||k.court==='high_court'||k.listed));
- const pending=DB.confirmQueue.filter(q=>q.status==='pending');
- return `<div class="row"><h2 style="margin:0">Court lists â€” ${fmt(t)}</h2><span class="sp"></span>
- <span class="mut">Supreme Court cause lists matched to your cases. Verify on the official list before court.</span></div>
- <h2>My cases listed today (${listed.length})</h2><div class="list">
- ${listed.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill">${esc(COURTS[k.court])}</span>
- <div><b>Sl. ${esc(k.serial||'â€”')} Â· ${esc(caseLabel(k))}</b><div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} Â· ${esc(k.bench||'')} Â· ${esc(k.purpose||'')} Â· Counsel ${esc(k.handler||'â€”')} Â· ${esc(k.locker||'')}</div></div>
- <span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();notifyComposer('${k.client}','${k.id}','hearing')">Notify client</button></div>`).join('')||'<div class="empty">No Supreme Court listings matched today. Judge Court dates stay in the diary.</div>'}</div>
- <h2>Confirm uncertain matches (${pending.length})</h2><p class="mut">Fuzzy matches never auto-alert. Confirm only if this is truly your case.</p><div class="list">
- ${pending.map(q=>{const k=caseById(q.case);return `<div class="item"><div><b>${esc(q.entry)}</b><div class="mut">Possible match: ${esc(caseLabel(k))} â€” ${esc(clientName(k?k.client:''))} Â· ${esc(q.score)}</div></div>
- <span class="sp"></span><button class="btn small" onclick="decideConfirm('${q.id}','confirmed')">Confirm</button>
- <button class="btn ghost small" onclick="decideConfirm('${q.id}','rejected')">Reject</button></div>`}).join('')||'<div class="empty">Confirm queue clear. ğŸ‰</div>'}</div>
- ${DB.confirmQueue.some(q=>q.status!=='pending')?`<h2>Decided</h2><div class="list">${DB.confirmQueue.filter(q=>q.status!=='pending').map(q=>`<div class="item"><span class="pill ${q.status==='confirmed'?'ok':'bad'}">${esc(q.status)}</span><span>${esc(q.entry)}</span></div>`).join('')}</div>`:''}
- <h2>Court notices</h2><div class="list">
- ${DB.notices.map(n=>`<div class="item"><div><b>${esc(n.title)}</b><div class="mut">${esc(n.source)} Â· ${fmt(n.at)}</div></div></div>`).join('')||'<div class="empty">No notices.</div>'}</div>
- <p class="mut">Not affiliated with the Supreme Court of Bangladesh. Cause-list data is matched from the official published lists; always verify bench, serial and result on the official list.</p>`};
-/* ---- Saved views on Cases ---- */
-const _casesView=VIEWS.cases;
-VIEWS.cases=function(){const bar=`<div class="row" style="margin-bottom:12px"><b>Saved views:</b>
- ${DB.savedViews.map((v,i)=>`<button class="btn ghost small" onclick="applySavedView(${i})">${esc(v.name)}</button><button class="btn ghost small" title="Delete view" onclick="DB.savedViews.splice(${i},1);save();render()">âœ•</button>`).join('')||'<span class="mut">none yet</span>'}
- <button class="btn ghost small" onclick="saveView()">+ Save current view</button></div>`;
- return bar+_casesView()};
-function saveView(){const name=prompt('Name this view (court + status + search)');if(!name)return;
- DB.savedViews.push({name,courtTab,statusTab,q:$('#q').value});save();render();toast('View saved: '+name)}
-function applySavedView(i){const v=DB.savedViews[i];if(!v)return;courtTab=v.courtTab;statusTab=v.statusTab;$('#q').value=v.q||'';render()}
-/* ---- Clients page: link generator note ---- */
-const _clientsView=VIEWS.clients;
-VIEWS.clients=function(){return _clientsView().replace(/<p class="mut">Client pages:[\s\S]*?<\/p>/,
- '<p class="mut">Open a client to generate a revocable client-page link (cases, next dates, fee due only), copy their history summary, or print it.</p>')};
-/* ---- Reports builder ---- */
-function reportData(){const inRange=d=>d&&d>=repFrom&&d<=repTo;
- const courtOk=k=>repCourt==='all'||k.court===repCourt, handlerOk=k=>repHandler==='all'||k.handler===repHandler;
- const cases=DB.cases.filter(k=>courtOk(k)&&handlerOk(k));
- if(repType==='register')return{title:'Case register',cols:['Case','Parties','Court / Bench','Client','Counsel','Next date','Status','Fee due'],
-  rows:cases.map(k=>[caseLabel(k),k.petitioner+' vs '+k.respondent,(COURTS[k.court]||'')+' Â· '+(k.bench||''),clientName(k.client),k.handler||'â€”',k.next?fmt(k.next):'Needs date',k.status,money(caseDue(k))])};
- if(repType==='hearings')return{title:'Hearing list '+fmt(repFrom)+' â€“ '+fmt(repTo),cols:['Date','Sl.','Case','Purpose','Court / Bench','Client','Counsel','Locker'],
-  rows:cases.filter(k=>k.status==='Running'&&inRange(k.next)).sort((a,b)=>a.next.localeCompare(b.next))
-   .map(k=>[fmt(k.next),k.serial||'â€”',caseLabel(k),k.purpose||'â€”',(COURTS[k.court]||'')+' Â· '+(k.bench||''),clientName(k.client),k.handler||'â€”',k.locker||'â€”'])};
- if(repType==='fees'){const t=todayISO();const bucket=d=>{const age=Math.floor((new Date(t)-new Date(d||t))/864e5);
-   return age<=30?'0â€“30 days':age<=60?'31â€“60 days':age<=90?'61â€“90 days':'90+ days'};
-  return{title:'Fees due aging',cols:['Client','Case','Filed','Aging','Agreed','Received','Due'],
-   rows:cases.filter(k=>k.feeAgreed>k.feeReceived).sort((a,b)=>(b.feeAgreed-b.feeReceived)-(a.feeAgreed-a.feeReceived))
-    .map(k=>[clientName(k.client),caseLabel(k),fmt(k.filed),bucket(k.filed),money(k.feeAgreed),money(k.feeReceived),money(k.feeAgreed-k.feeReceived)])}}
- if(repType==='counselNames'){const names=[...new Set([...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
-  return{title:'Counsel workload',cols:['Counsel','Running cases','Hearings next 7 days','Needs date','Open tasks','Overdue tasks','Fee due on cases'],
-   rows:names.map(n=>{const ks=DB.cases.filter(k=>k.handler===n&&k.status==='Running'&&courtOk(k));
-    const ts=DB.tasks.filter(x=>x.assignee===n&&x.status!=='Done');
-    return[n,ks.length,ks.filter(k=>k.next&&k.next<=addDays(todayISO(),7)).length,ks.filter(k=>!k.next).length,
-     ts.length,ts.filter(x=>x.due<todayISO()).length,money(ks.reduce((s,k)=>s+caseDue(k),0))]})}}
- if(repType==='clients')return{title:'Client summary',cols:['Client','Since','Cases','Running','Courts','Fees received','Fee due','Docs missing','Next hearing'],
-  rows:DB.clients.map(c=>{const s=clientSummary(c);return[c.name,s.dates.length?fmt(s.dates[0]):'â€”',s.ks.length,
-   s.ks.filter(k=>k.status==='Running').length,s.courts.join(', ')||'â€”',money(s.received),money(s.due),s.missing.length,
-   s.upcoming?fmt(s.upcoming.next):'â€”']})};
- if(repType==='orders')return{title:'Orders expiring',cols:['Expires','Order','Case','Client','Granted','Note'],
-  rows:DB.orders.filter(o=>inRange(o.expires)&&courtOk(caseById(o.case)||{})).sort((a,b)=>a.expires.localeCompare(b.expires))
-   .map(o=>{const k=caseById(o.case);return[fmt(o.expires),o.type,caseLabel(k),clientName(k?k.client:''),fmt(o.granted),o.note||'']})};
- if(repType==='billing'){const rows=[];cases.forEach(k=>{ensureBillingCase(k);
-   (k.invoices||[]).forEach(inv=>{const paid=invoicePaid(k,inv.id);
-    rows.push([inv.number,fmt(inv.date),fmt(inv.due),clientName(k.client),caseLabel(k),money(inv.amount),money(paid),money(Math.max(0,inv.amount-paid)),invoiceStatus(k,inv),
-     (k.payments||[]).filter(x=>x.invoiceId===inv.id).map(x=>fmt(x.date)+' '+money(x.amount)+' '+x.method).join('; ')||'â€”'])})});
-  return{title:'Invoices & partial payments',cols:['Invoice','Issued','Due','Client','Case','Amount','Paid','Outstanding','Status','Partial payments'],rows}}
- if(repType==='docs')return{title:'Documents missing',cols:['Document','Case','Client','Counsel','Next hearing'],
-  rows:cases.flatMap(k=>(k.checklist||[]).filter(d=>!d.done).map(d=>[d.name,caseLabel(k),clientName(k.client),k.handler||'â€”',k.next?fmt(k.next):'â€”']))};
- const months=[];const base=new Date();base.setDate(1);
- for(let i=5;i>=0;i--){const d=new Date(base.getFullYear(),base.getMonth()-i,1);
-  const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  const inMonth=x=>x&&x.slice(0,7)===key;
-  months.push([d.toLocaleDateString('en-GB',{month:'short',year:'numeric'}),
-   DB.matters.filter(m=>inMonth(m.opened)).length,
-   DB.cases.filter(k=>inMonth(k.filed)).length,
-   DB.cases.filter(k=>k.status==='Disposed'&&inMonth(k.disposedOn||k.filed)).length,
-   DB.cases.filter(k=>inMonth(k.next)).length,
-   money(DB.cases.filter(k=>inMonth(k.filed)).reduce((s,k)=>s+k.feeReceived,0)),
-   money(DB.cases.filter(k=>inMonth(k.filed)).reduce((s,k)=>s+caseDue(k),0))])}
- return{title:'Monthly practice (last 6 months)',cols:['Month','Matters opened','Cases filed','Disposed','Hearings listed','Fees received (filed)','Fee due (filed)'],rows:months}}
-function exportReportCsv(){const r=reportData();
- const csv=[r.cols,...r.rows].map(row=>row.map(c=>{let v=String(c);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}).join(',')).join('\n');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
- a.download='mindcrm-'+repType+'-report.csv';a.click();toast('CSV exported: '+r.title)}
-function printReport(){const r=reportData();
- printSection(printHead(r.title,fmt(repFrom)+' â€“ '+fmt(repTo))+
- `<table><tr>${r.cols.map(c=>'<th>'+esc(c)+'</th>').join('')}</tr>
- ${r.rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')}</table>
- <p>${r.rows.length} row(s)</p>`)}
-VIEWS.reports=function(){const r=reportData();
- const counselNames=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];
- const types=[['register','Case register'],['hearings','Hearing list'],['fees','Fees due aging'],['counselNames','Counsel workload'],
-  ['clients','Client summary'],['billing','Invoices & partial payments'],['orders','Orders expiring'],['docs','Documents missing'],['monthly','Monthly practice']];
- return `<div class="card"><h3>Report builder</h3>
- <div class="row">
- <select style="flex:1 1 200px" onchange="repType=this.value;render()">${types.map(([v,l])=>`<option value="${v}" ${repType===v?'selected':''}>${l}</option>`).join('')}</select>
- <label style="flex:0 1 170px">From<input type="date" value="${repFrom}" onchange="repFrom=this.value;render()"></label>
- <label style="flex:0 1 170px">To<input type="date" value="${repTo}" onchange="repTo=this.value;render()"></label>
- <select style="flex:0 1 190px" onchange="repCourt=this.value;render()"><option value="all">All courts</option>
- ${Object.entries(COURTS).map(([v,l])=>`<option value="${v}" ${repCourt===v?'selected':''}>${l}</option>`).join('')}</select>
- <select style="flex:0 1 190px" onchange="repHandler=this.value;render()"><option value="all">All counsel</option>
- ${counselNames.map(h=>`<option ${repHandler===h?'selected':''}>${esc(h)}</option>`).join('')}</select>
- <button class="btn small" onclick="printReport()">ğŸ–¨ Print / Save PDF</button>
- <button class="btn ghost small" onclick="exportReportCsv()">â¬‡ Export CSV</button></div></div>
- <h2>${esc(r.title)} <span class="pill">${r.rows.length} row(s)</span></h2>
- <div style="overflow:auto"><table><tr>${r.cols.map(c=>'<th>'+esc(c)+'</th>').join('')}</tr>
- ${r.rows.map(row=>'<tr>'+row.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+r.cols.length+'"><div class="empty">No rows for these filters.</div></td></tr>'}
- </table></div>`};
+OOœİ[K™\Ü^OIÛ›Û™IËŒ
+_B›]Ô[™[™ÏY˜[ÙNÂ™Øİ[Y[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆÛÛœİYÏYØİ[Y[˜Xİ]™Q[[Y[YÓ˜[YK\[™ÏVÉÒS”U	Ë	ÕVT‘PIË	ÔÑSPÕ	×Kš[˜ÛY\ÊYÊNÂˆYŠKšÙ^OOOIÑ\ØØ\IÊ^ØÛÜÙQ˜]Ù\Š
+NØÛÛœİÏI
+	ÈÜÙ›Ü	ÊNÚYŠÊ\Ëš[›™\’SIÉÎÜ™]\›ŸBˆYŠ\[™Ê\™]\›ÂˆYŠKšÙ^OOOIËÉÊ^ÙKœ™]™[Y˜][
+
+NÉ
+	ÈÜIÊK™›Øİ\Ê
+NÜ™]\›ŸBˆYŠKšÙ^OOOIÏÉÊ^ÜÚÜİ]Ò[
+
+NÜ™]\›ŸBˆYŠKšÙ^OOOIÛ‰ßKšÙ^OOOIÓ‰Ê^ÛÜ[‘›Ü›J	ØØ\ÙIÊNÜ™]\›ŸBˆYŠKšÙ^OOOIÙÉßKšÙ^OOOIÑÉÊ^ÙÔ[™[™Ï]YNÜÙ][Y[İ]
 
 
-/* ===== Chamber billing: quotations, invoices, partial payments ===== */
-function billSeq(prefix){const n=DB.cases.reduce((s,k)=>s+((k.quotations||[]).length+(k.invoices||[]).length),0)+1;
- return prefix+'-'+new Date().getFullYear()+'-'+String(n).padStart(3,'0')}
-function ensureBillingCase(k){const t=todayISO();
- if(!k.quotations)k.quotations=k.feeAgreed?[{id:'q-'+k.id,number:'QT-'+k.year+'-'+k.id.slice(1).padStart(3,'0'),
-  date:k.filed||t,due:addDays(k.filed||t,14),amount:k.feeAgreed,status:k.feeReceived>0?'accepted':'sent'}]:[];
- if(!k.invoices)k.invoices=(k.feeAgreed&&(k.feeReceived>0||k.status==='Disposed'))?[{id:'inv-'+k.id,
-  number:'INV-'+k.year+'-'+k.id.slice(1).padStart(3,'0'),date:k.filed||t,due:addDays(k.filed||t,30),
-  amount:k.feeAgreed,status:'unpaid'}]:[];
- if(!k.payments){k.payments=[];
-  if(k.feeReceived>0){const inv=k.invoices[0];
-   if(k.feeReceived>=20000){const first=Math.round(k.feeReceived*0.6);
-    k.payments.push({id:'pay-'+k.id+'-1',date:addDays(k.filed||t,7),amount:first,method:'bank',ref:'Opening payment 1',invoiceId:inv?inv.id:''});
-    k.payments.push({id:'pay-'+k.id+'-2',date:addDays(k.filed||t,21),amount:k.feeReceived-first,method:'cheque',ref:'Opening payment 2',invoiceId:inv?inv.id:''});
-   }else k.payments.push({id:'pay-'+k.id+'-1',date:addDays(k.filed||t,7),amount:k.feeReceived,method:'cash',ref:'Opening payment',invoiceId:inv?inv.id:''});
-  }}
- if(k.payments.length)k.feeReceived=k.payments.reduce((s,x)=>s+(+x.amount||0),0);
- return k}
-function ensureBilling(){DB.cases.forEach(ensureBillingCase)}
-const _ensureDataBase=ensureData;
-ensureData=function(){_ensureDataBase();ensureBilling()};
-function invoicePaid(k,invId){return (k.payments||[]).filter(x=>x.invoiceId===invId).reduce((s,x)=>s+(+x.amount||0),0)}
-function invoiceStatus(k,inv){const paid=invoicePaid(k,inv.id);
- if(paid>=inv.amount)return 'paid';if(paid>0)return inv.due<todayISO()?'partial Â· overdue':'partial';
- return inv.due<todayISO()?'overdue':'unpaid'}
-function billTotals(k){ensureBillingCase(k);
- const invoiced=(k.invoices||[]).reduce((s,x)=>s+(+x.amount||0),0);
- const paid=(k.payments||[]).reduce((s,x)=>s+(+x.amount||0),0);
- const outstanding=Math.max(0,(invoiced||k.feeAgreed||0)-paid);
- return{agreed:k.feeAgreed||0,invoiced,paid,outstanding,
-  pct:(invoiced||k.feeAgreed)?Math.min(100,Math.round(paid/(invoiced||k.feeAgreed)*100)):0}}
-function caseDue(k){return billTotals(k).outstanding}
-function billingSection(k){if(!canFees())return `<h3>Billing (owner-private)</h3>
- <div class="empty">Quotations, invoices and payments are visible to the Owner only.</div>`;
- const b=billTotals(k);
- return `<h3>Billing â€” quotation, invoice &amp; partial payments</h3>
- <div class="fee-bar"><i style="width:${b.pct}%"></i></div>
- <p class="mut">Fee agreed <b>${money(b.agreed)}</b> Â· Invoiced <b>${money(b.invoiced)}</b> Â·
- Paid <b>${money(b.paid)}</b> Â· Outstanding <b>${money(b.outstanding)}</b> (${b.pct}% paid)</p>
- <div class="row"><button class="btn ghost small" onclick="billingForm('quotation','${k.id}')">+ Create quotation</button>
- <button class="btn ghost small" onclick="billingForm('invoice','${k.id}')">+ Create invoice</button>
- <button class="btn small" onclick="billingForm('payment','${k.id}')">Record partial payment</button>
- <button class="btn ghost small" onclick="notifyComposer('${k.client}','${k.id}','payment')">Payment reminder</button></div>
- ${(k.quotations||[]).length?`<h4>Quotations</h4><div class="list">${k.quotations.map(q=>`<div class="item">
-  <div><b>${esc(q.number)}</b> Â· ${money(q.amount)}<div class="mut">${fmt(q.date)} Â· valid till ${fmt(q.due)}</div></div>
-  <span class="sp"></span><span class="pill ${q.status==='converted'?'ok':q.status==='accepted'?'':'grey'}">${esc(q.status)}</span>
-  ${q.status!=='converted'?`<button class="btn ghost small" onclick="convertQuotation('${k.id}','${q.id}')">Convert to invoice</button>`:''}
-  <button class="btn ghost small" onclick="printQuotation('${k.id}','${q.id}')">Print</button></div>`).join('')}</div>`:''}
- ${(k.invoices||[]).length?`<h4>Invoices</h4><div class="list">${k.invoices.map(inv=>{const paid=invoicePaid(k,inv.id),st=invoiceStatus(k,inv);
-  return `<div class="item"><div><b>${esc(inv.number)}</b> Â· ${money(inv.amount)}
-  <div class="mut">Issued ${fmt(inv.date)} Â· Due ${fmt(inv.due)} Â· Paid ${money(paid)} Â· Outstanding ${money(Math.max(0,inv.amount-paid))}</div></div>
-  <span class="sp"></span><span class="pill ${st==='paid'?'ok':st.includes('overdue')?'bad':'warn'}">${esc(st)}</span>
-  ${paid<inv.amount?`<button class="btn small" onclick="billingForm('payment','${k.id}','${inv.id}')">Record payment</button>`:''}
-  <button class="btn ghost small" onclick="printInvoice('${k.id}','${inv.id}')">Print invoice</button></div>`}).join('')}</div>`:''}
- ${(k.payments||[]).length?`<h4>Payment history</h4><div class="list">${k.payments.slice().reverse().map(x=>`<div class="item">
-  <div><b>${money(x.amount)}</b> Â· ${esc(x.method)}<div class="mut">${fmt(x.date)}${x.ref?' Â· Ref '+esc(x.ref):''}</div></div>
-  <span class="sp"></span><button class="btn ghost small" onclick="printReceipt('${k.id}','${x.id}')">Print receipt</button></div>`).join('')}</div>`:''}`}
-function clientBillingSection(c){if(!canFees())return `<h3>Billing (owner-private)</h3>
- <div class="empty">Invoices and payments are visible to the Owner only.</div>`;
- const ks=DB.cases.filter(k=>k.client===c.id);ks.forEach(ensureBillingCase);
- const agreed=ks.reduce((s,k)=>s+billTotals(k).agreed,0),invoiced=ks.reduce((s,k)=>s+billTotals(k).invoiced,0),
-  paid=ks.reduce((s,k)=>s+billTotals(k).paid,0),out=ks.reduce((s,k)=>s+billTotals(k).outstanding,0);
- const invs=ks.flatMap(k=>(k.invoices||[]).map(inv=>({k,inv})));
- return `<h3>Billing summary</h3>
- <p class="mut">Agreed <b>${money(agreed)}</b> Â· Invoiced <b>${money(invoiced)}</b> Â· Paid <b>${money(paid)}</b> Â· Outstanding <b>${money(out)}</b></p>
- ${invs.length?`<div class="list">${invs.map(({k,inv})=>{const p=invoicePaid(k,inv.id),st=invoiceStatus(k,inv);
-  return `<div class="item"><div><b>${esc(inv.number)}</b> Â· ${esc(caseLabel(k))}
-  <div class="mut">${money(inv.amount)} Â· Paid ${money(p)} Â· Outstanding ${money(Math.max(0,inv.amount-p))} Â· Due ${fmt(inv.due)}</div></div>
-  <span class="sp"></span><span class="pill ${st==='paid'?'ok':st.includes('overdue')?'bad':'warn'}">${esc(st)}</span>
-  ${p<inv.amount?`<button class="btn small" onclick="billingForm('payment','${k.id}','${inv.id}')">Record payment</button>`:''}
-  <button class="btn ghost small" onclick="printInvoice('${k.id}','${inv.id}')">Print</button></div>`}).join('')}</div>`
-  :'<div class="empty">No invoices yet â€” open a case to create a quotation or invoice.</div>'}`}
-function billingForm(kind,caseId,invoiceId){if(!canFees()){toast('Billing is owner-only');return}
- const k=caseById(caseId);if(!k)return;ensureBillingCase(k);const b=billTotals(k);
- const inv=invoiceId?(k.invoices||[]).find(x=>x.id===invoiceId):null;
- const outstanding=inv?Math.max(0,inv.amount-invoicePaid(k,inv.id)):b.outstanding;
- const title=kind==='quotation'?'Create quotation':kind==='invoice'?'Create invoice':'Record partial payment';
- $('#dlg2body').innerHTML=`<h2>${title}</h2><p class="mut">${esc(caseLabel(k))} Â· ${esc(clientName(k.client))}</p>
- <form id="billform" style="padding:0">
- <label class="full">Amount (à§³)<input id="bill-amount" type="number" min="1" required
-   value="${kind==='payment'?outstanding:(kind==='quotation'?(b.agreed||''):Math.max(0,b.agreed-b.invoiced)||b.agreed||'')}"></label>
- ${kind==='payment'?`<label>Method<select id="bill-method"><option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></label>
- <label>Date<input id="bill-date" type="date" value="${todayISO()}"></label>
- <label class="full">Reference<input id="bill-ref" placeholder="Cheque no. / bank name / receipt ref"></label>
- <p class="mut full">Outstanding: <b>${money(outstanding)}</b>${inv?' on '+esc(inv.number):''}. Partial payments are welcome â€” pay any amount up to outstanding.</p>`
- :`<label>Date<input id="bill-date" type="date" value="${todayISO()}"></label>
- <label>${kind==='quotation'?'Valid till':'Due date'}<input id="bill-due" type="date" value="${addDays(todayISO(),kind==='quotation'?14:30)}"></label>`}
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
- <button class="btn">Save</button></div></form>`;
- $('#billform').onsubmit=e=>{e.preventDefault();
-  const amount=+$('#bill-amount').value,date=$('#bill-date').value||todayISO();
-  if(!(amount>0)){toast('Enter an amount above zero');return}
-  if(kind==='quotation'){const q={id:'q'+Date.now(),number:billSeq('QT'),date,due:$('#bill-due').value||addDays(date,14),amount,status:'sent'};
-   k.quotations.push(q);logActivity('Created quotation '+q.number+' for '+money(amount),k.id,k.client);toast('Quotation '+q.number+' created')}
-  else if(kind==='invoice'){const inv2={id:'inv'+Date.now(),number:billSeq('INV'),date,due:$('#bill-due').value||addDays(date,30),amount,status:'unpaid'};
-   k.invoices.push(inv2);logActivity('Created invoice '+inv2.number+' for '+money(amount),k.id,k.client);toast('Invoice '+inv2.number+' created')}
-  else{if(amount>outstanding){toast('Overpayment blocked â€” outstanding is '+money(outstanding));return}
-   const target=inv||(k.invoices||[]).find(x=>invoicePaid(k,x.id)<x.amount);
-   const pay={id:'pay'+Date.now(),date,amount,method:$('#bill-method').value,ref:$('#bill-ref').value.trim(),invoiceId:target?target.id:''};
-   k.payments.push(pay);k.feeReceived=billTotals(k).paid;
-   logActivity('Recorded partial payment '+money(amount)+' via '+pay.method,k.id,k.client);
-   toast('Payment recorded â€” outstanding '+money(billTotals(k).outstanding))}
-  save();$('#dlg2').close();render();caseDetail(k.id)};
- $('#dlg2').showModal()}
-function convertQuotation(caseId,quoteId){if(!canFees()){toast('Billing is owner-only');return}
- const k=caseById(caseId);if(!k)return;ensureBillingCase(k);
- const q=k.quotations.find(x=>x.id===quoteId);if(!q||q.status==='converted')return;
- const inv={id:'inv'+Date.now(),number:billSeq('INV'),date:todayISO(),due:addDays(todayISO(),30),amount:q.amount,status:'unpaid',quotationId:q.id};
- k.invoices.push(inv);q.status='converted';
- logActivity('Converted quotation '+q.number+' to invoice '+inv.number,k.id,k.client);
- save();render();caseDetail(k.id);toast('Invoice '+inv.number+' created from '+q.number)}
-function printQuotation(caseId,quoteId){const k=caseById(caseId),q=(k.quotations||[]).find(x=>x.id===quoteId);if(!q)return;
- printSection(printHead('Quotation '+q.number,caseLabel(k))+
- `<p>Client: <b>${esc(clientName(k.client))}</b><br>Case: ${esc(k.petitioner)} vs ${esc(k.respondent)} (${esc(COURTS[k.court]||'')})<br>
- Date: ${fmt(q.date)} Â· Valid till: ${fmt(q.due)}</p>
- <table><tr><th>Description</th><th>Amount</th></tr>
- <tr><td>Professional fee â€” ${esc(caseLabel(k))}</td><td>${money(q.amount)}</td></tr></table>
- <p>Partial payments accepted. This quotation is valid till ${fmt(q.due)}.</p>`)}
-function printInvoice(caseId,invoiceId){const k=caseById(caseId),inv=(k.invoices||[]).find(x=>x.id===invoiceId);if(!inv)return;
- const paid=invoicePaid(k,inv.id),b=billTotals(k);
- printSection(printHead('Invoice '+inv.number,caseLabel(k))+
- `<p>Client: <b>${esc(clientName(k.client))}</b><br>Case: ${esc(k.petitioner)} vs ${esc(k.respondent)} (${esc(COURTS[k.court]||'')})<br>
- Issued: ${fmt(inv.date)} Â· Due: ${fmt(inv.due)} Â· Status: ${esc(invoiceStatus(k,inv))}</p>
- <table><tr><th>Description</th><th>Amount</th></tr>
- <tr><td>Professional fee â€” ${esc(caseLabel(k))}</td><td>${money(inv.amount)}</td></tr>
- <tr><td>Paid (partial payments)</td><td>${money(paid)}</td></tr>
- <tr><td><b>Outstanding on this invoice</b></td><td><b>${money(Math.max(0,inv.amount-paid))}</b></td></tr></table>
- <p>Fee agreed ${money(b.agreed)} Â· Total invoiced ${money(b.invoiced)} Â· Total paid ${money(b.paid)} Â· Total outstanding ${money(b.outstanding)}.</p>
- ${(k.payments||[]).filter(x=>x.invoiceId===inv.id).length?'<h3>Payments received</h3>'+k.payments.filter(x=>x.invoiceId===inv.id)
-  .map(x=>`<div class="print-row">${fmt(x.date)} â€” ${money(x.amount)} via ${esc(x.method)}${x.ref?' Â· Ref '+esc(x.ref):''}</div>`).join(''):''}`)}
-function printReceipt(caseId,paymentId){const k=caseById(caseId),x=(k.payments||[]).find(p=>p.id===paymentId);if(!x)return;
- const inv=(k.invoices||[]).find(i=>i.id===x.invoiceId),b=billTotals(k);
- printSection(printHead('Payment receipt',caseLabel(k))+
- `<p>Received from: <b>${esc(clientName(k.client))}</b><br>Case: ${esc(k.petitioner)} vs ${esc(k.respondent)}<br>
- Date: ${fmt(x.date)} Â· Method: ${esc(x.method)}${x.ref?' Â· Ref: '+esc(x.ref):''}${inv?'<br>Against invoice: '+esc(inv.number):''}</p>
- <table><tr><th>Amount received</th><th>Total paid</th><th>Outstanding</th></tr>
- <tr><td><b>${money(x.amount)}</b></td><td>${money(b.paid)}</td><td>${money(b.outstanding)}</td></tr></table>
- <p>Thank you. Partial payments are recorded against your case fee.</p>`)}
+OO™Ô[™[™ÏY˜[ÙKL
+NÜ™]\›ŸBˆYŠÔ[™[™Ê^ØÛÛœİX\^ÛÎ‰ØÛÛ[X[™	Ë‰İÙ^IË‰ÙX\IËÎ‰ØØ\Ù\ÉËN‰ÛX]\œÉËÎ‰İÛÜšÉË‰ØÛY[ÉË‰ØÚ[X™\‰Ë‰Ü™\ÜÉËN‰ØXİ]š]IßNÂˆÛÛœİ\İ[X\ÙKšÙ^KÓİÙ\Ø\ÙJ
+WNÙÔ[™[™ÏY˜[ÙNÚYŠ\İ
+^ÜYÙOY\İÜ™[™\Š
+__BŸJNÂ™Øİ[Y[˜Y]™[\İ[™\Š	ØÛXÚÉËOOÚYŠYK\™Ù]˜ÛÜÙ\İ
+	ËœÙX\˜ÚÜ˜\	ÊJ^ØÛÛœİÏI
+	ÈÜÙ›Ü	ÊNÚYŠÊ\Ëš[›™\’SIÉß_JNÂ‹ÊˆÚYX˜\ˆÜ›İ\È
+Z[™š\Ú[Û‹\İ[JNˆXXÚÜ›İ\^[™ËØÛÛ\Ù\Âˆ[™\[™[KÜ[ˆİ]H\œÚ\İYXİ]™HYÙIÜÈÜ›İ\]]ËY^[™ÂˆÚ[™]™\ˆ˜]šYØ][Ûˆ[™ÈÛˆHYÙH[œÚYH]ˆ
+‹Â˜ÛÛœİU—ÑÔ“ÕTÏVÂˆÉÛİ™\šY]ÉË	Óİ™\šY]ÉËÉØÛÛ[X[™	Ë	İÙ^IË	ÙX\IË	ØÛİ\\İÉ×WKˆÉÜ˜XİXÙIË	Ô˜XİXÙIËÉØØ\Ù\ÉË	ÛX]\œÉË	İÛÜšÉ×WKˆÉØÛY[ËYš[\ÉË	ĞÛY[È	ˆš[\ÉËÉØÛY[ÉË	Ùš[\É×WKˆÉØÚ[X™\‹[ÜÉË	ĞÚ[X™\ˆÜÉËÉØÚ[X™\‰Ë	Ü™[Z[™\œÉË	ØXİ]š]I×WKˆÉÚ[œÚYÚÉË	Ò[œÚYÚÉËÉÜ™\ÜÉ×WWNÂ˜ÛÛœİ˜]‘Ü›İ\ÙZYOŠU—ÑÔ“ÕTË™š[™
+ÏO™ÖÌ—Kš[˜ÛY\ÊY
+J_×JVÌ_	ÉÎÂ›]˜]“Ü[‘Ü›İ\Ï[[İ^Û˜]“Ü[‘Ü›İ\ÏR”ÓÓ‹œ\œÙJØØ[İÜ˜YÙK™Ù]][J	ÛZ[™YØ[[˜]‹YÜ›İ\ÉÊJ_XØ]Ú
+J^ßBšYŠ[˜]“Ü[‘Ü›İ\ß\[Ùˆ˜]“Ü[‘Ü›İ\ÈOOIÛØš™Xİ	Ê[˜]“Ü[‘Ü›İ\Ï^Ûİ™\šY]ÎY_NÂ›]˜]“\İYÙO[[Â™[˜İ[Ûˆ\œÚ\İ˜]‘Ü›İ\Ê
+^İ^ÛØØ[İÜ˜YÙKœÙ]][J	ÛZ[™YØ[[˜]‹YÜ›İ\ÉË”ÓÓ‹œİš[™ÚYJ˜]“Ü[‘Ü›İ\ÊJ_XØ]Ú
+J^ß_B™[˜İ[Ûˆ˜]˜YÙ\Ê
+^İ^ØÛÛœİ]Ù^RTÓÊ
+NÂˆÛÛœİX\š[™ÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^	‰šË›™^XY^\ÊŠJK›[™İÂˆÛÛœİ^[Y[ÏQ‹˜ÛY[Ë™š[\ŠÏO‘‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+Kœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+OŒ
+K›[™İÂˆÛÛœİ™XÙ[Q‹˜Xİ]š]K™š[\ŠOO˜K˜]XY^\ÊLJJK›[™İÂˆ™]\›Ü™[Z[™\œÎšX\š[™ÜÊÜ^[Y[ËXİ]š]Nœ™XÙ[_XØ]Ú
+J^Ü™]\›ß__B™[˜İ[ÛˆÙÙÛS˜]‘Ü›İ\
+ÚY
+^Âˆ˜]“Ü[‘Ü›İ\ÖÙÚYOH[˜]“Ü[‘Ü›İ\ÖÙÚYNÜ\œÚ\İ˜]‘Ü›İ\Ê
+NÂˆÛÛœİÜYØİ[Y[œ]Y\TÙ[XİÜŠ›˜]‹YÜ›İ\Ù]KYÜ›İ\H‰ÙÚYH—X
+NÚYŠYÜŠ\™]\›ÂˆÛÛœİÜ[HH[˜]“Ü[‘Ü›İ\ÖÙÚYNÂˆÜ‹˜Û\ÜÓ\İÙÙÛJ	ÛÜ[‰ËÜ[ŠNÂˆÛÛœİXYYÜ‹œ]Y\TÙ[XİÜŠ	Ë›˜]‹YÜ›İ\ZXY	ÊK][\ÏYÜ‹œ]Y\TÙ[XİÜŠ	Ë›˜]‹YÜ›İ\Z][\ÉÊNÂˆYŠXY
+ZXYœÙ]]šX]J	Ø\šXKY^[™Y	Ëİš[™ÊÜ[ŠJNÂˆYŠ][\ÊZ][\ËœÙ]]šX]J	Ø\šXKZY[‰Ëİš[™Ê[Ü[ŠJ_B™[˜İ[Ûˆ˜]Š
+^ÂˆYŠYÙHOO[˜]“\İYÙJ^ØÛÛœİÚY[˜]‘Ü›İ\ÙŠYÙJNÚYŠÚY	‰ˆ[˜]“Ü[‘Ü›İ\ÖÙÚYJ^Û˜]“Ü[‘Ü›İ\ÖÙÚYO]YNÜ\œÚ\İ˜]‘Ü›İ\Ê
+_[˜]“\İYÙO\YÙ_BˆÛÛœİ˜YÙ\Ï[˜]˜YÙ\Ê
+KRYSØš™Xİ™œ›ÛQ[šY\ÊQÑTË›X\
+O–ÜÌKJJNÂˆÛÛœİ˜YÙO[O›ØÜ[ˆÛ\ÜÏH›˜]‹X˜YÙHˆ\šXK[X™[H‰ÛŸH™YY[™È][[Ûˆ‰ÛNOÉÎNJÉÎ›ŸOÜÜ[˜‰ÉÎÂˆÛÛœİ][OZYOØÛÛœİXRYÚYNÚYŠ\
+\™]\›‰ÉÎØÛÛœİÜYXËO\Âˆ™]\›ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH›˜]‹Z][H	ÜYÙOOO\YÉÛÛ‰Î‰ÉßHˆ	ÜYÙOOO\YÉØ\šXKXİ\œ™[HœYÙH‰Î‰ÉßHÛ˜ÛXÚÏHœYÙOIÉÜYIÎÜ™[™\Š
+HÜ[ˆÛ\ÜÏH›˜]‹ZXÛÛˆˆ\šXKZY[HYH‰ÚXßOÜÜ[Ü[ˆÛ\ÜÏH››‰ÛOÜÜ[‰Ø˜YÙJ˜YÙ\ÖÜYJ_OØ]Û˜NÂˆÛÛœİÜ›İ\Y[™]ÈÙ]
+U—ÑÔ“ÕTË™›]X\
+ÏO™ÖÌ—JJNÂˆ	
+	ÈÛ˜]‰ÊKš[›™\’SSU—ÑÔ“ÕTË›X\
+
+ÙÚYX™[Y×JOOÂˆÛÛœİÜ[HH[˜]“Ü[‘Ü›İ\ÖÙÚYK\ĞXİ]™OZYËš[˜ÛY\ÊYÙJNÂˆÛÛœİİ[ZYËœ™YXÙJ
+ËY
+OOœÊÊ˜YÙ\ÖÚY_
+K
+NÂˆ™]\›ˆ]ˆÛ\ÜÏH›˜]‹YÜ›İ\	ÛÜ[ÉÛÜ[‰Î‰ÉßHˆ]KYÜ›İ\H‰ÙÚYH‚ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH›˜]‹YÜ›İ\ZXY	Ú\ĞXİ]™OÉÚ\ËXXİ]™IÎ‰ÉßHˆYH›˜]šXYIÙÚYHˆ\šXKY^[™YH‰ÛÜ[ŸHˆ\šXKXÛÛ›ÛÏH›˜]š][\ËIÙÚYHˆÛ˜ÛXÚÏHÙÙÛS˜]‘Ü›İ\
+	ÉÙÚYIÊH‚ˆÜ[ˆÛ\ÜÏH››‰ÛX™[OÜÜ[‰Ø˜YÙJİ[
+_OÜ[ˆÛ\ÜÏH›˜]‹XÚ]ˆˆ\šXKZY[HYH¸ .ÜÜ[Ø]Û‚ˆ]ˆÛ\ÜÏH›˜]‹YÜ›İ\Z][\ÈˆYH›˜]š][\ËIÙÚYHˆ›ÛOH™Ü›İ\ˆ\šXK[X™[YOH›˜]šXYIÙÚYHˆ\šXKZY[H‰È[Ü[ŸH‚ˆ]ˆÛ\ÜÏH›˜]‹YÜ›İ\Z[›™\ˆ‰ÚYË›X\
+][JKš›Ú[Š	ÉÊ_OÙ]Ù]Ù]˜JKš›Ú[Š	ÉÊBˆ
+ÔQÑTË™š[\ŠOˆYÜ›İ\Yš\ÊÌJJK›X\
+Oš][JÌJJKš›Ú[Š	ÉÊ_B™[˜İ[ÛˆX]ÚJÊ^ØÛÛœİOI
+	ÈÜIÊK˜[YKš[J
+KÓİÙ\Ø\ÙJ
+NÜ™]\›ˆ\_İš[™ÊÊKÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJ_B™[˜İ[ÛˆØ\ÙT›İÊÊ^Ü™]\›ˆˆÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÙ]İ‚‰Ù\ØÊÓÕT•ÖÚË˜Ûİ\J_O]ˆÛ\ÜÏH›]]‰Ù\ØÊË˜™[˜Ú	ÉÊ_H	ÚË™\İšXİÉğ­È	ÊÙ\ØÊË™\İšXİ
+N‰ÉßOÙ]İ‚‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_O]ˆÛ\ÜÏH›]]‘›Üˆ	Ù\ØÊËœÚYJ_OÙ]İ‚‰ÚË›™^Ù›]
+Ë›™^
+N‰ÏÜ[ˆÛ\ÜÏHœ[Ø\›ˆ“™YYÈH]OÜÜ[‰ßO]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ\œÜÙ_	ÉÊ_OÙ]İ‚Ü[ˆÛ\ÜÏHœ[	ÚËœİ]\ÏOOIÔ[›š[™ÉÏÉÛÚÉÎ‰ÙÜ™^IßH‰ÚËœİ]\ßOÜÜ[]ˆÛ\ÜÏH›]]‘YH	Û[Û™^JË™™YPYÜ™YYZË™™YT™XÙZ]™Y
+_OÙ]İ‚]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÜÙ]™^
+	ÉÚËšYIÊH”Ù]]OØ]Ûˆ	ÚËœİ]\ÏOOIÔ[›š[™ÉÏØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÙ\ÜÜÙPØ\ÙJ	ÉÚËšYIÊH‘\ÜÜÙOØ]Û˜‰ÉßOİİ˜B™[˜İ[ÛˆÙ]™^
+Y
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NØÛÛœİ\›Û\
+	Ó™^]H
+VVVKSSKQ
+IËË›™^Ù^RTÓÊ
+JNÚYŠY
+\™]\›ØÛÛœİ\›Û\
+	ÕÚ]\[œÈ™^È
+\œÜÙJIËËœ\œÜÙ_	Ñ›ÜˆX\š[™ÉÊNÚË›™^YÚËœ\œÜÙO\Ëœ\œÜÙNÛÙĞXİ]š]J	ÔÙ]™^]H	ÊÙ›]
+
+JÉÈ8 %	ÊÊËœ\œÜÙ_	ÉÊKYË˜ÛY[
+NÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+\ÒÛY^J
+OÉø¦¨	ÊÙ›]
+
+JÉÈ\È	ÊÚÛY^S˜[YJ
+JÉÈ8 %ÚXÚÈ\È]IÎ‰ÑX\H\]Y	Ê_B™[˜İ[Ûˆ\ÜÜÙPØ\ÙJY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠÛÛ™š\›J	ÓX\šÈ	ÊØØ\ÙSX™[
+ÊJÉÈ\ÜÜÙYÉÊJ^ÚËœİ]\ÏIÑ\ÜÜÙY	ÎÛÙĞXİ]š]J	ÓX\šÙYØ\ÙH\ÜÜÙY	ËYË˜ÛY[
+NÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ĞØ\ÙH\ÜÜÙY	Ê__B˜ÛÛœİ’QUÔÏ^Â˜ÛÛ[X[™
+
+^ØÛÛœİ]Ù^RTÓÊ
+NÂˆÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏO›X]ÚJØ\ÙSX™[
+ÊJÉÈ	ÊÚËœ]][Û™\ŠÉÈ	ÊÚËœ™\ÜÛ™[
+ÉÈ	ÊØÛY[˜[YJË˜ÛY[
+JÉÈ	ÊÊËš[™\Ÿ	ÉÊJÉÈ	ÊÊË›ØÚÙ\Ÿ	ÉÊJÉÈ	ÊÊË›™^Xİ[ÛŸ	ÉÊJJNÂˆÛÛœİYOQ‹˜Ø\Ù\Ëœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+NÂˆ™]\›ˆ]ˆÛ\ÜÏH™ÜšY‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹˜ÛY[Ë›[™İOØÜ[ÛY[ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İOØÜ[”[›š[™ÈØ\Ù\ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OO]
+K›[™İOØÜ[’X\š[™ÜÈÙ^OÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û[Û™^JYJ_OØÜ[”^[Y[YOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ø[\Ê
+K›[™İOØÜ[[\È™YY[™ÈXİ[ÛÜÜ[Ù]Ù]‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ‘]™\][™ËÛ™HšY]ÏÚÜ[ˆÛ\ÜÏH›]]ÛXÚÈ[H›İÈ›Üˆ[Ø\ÙH]Z[ˆÙX\˜ÚX›İ™Hš[\œÈÛY[Ø\ÙKÛİ[œÙ[ØÚÙ\¸ )ÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœYÙOIÜ™[Z[™\œÉÎÜ™[™\Š
+H¼'å%™[Z[™\œÈ]Y]YOØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœYÙOIØXİ]š]IÎÜ™[™\Š
+H¸¦,Xİ]š]HÙÏØ]ÛÙ]‚ˆ]ˆİ[OH›İ™\™›İÎ˜]]ÎÛX\™Ú[‹]ÜŒMX›OÛY[İØ\ÙOİÛİ[œÙ[İ“™^X\š[™Ïİ‘š[H›Û\ˆÈØÚÙ\İ”^[Y[YOİ“™^Xİ[Ûİ“›İYOİİ‚ˆ	ÚÜË›X\
+ÏO˜ˆÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH‚ˆ‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_OØİ‚ˆ‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H0­È	Ù\ØÊÓÕT•ÖÚË˜Ûİ\_	ÉÊ_OÙ]İ‚ˆ‰Ù\ØÊËš[™\Ÿ	ø %	Ê_Oİ‚ˆ‰ÚË›™^Ù›]
+Ë›™^
+N‰ÏÜ[ˆÛ\ÜÏHœ[Ø\›ˆ“™YYÈH]OÜÜ[‰ßO]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ\œÜÙ_	ÉÊ_OÙ]İ‚ˆ‰Ù\ØÊË›ØÚÙ\Ÿ	ø %	Ê_Oİ‚ˆ‰Û[Û™^JØ\ÙQYJÊJ_OØ]ˆÛ\ÜÏH›]]›Ùˆ	Û[Û™^JË™™YPYÜ™YY
+_OÙ]İ‚ˆ‰Ù\ØÊË›™^Xİ[ÛŸ	ø %	Ê_Oİ‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛ›İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIÊH”Ù[™Ø]Ûİİ˜
+Kš›Ú[Š	ÉÊ_	ÏÛÛÜ[H]ˆÛ\ÜÏH™[\H“›ÈX]Ú\ËÙ]İİ‰ßBˆİX›OÙ]˜Kœ™[Z[™\œÊ
+^ØÛÛœİ]Ù^RTÓÊ
+KOXY^\ÊJNÂˆÛÛœİX\š[™ÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^	‰šË›™^XY^\ÊŠJKœÛÜ
+
+KŠOO˜K›™^›ØØ[PÛÛ\\™J‹›™^
+JNÂˆÛÛœİ^[Y[ÏQ‹˜ÛY[Ë›X\
+ÏOŠØËYN‘‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+Kœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+_JJK™š[\ŠO™YOŒ
+KœÛÜ
+
+KŠOO˜‹™YKXK™YJNÂˆ™]\›ˆˆİ[OH›X\™Ú[‹]ÜŒ’X\š[™È™[Z[™\œÈYOÚ]ˆÛ\ÜÏH›\İ‚ˆ	ÚX\š[™ÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[	ÚË›™^OO]ÉØ˜Y	ÎšË›™^OO]OÉİØ\›‰Î‰ÉßH‰ÚË›™^OO]ÉÕÙ^IÎšË›™^OO]OÉÕÛ[Üœ›İÉÎ™›]
+Ë›™^
+_OÜÜ[‚ˆ]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­È	Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIË	ÚX\š[™ÉÊH”Ù[™™[Z[™\Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈX\š[™ÜÈ[ˆH™^ˆ^\ËÙ]‰ßOÙ]‚ˆ”^[Y[™[Z[™\œÈYOÚ]ˆÛ\ÜÏH›\İ‚ˆ	Ü^[Y[Ë›X\
+
+ØËY_JOO˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊË›˜[YJ_OØ]ˆÛ\ÜÏH›]]”™Y™\œÈ	Ù\ØÊËœ™YŠ_H0­È	Ù\ØÊËœÛ™J_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[‰Û[Û™^JYJ_OØ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	Ü^[Y[	ÊH”Ù[™™[Z[™\Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È^[Y[ÈYKÙ]‰ßOÙ]‚ˆ“İ]›Ş8 %Ù[›İYšXØ][ÛœÏÚ]ˆÛ\ÜÏH›\İ‚ˆ	Ñ‹››İYšXØ][ÛœËœÛXÙJ
+Kœ™]™\œÙJ
+K›X\
+O˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊ‹˜Ú[›™[
+_OÜÜ[]‰Ù\ØÊ‹Ê_OØˆÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹[\]J_H0­È	Ù›]
+‹˜]
+_OÜÜ[]ˆÛ\ÜÏH›]]‰Ù\ØÊ‹^
+_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›İ[™ÈÙ[Y]Ù]‰ßOÙ]˜K˜Xİ]š]J
+^ØÛÛœİ[ÜOVË‹‹›™]ÈÙ]
+‹˜Xİ]š]K›X\
+OO˜K˜XİÜŠJWNÂˆÛÛœİ\İQ‹˜Xİ]š]KœÛXÙJ
+Kœ™]™\œÙJ
+K™š[\ŠOOŠXXİ\œÛÛŸK˜XİÜOOXXİ\œÛÛŠI‰ŠXXİØ\Ù_K˜Ø\ÙOOOXXİØ\ÙJI‰›X]ÚJK˜Xİ[ÛŠÉÈ	ÊØK˜XİÜŠJNÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÚ[X™\ˆXİ]š]HÙÏÚÜ[ˆÛ\ÜÏH›]]’YˆÛÛY[Û™H\ÈZ\ÜÚ[™Ë™XYHÙÈ[™ZÙHÚ\™ÙKÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆÙ[XİÛ˜Ú[™ÙOH˜Xİ\œÛÛ]\Ë˜[YNÜ™[™\Š
+Hˆİ[OH™›^ŒHŒÜ[Ûˆ˜[YOHˆ‘]™\[Û™OÛÜ[Û‰Ü[ÜK›X\
+O˜Ü[Ûˆ	ØXİ\œÛÛOO^ÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊ
+_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆÙ[XİÛ˜Ú[™ÙOH˜XİØ\ÙO]\Ë˜[YNÜ™[™\Š
+Hˆİ[OH™›^ŒHŒŒÜ[Ûˆ˜[YOHˆ[Ø\Ù\ÏÛÜ[Û‰Ñ‹˜Ø\Ù\Ë›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ÚËšYHˆ	ØXİØ\ÙOOOZËšYÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊØ\ÙSX™[
+ÊJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÙ]‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒM‰Û\İ›X\
+OO˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊK˜XİÜŠ_OØˆ8 %	Ù\ØÊK˜Xİ[ÛŠ_O]ˆÛ\ÜÏH›]]‰Ù›]
+K˜]
+_IØK˜Ø\ÙOÉÈ0­È	ÊÙ\ØÊØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJJN‰ÉßIØK˜ÛY[ÉÈ0­È	ÊÙ\ØÊÛY[˜[YJK˜ÛY[
+JN‰ÉßOÙ]Ù]‚ˆ	ØK˜Ø\ÙOØÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉØK˜Ø\Ù_IÊH“Ü[ˆØ\ÙOØ]Û]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHZÙPÚ\™ÙJ	ÉØK˜Ø\Ù_IÊH•ZÙHÚ\™ÙOØ]Û˜‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈXİ]š]HX]Ú\ËÙ]‰ßOÙ]˜K‚Ù^J
+^ØÛÛœİ]Ù^RTÓÊ
+KOXY^\ÊJNÂˆÛÛœİ\İYQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OO]
+NÂˆÛÛœİÛ[Üœ›İÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OO]JNÂˆÛÛœİ^Q‹›Ü™\œË™š[\ŠÏO›Ë™^\™\ÏXY^\ÊÊJNÂˆÛÛœİYOQ‹\ÚÜË™š[\ŠOœİ]\ÈOOIÑÛ™IÉ‰™YO]
+NÂˆÛÛœİ™YYÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰ˆZË›™^
+NÂˆÛÛœİ™YQYOQ‹˜Ø\Ù\Ëœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+NÂˆ™]\›ˆ]ˆÛ\ÜÏH™ÜšY‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û\İY›[™İOØÜ[“\İYÈX\HÙ^OÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ù^›[™İOØÜ[“Ü™\œÈ[›š[™Èİ]
+È^\ÊOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰ÙYK›[™İOØÜ[•ÛÜšÈYHÈİ™\™YOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û™YYË›[™İOØÜ[Ø\Ù\È™YYH]OÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û[Û™^J™YQYJ_OØÜ[‘™Y\ÈYH
+İÛ™\‹\š]˜]JOÜÜ[Ù]Ù]‚ˆ•Ù^H8 %	Ù›]
+
+_OÚ]ˆÛ\ÜÏH›\İ‰Û\İY›[™İÛ\İY›X\
+ÏO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØÜ[‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ\œÜÙJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊË˜™[˜Ú
+_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊN‰Ï]ˆÛ\ÜÏH™[\H“›İ[™È\İYÙ^KÙ]‰ßOÙ]‚ˆ•Û[Üœ›İÏÚ]ˆÛ\ÜÏH›\İ‰İÛ[Üœ›İË›[™İİÛ[Üœ›İË›X\
+ÏO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØÜ[‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ\œÜÙJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]”[š[HÛšYÚÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊN‰Ï]ˆÛ\ÜÏH™[\H“›İ[™ÈÛ[Üœ›İÈY]Ù]‰ßOÙ]‚ˆ“™YYÈ[İOÚ]ˆÛ\ÜÏH›\İ‚ˆ	Ù^›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[˜Y“Ü™\ˆ^\™\È	Ù›]
+Ë™^\™\Ê_OÜÜ[‰Ù\ØÊË\J_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+Ë˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊË››İJ_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_Bˆ	ÙYK›X\
+O˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[	Ş™YOÉØ˜Y	Î‰İØ\›‰ßH‰Ş™YOÉÓİ™\™YIÎ‰ÑYHÙ^IßOÜÜ[‰Ù\ØÊ]J_OØÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊ˜\ÜÚYÛ™YJ_H0­È	Ù\ØÊœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_Bˆ	Û™YYË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[Ø\›ˆ“™YYÈH]OÜÜ[‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœÙ]™^
+	ÉÚËšYIÊH”Ù]]OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_Bˆ	ÊY^›[™İ	‰ˆYYK›[™İ	‰ˆ[™YYË›[™İ
+OÉÏ]ˆÛ\ÜÏH™[\H[ÛX\‹Ù]‰Î‰ÉßOÙ]˜K™X\J
+^ØÛÛœİ]Ù^RTÓÊ
+NØÛÛœİ^\ÏVË‹‹\œ˜^JÊWK›X\
+
+ËJOO˜Y^\ÊJJNÂˆÛÛœİ™YYÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰ˆZË›™^
+NÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ“™^È^\ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏH›]]”İ\™[YHÛİ\\İ[™ÜÈŞ[˜È[ˆ\ÙHˆ8 %X[X[X\HÛÜšÜÈ›İËÜÜ[Ù]‚ˆ	Ù^\Ë›X\
+OØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OOY
+NØÛÛœİÜÏQ‹›Ü™\œË™š[\ŠÏO›Ë™^\™\ÏOOY
+NÂˆ™]\›ˆ‰Ù›]
+
+_IÙOO]ÉÈ0­ÈÙ^IÎ‰ÉßIÚ\ÒÛY^J
+OÉÈÜ[ˆÛ\ÜÏHœ[Ø\›ˆ‰ÊÙ\ØÊÛY^S˜[YJ
+JJÉÏÜÜ[‰Î‰ÉßOÚ]ˆÛ\ÜÏH›\İ‰ÚÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØÜ[‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ\œÜÙJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊÓÕT•ÖÚË˜Ûİ\J_H0­È	Ù\ØÊË˜™[˜Ú
+_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_IÛÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[˜Y“Ü™\ˆ[œÈİ]ÜÜ[‰Ù\ØÊË\J_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+Ë˜Ø\ÙJJJ_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_IÊZÜË›[™İ	‰ˆ[ÜË›[™İ
+OÉÏ]ˆÛ\ÜÏH™[\H“›È]\ËÙ]‰Î‰ÉßOÙ]˜JKš›Ú[Š	ÉÊ_Bˆ]ˆÛ\ÜÏH˜Ø\™ˆİ[OH›X\™Ú[‹]ÜŒŒÏÛİ\ÛY^\ÏÚÏÛ\ÜÏH›]]‘œšY^x $ÔØ]\™^HÙYZÙ[™\È]]ÛX]XËˆY˜XØ][ÛˆÈX›XÈÛY^\È8 %X\HØ\›œÈYˆH™^]H˜[ÈÛˆHÛY^KÜ‚ˆ]ˆÛ\ÜÏHœ›İÈ[œ]\OH™]HˆYHšÛY]Hˆİ[OH™›^ŒHN[œ]YHšÛ[˜[YHˆXÙZÛ\H’ÛY^H˜[YH
+K™ËˆÛİ\˜XØ][ÛŠHˆİ[OH™›^ŒH]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜YÛY^J
+HYÛY^OØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒLœ‰Ñ‹šÛY^\Ë›X\
+
+JOOŠŞ_JJKœÛÜ
+
+KŠOO˜K™]K›ØØ[PÛÛ\\™J‹™]JJK›X\
+
+Ş_JOO˜]ˆÛ\ÜÏHš][H‰Ù›]
+™]J_OØÜ[‰Ù\ØÊ›˜[YJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH‘‹šÛY^\ËœÜXÙJ	Ú_KJNÜØ]™J
+NÜ™[™\Š
+H”™[[İ™OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È^˜HÛY^\ÈYYÙ]‰ßOÙ]Ù]Ù]‚ˆ“™YYÈH]H
+	Û™YYË›[™İJOÚ]ˆÛ\ÜÏH›\İ‰Û™YYË›X\
+ÏO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØÜ[‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHœÙ]™^
+	ÉÚËšYIÊH”Ù]]OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H‘]™\H[›š[™ÈØ\ÙH\ÈH]KˆÙ]‰ßOÙ]˜K˜Ø\Ù\Ê
+^Û]ÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOŠÛİ\XOOIØ[	ßË˜Ûİ\OOXÛİ\XŠI‰Šİ]\ÕXOOIĞ[	ßËœİ]\ÏOO\İ]\ÕXŠI‰›X]ÚJØ\ÙSX™[
+ÊJÉÈ	ÊÚËœ]][Û™\ŠÉÈ	ÊÚËœ™\ÜÛ™[
+ÉÈ	ÊØÛY[˜[YJË˜ÛY[
+JÉÈ	ÊÊË›ÜYŸ	ÉÊJJNÂˆ™]\›ˆ]ˆÛ\ÜÏHXœÈ‰ÖÉØ[	Ë‹‹“Øš™XİšÙ^\ÊÓÕT•ÊWK›X\
+ÏO˜]ÛˆÛ\ÜÏH‰ØÛİ\XOOXÏÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏH˜Ûİ\XIÉØßIÎÜ™[™\Š
+H‰ØÏOOIØ[	ÏÉĞ[	ÎÓÕT•ÖØ×_H
+	Ñ‹˜Ø\Ù\Ë™š[\ŠÏO˜ÏOOIØ[	ßË˜Ûİ\OOXÊK›[™İJOØ]Û˜
+Kš›Ú[Š	ÉÊ_BˆÜ[ˆÛ\ÜÏHœÜÜÜ[‰ÖÉÔ[›š[™ÉË	Ñ\ÜÜÙY	Ë	Ğ[	×K›X\
+ÏO˜]ÛˆÛ\ÜÏH‰Üİ]\ÕXOO\ÏÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏHœİ]\ÕXIÉÜßIÎÜ™[™\Š
+H‰ÜßOØ]Û˜
+Kš›Ú[Š	ÉÊ_Bˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHš[\ÜÜİŠ
+H¸¡êˆ[\Ü™YÚ\İ\ˆ
+ÔÕŠOØ]Û]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœØ[\PÜİŠ
+H”Ø[\HÔÕØ]Û]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	ØØ\ÙIÊHŠÈYØ\ÙOØ]ÛÙ]‚ˆ	ÚÜË›[™İØX›OØ\ÙOİÛİ\È™[˜ÚİÛY[İ“™^]Oİ”İ]\Ïİİİ‰ÚÜË›X\
+Ø\ÙT›İÊKš›Ú[Š	ÉÊ_OİX›O˜‰Ï]ˆÛ\ÜÏH™[\H“›ÈØ\Ù\È\™KˆY[İ\ˆš\œİØ\ÙHÜˆ[\ÜH™YÚ\İ\‹Ù]‰ßXK›X]\œÊ
+^Ü™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ“X]\œÈ8 %™Y›Ü™Hš[[™ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	ÛX]\‰ÊHŠÈ™]ÈX]\Ø]ÛÙ]‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒM‰Ñ‹›X]\œË™š[\ŠOO›X]ÚJK]JÉÈ	ÊÛK›ÜÜÚ]JJK›X\
+OO˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊK]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊK›˜]\™J_H0­ÈÜÜÚ]Nˆ	Ù\ØÊK›ÜÜÚ]J_H0­ÈÛY[ˆ	Ù\ØÊÛY[˜[YJK˜ÛY[
+J_H0­ÈÜ[™Y	Ù›]
+K›Ü[™Y
+_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÛKœİ]\ÏOOIÑš[Y	ÏÉÛÚÉÎ›Kœİ]\ÏOOIÕØZ][™ÉÏÉİØ\›‰Î‰ÉßH‰Ù\ØÊKœİ]\Ê_OÜÜ[‰ÛKœİ]\ÈOOIÑš[Y	ÏØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™š[SX]\Š	ÉÛKšYIÊH‘š[H\ÈØ\ÙOØ]Û˜‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈX]\œËÙ]‰ßOÙ]‚ˆ]ˆÛ\ÜÏH˜Ø\™ˆİ[OH›X\™Ú[‹]ÜŒMœÏÛÛ™›XİÚXÚÏÚÏÛ\ÜÏH›]]”ÙX\˜ÚH˜[YHXÜ›ÜÜÈÛY[Ë\Y\È[™ÜÜÚ]H\Y\È™Y›Ü™HXØÙ\[™ÈHœšYY‹Ü‚ˆ]ˆÛ\ÜÏHœ›İÈ[œ]YH˜ÛÛ™œHˆXÙZÛ\H“˜[YHÈÚXÚø )ˆˆİ[OH™›^ŒH]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏH˜ÛÛ™›Xİ
+
+HÚXÚÏØ]ÛÙ]]ˆYH˜ÛÛ™›İ]ˆİ[OH›X\™Ú[‹]ÜŒLœÙ]Ù]˜KÛÜšÊ
+^ØÛÛœİ]Ù^RTÓÊ
+NØÛÛœİÜ›İ\ÏVÖÉÑ›Üˆ[İ\ˆ™]šY]ÉËOœİ]\ÏOOIÑ›Üˆ™]šY]É×KÉÓİ™\™YIËOœİ]\ÏOOIÓÜ[‰É‰™YOKÉÑYHÙ^IËOœİ]\ÏOOIÓÜ[‰É‰™YOOO]KÉĞÛÛZ[™È\	ËOœİ]\ÏOOIÓÜ[‰É‰™YOKÉÑÛ™IËOœİ]\ÏOOIÑÛ™I×WNÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ‘\ÚÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	İ\ÚÉÊHŠÈ\ÜÚYÛˆ\ÚÏØ]Û]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	ÛÜ™\‰ÊHŠÈÜ™\Ø]ÛÙ]‚ˆ	ÙÜ›İ\Ë›X\
+
+ÙË—JOOØÛÛœİÏQ‹\ÚÜË™š[\ŠŠNÜ™]\›ˆË›[™İØ‰ÙßOÚ]ˆÛ\ÜÏH›\İ‰ŞË›X\
+O˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊ]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊ˜\ÜÚYÛ™YJ_H0­ÈYH	Ù›]
+™YJ_IŞ˜Ø\ÙOÉÈ0­È	ÊÙ\ØÊØ\ÙSX™[
+Ø\ÙPRY
+˜Ø\ÙJJJN‰ÉßOÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	Şœİ]\ÏOOIÑ›Üˆ™]šY]ÉÏÉİØ\›‰Îœİ]\ÏOOIÑÛ™IÏÉÛÚÉÎ‰ÙÜ™^IßH‰Ù\ØÊœİ]\Ê_OÜÜ[‰Şœİ]\ÏOOIÓÜ[‰ÏØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH\ÚÔİ]\Ê	ÉŞšYIË	Ñ›Üˆ™]šY]ÉÊH”Ù[™›Üˆ™]šY]ÏØ]Û˜‰ÉßIŞœİ]\ÏOOIÑ›Üˆ™]šY]ÉÏØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH\ÚÔİ]\Ê	ÉŞšYIË	ÑÛ™IÊH\›İ™OØ]Û]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH\ÚÔİ]\Ê	ÉŞšYIË	ÓÜ[‰ÊH”Ù[™˜XÚÏØ]Û˜‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßJKš›Ú[Š	ÉÊ_Bˆ“Ü™\œÈ[›š[™Èİ]Ú]ˆÛ\ÜÏH›\İ‰Ñ‹›Ü™\œËœÛXÙJ
+KœÛÜ
+
+KŠOO˜K™^\™\Ë›ØØ[PÛÛ\\™J‹™^\™\ÊJK›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[	ÛË™^\™\ÏXY^\ÊÊOÉØ˜Y	Î‰İØ\›‰ßH‘^\™\È	Ù›]
+Ë™^\™\Ê_OÜÜ[‰Ù\ØÊË\J_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+Ë˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‘Ü˜[Y	Ù›]
+Ë™Ü˜[Y
+_H0­È	Ù\ØÊË››İJ_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈÜ™\œÈ˜XÚÙYÙ]‰ßOÙ]˜K˜ÛY[Ê
+^Ü™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÛY[ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	ØÛY[	ÊHŠÈYÛY[Ø]ÛÙ]‚ˆX›Hİ[OH›X\™Ú[‹]ÜŒMÛY[İ•\OİÛÛXİİØ\Ù\Ïİ‘™YHYOİ”™Y™\œÏİİ‚ˆ	Ñ‹˜ÛY[Ë™š[\ŠÏO˜Ë˜Xİ]™HOOY˜[ÙI‰›X]ÚJË›˜[YJÉÈ	ÊØËœÛ™JÉÈ	ÊØË™[XZ[
+JK›X\
+ÏOØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+NØÛÛœİYOZÜËœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+NÂˆ™]\›ˆˆÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜ÛY[]Z[
+	ÉØËšYIÊH‰Ù\ØÊË›˜[YJ_OØ]ˆÛ\ÜÏH›]]”™Y™\œ™YH	Ù\ØÊËœ™Y™\œ™Y	ø %	Ê_OÙ]İ‰Ù\ØÊË\J_Oİ‰Ù\ØÊËœÛ™J_O]ˆÛ\ÜÏH›]]‰Ù\ØÊË™[XZ[
+_OÙ]İ‰ÚÜË›[™İOİ‰Û[Û™^JYJ_OØİÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ™YŠ_OÜÜ[İİ˜JKš›Ú[Š	ÉÊ_OİX›O‚ˆÛ\ÜÏH›]]ÛY[YÙ\Îˆ™]›ØØX›H[šÈ\ˆÛY[ÚİÚ[™ÈZ\ˆØ\Ù\Ë™^]\È[™™YHYH8 %\ÙHˆÚ]Ü[ÚÙ[œÈ[ˆHTKÜ˜K˜Ú[X™\Š
+^ØÛÛœİ]Ù^RTÓÊ
+KOXY^\ÊJNØÛÛœİ[Q‹™š[\Ë™š[\ŠOØÛÛœİÏXØ\ÙPRY
+‹˜Ø\ÙJNÜ™]\›ˆÉ‰šË›™^OO]_JNÂˆ™]\›ˆ]ˆÛ\ÜÏH™ÜšY‰Ñ‹X[K›X\
+OOØÛÛœİÏQ‹\ÚÜË™š[\ŠO˜\ÜÚYÛ™YOOO[K›˜[YJNÜ™]\›ˆ]ˆÛ\ÜÏH˜Ø\™Ï‰Ù\ØÊK›˜[YJ_OÚÏ]ˆÛ\ÜÏH›]]‰Ù\ØÊKœ›ÛJ_OÙ]‰ŞË™š[\ŠOœİ]\ÏOOIÑÛ™IÊK›[™İHÛ™H0­È	ŞË™š[\ŠOœİ]\ÈOOIÑÛ™IÊK›[™İHÜ[ˆ0­È	ŞË™š[\ŠOœİ]\ÏOOIÑ›Üˆ™]šY]ÉÊK›[™İH›Üˆ™]šY]ÏÜÙ]˜JKš›Ú[Š	ÉÊ_OÙ]‚ˆ”\\ˆš[\È8 %[\İ›ÜˆÛ[Üœ›İÈ
+	Ù›]
+J_JOÚ]ˆÛ\ÜÏH›\İ‰Ü[›X\
+O˜]ˆÛ\ÜÏHš][H‰Ù\ØÊ‹››Ê_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_H0­È	Ù\ØÊ‹œİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›Èš[\ÈÈ[›ÜˆÛ[Üœ›İËÙ]‰ßOÙ]‚ˆ[\\ˆš[\ÏÚ]ˆÛ\ÜÏH›\İ‰Ñ‹™š[\Ë›X\
+O˜]ˆÛ\ÜÏHš][H‰Ù\ØÊ‹››Ê_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	Ù‹œİ]\ÏOOIÒ[ˆXÙIÏÉÛÚÉÎ‰İØ\›‰ßH‰Ù\ØÊ‹œİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆ‘Øİ[Y[ÏÚ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹X›İÛNŒLÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	ÙØÉÊHŠÈYØİ[Y[Ø]ÛÙ]‚ˆ]ˆÛ\ÜÏH›\İ‰Ñ‹™ØÜË›X\
+O˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊ]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊ\J_H0­È	Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+˜Ø\ÙJJJ_H0­È	Ù\ØÊœXÙ_›[šß	ÉÊ_H0­È	Ù›]
+™]J_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[‰Ùœš]ÉÏÜ[ˆÛ\ÜÏHœ[Ü™^H“Û›HYOÜÜ[‰Î‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜Kœ™\ÜÊ
+^ØÛÛœİPÛİ\SØš™XİšÙ^\ÊÓÕT•ÊK›X\
+ÏO–ĞÓÕT•ÖØ×K‹˜Ø\Ù\Ë™š[\ŠÏOšË˜Ûİ\OOXÉ‰šËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İJNÂˆÛÛœİYOQ‹˜ÛY[Ë›X\
+ÏO–ØË›˜[YK‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+Kœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+WJK™š[\ŠOÌWOŒ
+KœÛÜ
+
+KŠOO˜–ÌWKXVÌWJNÂˆ™]\›ˆ]ˆÛ\ÜÏH™ÜšY]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İOØÜ[”[›š[™ÈØ\Ù\ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÑ\ÜÜÙY	ÊK›[™İOØÜ[‘\ÜÜÙYÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹›X]\œË™š[\ŠOO›Kœİ]\ÈOOIÑš[Y	ÊK›[™İOØÜ[“Ü[ˆX]\œÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û[Û™^JYKœ™YXÙJ
+Ë
+OOœÊŞÌWK
+J_OØÜ[•İ[™Y\ÈYOÜÜ[Ù]Ù]‚ˆ”[›š[™ÈØ\Ù\ÈHÛİ\Ú]ˆÛ\ÜÏH›\İ‰ØPÛİ\›X\
+
+ØË—JOO˜]ˆÛ\ÜÏHš][H‰ØßOØÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[‰ÛŸOÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆ‘™Y\ÈYHHÛY[Ú]ˆÛ\ÜÏH›\İ‰ÙYK›X\
+
+Û‹—JOO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊŠ_OØÜ[ˆÛ\ÜÏHœÜÜÜ[‰Û[Û™^JŠ_OØÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È™Y\ÈYKÙ]‰ßOÙ]˜BŸNÂ™[˜İ[Ûˆ\ÚÔİ]\ÊYÊ^Ñ‹\ÚÜË™š[™
+OšYOOZY
+Kœİ]\Ï\ÎÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	Õ\ÚÈ	ÊÜÊ_B™[˜İ[Ûˆš[SX]\ŠY
+^ØÛÛœİOQ‹›X]\œË™š[™
+OšYOOZY
+NÛKœİ]\ÏIÑš[Y	ÎÂˆ‹˜Ø\Ù\Ë[œÚY
+ÚY‰ÚÉÊÑ]K››İÊ
+KÛİ\‰ÚYÙWØÛİ\	Ë\N‰ĞØ\ÙIË›Î‰ø %	ËYX\›™]È]J
+K™Ù][YX\Š
+K]][Û™\˜ÛY[˜[YJK˜ÛY[
+K™\ÜÛ™[›K›ÜÜÚ]KÚYN‰ÔZ[Y™‰ËÛY[›K˜ÛY[[œİXİY‰ÉËÙXİ[Û‰ÉË\İšXİ‰ÉË™[˜Ú‰ÉËš[YÙ^RTÓÊ
+K™^‰ÉË\œÜÙN‰ÉËİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒ™YT™XÙZ]™YŒ[YKİÛYKÜY‰ÉßJNÂˆØ]™J
+NÜYÙOIØØ\Ù\ÉÎÜ™[™\Š
+NİØ\İ
+	ÓX]\ˆš[Y8 %ÛÛ\]HHØ\ÙH]Z[È[™Ù]H]IÊ_B™[˜İ[ÛˆÛÛ™›Xİ
+
+^ØÛÛœİOI
+	ÈØÛÛ™œIÊK˜[YKš[J
+KÓİÙ\Ø\ÙJ
+NØÛÛœİİ]I
+	ÈØÛÛ™›İ]	ÊNÚYŠ\J^Ûİ]š[›™\’SIÉÎÜ™]\›ŸBˆÛÛœİ]ÏV×NÂˆ‹˜ÛY[Ë™›Ü‘XXÚ
+ÏOÚYŠË›˜[YKÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJZ]Ëœ\Ú
+ÉĞÛY[	ËË›˜[YK	Ñ^\İ[™ÈÛY[8 %ÚXÚÈÚYH™Y›Ü™HXØÙ\[™É×J_JNÂˆ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOÚYŠ
+Ëœ]][Û™\ŠÉÈ	ÊÚËœ™\ÜÛ™[
+KÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJZ]Ëœ\Ú
+ÉĞØ\ÙH\IËØ\ÙSX™[
+ÊJÉÈ8 %	ÊÚËœ]][Û™\ŠÉÈœÈ	ÊÚËœ™\ÜÛ™[	Ğ\X\œÈ[ˆH[›š[™ËÙ\ÜÜÙYØ\ÙI×J_JNÂˆ‹›X]\œË™›Ü‘XXÚ
+OOÚYŠK›ÜÜÚ]KÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJZ]Ëœ\Ú
+ÉÓÜÜÚ]H\IËK]K	ÓÜÜÚ]H\H[ˆ[ˆÜ[ˆX]\ˆ8 %QÒ’TÒÉ×J_JNÂˆİ]š[›™\’SZ]Ë›[™İØ]ˆÛ\ÜÏH›\İ‰Ú]Ë›X\
+O˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[	ÚÌOOOIÓÜÜÚ]H\IÏÉØ˜Y	Î‰İØ\›‰ßH‰ÚÌ_OÜÜ[]‰Ù\ØÊÌWJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊÌ—J_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰Ï]ˆÛ\ÜÏH™[\H“›ÈX]Ú\È›İ[™ˆİ[ÛÛ™š\›H™\˜˜[H™Y›Ü™HXØÙ\[™ÈHœšYY‹Ù]‰ßB˜ÛÛœİQÑWÔÕP^ØÛÛ[X[™‰Ñ]™\HÛY[Ø\ÙKÛİ[œÙ[ØÚÙ\‹YH[™™^Xİ[Û‰ËÙ^N‰Ó\İYÙ^KÛ[Üœ›İÈœšYYˆ[™Ü™\œÈ[›š[™Èİ]	ËX\N‰Ñ^KÙYZÈ[™[ÛÛİ\X\IËÛİ\\İÎ‰Ôİ\™[YHÛİ\Ø]\ÙH\İÈ[™ÛÛ™š\›H]Y]YIËØ\Ù\Î‰ĞØ\ÙH™YÚ\İ\ˆXÜ›ÜÜÈ[Ûİ\Ş\İ[\ÉËX]\œÎ‰Ô™KYš[[™ÈX]\œÈ[™ÛÛ™›XİÚXÚÉËÛÜšÎ‰ĞÚ[X™\ˆ\ÚÜË™]šY]È[™\ÜÚYÛ›Y[	ËÛY[Î‰ĞÛY[š[\Ë\İÜH[™˜[[˜Ù\ÉËš[\Î‰Ô\ÚXØ[š[H™YÚ\İ\‹ØÚÙ\œÈ[™[\İ	ËÚ[X™\‰ÕX[Kİ\\š\Ú[Ûˆ[™Ú[X™\ˆÙ][™ÜÉË™[Z[™\œÎ‰ÒX\š[™È[™^[Y[™[Z[™\œÈÈÙ[™	ËXİ]š]N‰ÕÚÈYÚ]8 %ZÙHÚ\™ÙHœ›ÛHHÙÉË™\ÜÎ‰Ô™YÚ\İ\œËYÚ[™ËÛÜšÛØY[™^ÜÉßNÂ™[˜İ[Ûˆ™[™\Š
+^Û˜]Š
+NØÛÛœİÏTQÑTË™š[™
+OœÌOOO\YÙJNÉ
+	Èİ]IÊK^ÛÛ[\ÖÌ—NÂˆÛÛœİÜœJU—ÑÔ“ÕTË™š[™
+ÏO™ÖÌ—Kš[˜ÛY\ÊYÙJJ_×JVÌWNØÛÛœİİXI
+	ÈÜYÙ\İX‰ÊNÂˆYŠİXŠ\İX‹š[›™\’SJÜœÉÏ‰ÊÙ\ØÊÜœ
+JÉÏØˆ8 .ˆ	Î‰ÉÊJÙ\ØÊQÑWÔÕP–ÜYÙW_	ÉÊNÂˆ	
+	ÈİšY]ÉÊKš[›™\’SU’QUÔÖÜYÙWJ
+Nİ\]P™[
+
+_B˜ÛÛœİJ‹[›™\‹[
+OO˜X™[Û\ÜÏH‰Ù[ÉÙ[	Î‰ÉßH‰ÛIÚ[›™\ŸOÛX™[˜Â˜ÛÛœİ[œJ‹IÉË\OIİ^	Ë™\OIÉÊOO˜[œ]˜[YOH‰ÛŸHˆ\OH‰İ\_HˆXÙZÛ\H‰ÜHˆ	Ü™\_O˜Â˜ÛÛœİÙ[J‹ÜÊOO˜Ù[Xİ˜[YOH‰ÛŸH‰ÛÜË›X\
+ÏO\œ˜^Kš\Ğ\œ˜^JÊOØÜ[Ûˆ˜[YOH‰ÛÖÌ_H‰ÛÖÌW_OÛÜ[Û˜˜Ü[Û‰ÛßOÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ˜Â˜ÛÛœİÛY[Ù[J
+OOœÙ[
+	ØÛY[	Ë‹˜ÛY[Ë›X\
+ÏO–ØËšYË›˜[YWJJNÂ˜ÛÛœİØ\ÙTÙ[J
+OOœÙ[
+	ØØ\ÙIË‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›X\
+ÏO–ÚËšYØ\ÙSX™[
+ÊWJJNÂ˜ÛÛœİ“Ô“TÏ^Â˜Ø\ÙNİ]N‰ĞYØ\ÙIËšY[ÎŠ
+OO‘Š	ØÛİ\	Ë	ĞÛİ\	ËÙ[
+	ØÛİ\	ËØš™Xİ™[šY\ÊÓÕT•ÊJJJÑŠ	İ\IË	ĞØ\ÙH\IË[œ
+	İ\IË	ÕÜš]]][ÛˆÈ[Û™^HİZ]8 )‰Ë	İ^	Ë	Ü™\]Z\™Y	ÊJJÑŠ	Û›ÉË	ĞØ\ÙH›Ë‰Ë[œ
+	Û›ÉË	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊJJÑŠ	ŞYX\‰Ë	ÖYX\‰Ë[œ
+	ŞYX\‰Ë™]È]J
+K™Ù][YX\Š
+K	Û[X™\‰ÊJJÑŠ	Ü]][Û™\‰Ë	Ô]][Û™\ˆÈZ[Y™‰Ë[œ
+	Ü]][Û™\‰Ë	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊJJÑŠ	Ü™\ÜÛ™[	Ë	Ô™\ÜÛ™[ÈY™[™[	Ë[œ
+	Ü™\ÜÛ™[	Ë	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊJJÑŠ	ÜÚYIË	ÒH\X\ˆ›Ü‰Ë[œ
+	ÜÚYIË	Ô]][Û™\‰ÊJJÑŠ	ØÛY[	Ë	ĞÛY[	ËÛY[Ù[
+
+JJÑŠ	Ø™[˜Ú	Ë	ĞÛİ\È™[˜Ú	Ë[œ
+	Ø™[˜Ú	ÊJJÑŠ	Ù\İšXİ	Ë	Ñ\İšXİ	Ë[œ
+	Ù\İšXİ	ÊJJÑŠ	ÜÙXİ[Û‰Ë	ÔÙXİ[ÛˆÈ]ÉË[œ
+	ÜÙXİ[Û‰ÊJJÑŠ	Ú[œİXİY	Ë	Ò[œİXİYIË[œ
+	Ú[œİXİY	ÊJJÑŠ	Û™^	Ë	Ó™^]IË[œ
+	Û™^	Ë	ÉË	Ù]IÊJJÑŠ	Ü\œÜÙIË	ÕÚ]\[œÈ™^	Ë[œ
+	Ü\œÜÙIË	Ñ›ÜˆX\š[™ÉÊJJÑŠ	Ù™YPYÜ™YY	Ë	Ñ™YHYÜ™YY
+8)ìÊIË[œ
+	Ù™YPYÜ™YY	Ë	Ì	Ë	Û[X™\‰ÊJJÑŠ	Ù™YT™XÙZ]™Y	Ë	Ñ™YH™XÙZ]™Y
+8)ìÊIË[œ
+	Ù™YT™XÙZ]™Y	Ë	Ì	Ë	Û[X™\‰ÊJKˆØ]™N™O‘‹˜Ø\Ù\Ë[œÚY
+ÚY‰ÚÉÊÑ]K››İÊ
+Kİ]\Î‰Ô[›š[™ÉËš[YÙ^RTÓÊ
+K[YKİÛYKÜY‰ÉË‹‹™YX\ŠÙYX\Ÿ™]È]J
+K™Ù][YX\Š
+K™YPYÜ™YYŠÙ™™YPYÜ™YY™YT™XÙZ]™YŠÙ™™YT™XÙZ]™YJKÛÎ‰ØØ\Ù\ÉßK˜ÛY[İ]N‰ĞYÛY[	ËšY[ÎŠ
+OO‘Š	Û˜[YIË	Ñ[˜[YIË[œ
+	Û˜[YIË	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊKJJÑŠ	İ\IË	Õ\IËÙ[
+	İ\IËÉÒ[™]šYX[	Ë	ĞÛÛ\[IË	Óİ\‰×JJJÑŠ	Ü™Y‰Ë	Ô™Y™\œÉËÙ[
+	Ü™Y‰ËÉÕÚ]Ğ\	Ë	ÔÛ™HØ[	Ë	Ñ[XZ[	×JJJÑŠ	ÜÛ™IË	ÔÛ™IË[œ
+	ÜÛ™IÊJJÑŠ	Ù[XZ[	Ë	Ñ[XZ[	Ë[œ
+	Ù[XZ[	Ë	ÉË	Ù[XZ[	ÊJJÑŠ	Ü™Y™\œ™Y	Ë	Ô™Y™\œ™YIË[œ
+	Ü™Y™\œ™Y	ÊKJKˆØ]™N™O‘‹˜ÛY[Ë[œÚY
+ÚY‰ØÉÊÑ]K››İÊ
+K›İ\Î‰ÉË‹‹™JKÛÎ‰ØÛY[ÉßK›X]\İ]N‰Ó™]ÈX]\‰ËšY[ÎŠ
+OO‘Š	İ]IË	ÓX]\ˆ]IË[œ
+	İ]IË	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊKJJÑŠ	ØÛY[	Ë	ĞÛY[	ËÛY[Ù[
+
+JJÑŠ	ÛÜÜÚ]IË	ÓÜÜÚ]H\IË[œ
+	ÛÜÜÚ]IÊJJÑŠ	Û˜]\™IË	Ó˜]\™HÙˆHX]\‰Ë[œ
+	Û˜]\™IÊKJKˆØ]™N™O‘‹›X]\œË[œÚY
+ÚY‰ÛIÊÑ]K››İÊ
+Kİ]\Î‰Ò[ˆ›ÙÜ™\ÜÉËÜ[™YÙ^RTÓÊ
+K‹‹™JKÛÎ‰ÛX]\œÉßK\ÚÎİ]N‰Ğ\ÜÚYÛˆ\ÚÉËšY[ÎŠ
+OO‘Š	İ]IË	Õ\ÚÉË[œ
+	İ]IË	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊKJJÑŠ	Ø\ÜÚYÛ™YIË	Ğ\ÜÚYÛˆÉËÙ[
+	Ø\ÜÚYÛ™YIË‹X[K›X\
+OO›K›˜[YJJJJÑŠ	ÙYIË	ÑYIË[œ
+	ÙYIË	ÉË	Ù]IÊJJÑŠ	ØØ\ÙIË	ĞØ\ÙH
+Ü[Û˜[
+IËÙ[
+	ØØ\ÙIËÖÉÉË	ø %	×K‹‹‘‹˜Ø\Ù\Ë›X\
+ÏO–ÚËšYØ\ÙSX™[
+ÊWJWJKJKˆØ]™N™O‘‹\ÚÜË[œÚY
+ÚY‰İ	ÊÑ]K››İÊ
+Kİ]\Î‰ÓÜ[‰ËYN™™Y_Ù^RTÓÊ
+K‹‹™JKÛÎ‰İÛÜšÉßK›Ü™\İ]N‰Õ˜XÚÈÜ™\‰ËšY[ÎŠ
+OO‘Š	ØØ\ÙIË	ĞØ\ÙIËØ\ÙTÙ[
+
+KJJÑŠ	İ\IË	ÓÜ™\ˆ\IËÙ[
+	İ\IËÉÔİ^IË	Ğ˜Z[	Ë	Ò[š[˜İ[Û‰Ë	Ôİ]\È][ÉË	Óİ\‰×JJJÑŠ	ÙÜ˜[Y	Ë	ÑÜ˜[Y	Ë[œ
+	ÙÜ˜[Y	Ë	ÉË	Ù]IÊJJÑŠ	Ù^\™\ÉË	Ô[œÈİ]	Ë[œ
+	Ù^\™\ÉË	ÉË	Ù]IÊJJÑŠ	Û›İIË	Ó›İIË[œ
+	Û›İIÊKJKˆØ]™N™O‘‹›Ü™\œË[œÚY
+ÚY‰ÛÉÊÑ]K››İÊ
+KÜ˜[Y™™Ü˜[YÙ^RTÓÊ
+K^\™\Î™™^\™\ßY^\ÊÙ^RTÓÊ
+KM
+K‹‹™JKÛÎ‰İÛÜšÉßK™ØÎİ]N‰ĞYØİ[Y[	ËšY[ÎŠ
+OO‘Š	İ]IË	Õ]IË[œ
+	İ]IË	ÉË	İ^	Ë	Ü™\]Z\™Y	ÊKJJÑŠ	İ\IË	Õ\IËÙ[
+	İ\IËÉÔ]][Û‰Ë	ĞY™šY]š]	Ë	ÓÜ™\‰Ë	ÒYÛY[	Ë	Õ˜ZØ[]˜[XIË	ÑYY	Ë	ĞYÜ™Y[Y[	Ë	Ó›İXÙIË	Óİ\‰×JJJÑŠ	ØØ\ÙIË	ĞØ\ÙIËØ\ÙTÙ[
+
+JJÑŠ	ÜXÙIË	ÕÚ\™H]\ÈÈ[šÉË[œ
+	ÜXÙIË	ÔÚ[‹š[H›ÛÛKÜˆš]™H[šÉÊKJKˆØ]™N™O‘‹™ØÜË[œÚY
+ÚY‰Ù	ÊÑ]K››İÊ
+KÛY[‰ÉË[šÎ‰ÉË]NÙ^RTÓÊ
+Kš]™˜[ÙK‹‹™JKÛÎ‰ØÚ[X™\‰ßBŸNÂ™[˜İ[ÛˆÜ[‘›Ü›JÚ[™
+^ØÛÛœİQ“Ô“TÖÚÚ[™NÉ
+	ÈÙ›Ü›IÊKš[›™\’SX‰Ù‹]_OÚ‰Ù‹™šY[Ê
+_O]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÉÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û]ÛˆÛ\ÜÏH˜ˆ”Ø]™OØ]ÛÙ]˜Âˆ	
+	ÈÙ›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NØÛÛœİSØš™Xİ™œ›ÛQ[šY\Ê™]È›Ü›Q]JK\™Ù]
+JNÙ‹œØ]™J
+NÜØ]™J
+NÉ
+	ÈÙÉÊK˜ÛÜÙJ
+NÜYÙOY‹™ÛÎÜ™[™\Š
+NİØ\İ
+‹]JÉÈØ]™Y	Ê_NÂˆ	
+	ÈÙÉÊKœÚİÓ[Ù[
+
+_B˜\Ş[˜È[˜İ[ÛˆÛÛ›™Xİ\J
+^ÂˆÛÛœİÜÏ\›Û\
+	ÕÛÜšÜÜXÙHQ
+[˜[URQ
+IÊNÚYŠ]ÜÊ\™]\›ÂˆÛÛœİÚÏ\›Û\
+	ĞXØÙ\ÜÈÚÙ[ˆ
+Ù\[ˆ\ÈXˆÛ›K™]™\ˆØ]™Y
+IÊNÚYŠ]ÚÊ\™]\›ÂˆÛÛœİ^Ğ]]Üš^˜][Û‰Ğ™X\™\ˆ	ÊİÚË	ÖUÛÜšÜÜXÙIÎÜßNÂˆÛÛœİÙ]X\Ş[˜ÈOØÛÛœİX]ØZ]™]Ú
+	ËİŒKÛYØ[ÉÊÜÚXY\œÎ’JNÚYŠ\‹›ÚÊ]›İÈ™]È\œ›ÜŠ
+ÉÈ	ÊÜ‹œİ]\ÊNÜ™]\›ˆ‹šœÛÛŠ
+_NÂˆ^ÂˆÛÛœİØÛY[ËØ\Ù\ËX]\œËÜ™\œ×OX]ØZ]›ÛZ\ÙK˜[
+ÙÙ]
+	ØÛY[ÏÛ[Z]LL	ÊKÙ]
+	ØØ\Ù\ÏÛ[Z]LL	ÊKÙ]
+	ÛX]\œÏÛ[Z]LL	ÊKÙ]
+	ÛÜ™\œÏÛ[Z]LL	ÊWJNÂˆÛÛœİ›İÜÏ^O\œ˜^Kš\Ğ\œ˜^J
+OŞŠœ›İÜßš][\ß×JNÂˆ‹˜ÛY[Ï\›İÜÊÛY[ÊK›X\
+ÏOŠÚY˜ËšY˜[YN˜Ë›YØ[Û˜[Y_Ë›˜[YK\N˜Ë˜ÛY[İ\_	Ò[™]šYX[	ËÛ™N˜ËœÛ™_	ÉË[XZ[˜Ë™[XZ[	ÉË™Y™\œ™Y˜Ëœ™Y™\œ™YØ_	ÉË™Y˜Ë˜ÛÛXİÜ™YŸ	ÕÚ]Ğ\	Ë›İ\Î˜Ë››İ\ß	ÉßJJNÂˆ‹˜Ø\Ù\Ï\›İÜÊØ\Ù\ÊK›X\
+ÏOŠÚYšËšYÛİ\šË˜Ûİ\ÜŞ\İ[K\NšË˜Ø\ÙWİ\K›ÎšË˜Ø\ÙWÛ›ËYX\šË˜Ø\ÙWŞYX\‹]][Û™\šËœ\WØK™\ÜÛ™[šËœ\WØ‹ÚYNšË˜\X\—Ù›Ü‹ÛY[šËœ\WÚY[œİXİYšËš[œİXİ[™×ØY›ØØ]_	ÉËÙXİ[ÛšËœÙXİ[Û—Û]ß	ÉË\İšXİšË™\İšXİ	ÉË™[˜ÚšË˜Ûİ\Û˜[Y_	ÉËš[YšË™š[[™×Ù]K™^šË›™^Ù]K\œÜÙNšË›™^Ü\œÜÙ_	ÉËİ]\ÎšËœİ]\ÏOOIÙ\ÜÜÙY	ÏÉÑ\ÜÜÙY	Î‰Ô[›š[™ÉË™YPYÜ™YYŠÚË™™YWØYÜ™YY™YT™XÙZ]™YŠÚË™™YWÜ™XÙZ]™Y[šË[ØÛY[İÛšËš\×ÛİÛ—ØØ\ÙKÜYšË›ÜÜÚ]WØY›ØØ]_	ÉßJJNÂˆ‹›X]\œÏ\›İÜÊX]\œÊK›X\
+OOŠÚY›KšY]N›K]KÛY[›Kœ\WÚYÜÜÚ]N›K›ÜÜÚ]WÜ\_	ÉË˜]\™N›K›˜]\™_	ÉËİ]\ÎÛ™]Î‰Ó™]ÉË[—Ü›ÙÜ™\ÜÎ‰Ò[ˆ›ÙÜ™\ÜÉËØZ][™Î‰ÕØZ][™ÉËš[Y‰Ñš[Y	ËÛÜÙY‰ĞÛÜÙY	ßVÛKœİ]\×_Kœİ]\ËÜ[™Y›K›Ü[™YÛÛŸJJNÂˆ‹›Ü™\œÏ\›İÜÊÜ™\œÊK›X\
+ÏOŠÚY›ËšYØ\ÙN›Ë˜Ø\ÙWÚY\N›Ë›Ü™\—İ\KÜ˜[Y›Ë™Ü˜[YÛÛ‹^\™\Î›Ë™^\™\×ÛÛ‹›İN›Ë››İ_	ÉßJJNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ĞÛÛ›™XİY8 %]™HÛÜšÜÜXÙHØYY	ÊNÂˆXØ]Ú
+J^İØ\İ
+	ĞTHÛÛ›™Xİ˜Z[Yˆ	ÊÙK›Y\ÜØYÙJÉÈ
+ØØ[ÛÜšÜÜXÙH[˜Ú[™ÙY
+IÊ_BŸB‹ÊˆOOOOH™[Z][H\Ü˜YNˆ[YK[\Ë]Z[[\ÜÛY^\ËÙX\˜ÚOOOOH
+‹Â™[˜İ[Ûˆ\U[YJ
+^ØÛÛœİ[ØØ[İÜ˜YÙK™Ù]][J	ÛZ[™YØ[][YIÊ_	ÛYÚ	ÎÙØİ[Y[™Øİ[Y[[[Y[™]\Ù][YO]ØÛÛœİI
+	Èİ[YX‰ÊNÚYŠŠX‹^ÛÛ[]OOIÙ\šÉÏÉø¦ ;î#ÉÎ‰ü'ã&IßB™[˜İ[ÛˆÙÙÛU[YJ
+^ØÛÛœİİ\YØİ[Y[™Øİ[Y[[[Y[™]\Ù][YOOOIÙ\šÉÏÉÛYÚ	Î‰Ù\šÉÎÛØØ[İÜ˜YÙKœÙ]][J	ÛZ[™YØ[][YIËİ\ŠNØ\U[YJ
+NİØ\İ
+İ\OOIÙ\šÉÏÉÑ\šÈ[ÙHÛ‰Î‰ÓYÚ[ÙHÛ‰Ê_B™[˜İ[Ûˆ\ÕÙYZÙ[™
+\ÛÊ^ØÛÛœİ[™]È]J\ÛÊÉÕŒ	ÊK™Ù]^J
+NÜ™]\›ˆOOM_OOMŸB™[˜İ[ÛˆÛY^S˜[YJ\ÛÊ^ØÛÛœİQ‹šÛY^\Ë™š[™
+Oš™]OOOZ\ÛÊNÚYŠ
+\™]\›ˆ›˜[YNÚYŠ\ÕÙYZÙ[™
+\ÛÊJ\™]\›ˆ	ÕÙYZÙ[™
+œšx $ÔØ]
+IÎÜ™]\›ˆ	ÉßB™[˜İ[Ûˆ\ÒÛY^J\ÛÊ^Ü™]\›ˆHZÛY^S˜[YJ\ÛÊ_B™[˜İ[ÛˆYÛY^J
+^ØÛÛœİI
+	ÈÚÛY]IÊK˜[YKI
+	ÈÚÛ[˜[YIÊK˜[YKš[J
+NÚYŠY
+^İØ\İ
+	ÔXÚÈH]Hš\œİ	ÊNÜ™]\›ŸBˆ‹šÛY^\Ëœ\Ú
+Ù]N™˜[YN›Ÿ	ĞÛİ\ÛY^IßJNÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÒÛY^HYY	Ê_B™[˜İ[Ûˆ[\Ê
+^ØÛÛœİ]Ù^RTÓÊ
+KOXY^\ÊJKİ]V×NÂˆ‹›Ü™\œË™š[\ŠÏO›Ë™^\™\ÏXY^\ÊÊJK™›Ü‘XXÚ
+ÏO›İ]œ\Ú
+ÚXÛÛ‰ø£ìÉËÚ[™‰ÓÜ™\ˆ^\š[™ÉË^›Ë\JÉÈ8 %	ÊØØ\ÙSX™[
+Ø\ÙPRY
+Ë˜Ø\ÙJJJÉÈ^\™\È	ÊÙ›]
+Ë™^\™\ÊKÛÎŠ
+OO˜Ø\ÙQ]Z[
+Ë˜Ø\ÙJ_JJNÂˆ‹\ÚÜË™š[\ŠOœİ]\ÏOOIÓÜ[‰É‰™YO
+K™›Ü‘XXÚ
+O›İ]œ\Ú
+ÚXÛÛ‰ü'å-	ËÚ[™‰Óİ™\™YH\ÚÉË^]JÉÈ
+	ÊŞ˜\ÜÚYÛ™YJÉÊIËÛÎŠ
+OO˜Ø\ÙOØØ\ÙQ]Z[
+˜Ø\ÙJN\ÚÑ]Z[
+šY
+_JJNÂˆ‹\ÚÜË™š[\ŠOœİ]\ÏOOIÑ›Üˆ™]šY]ÉÊK™›Ü‘XXÚ
+O›İ]œ\Ú
+ÚXÛÛ‰ü'ä`	ËÚ[™‰Ñ›Üˆ™]šY]ÉË^]KÛÎŠ
+OO˜Ø\ÙOØØ\ÙQ]Z[
+˜Ø\ÙJN\ÚÑ]Z[
+šY
+_JJNÂˆ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰ˆZË›™^
+K™›Ü‘XXÚ
+ÏO›İ]œ\Ú
+ÚXÛÛ‰ü'äáIËÚ[™‰Ó™YYÈH]IË^˜Ø\ÙSX™[
+ÊJÉÈ8 %	ÊÚËœ]][Û™\ŠÉÈœÈ	ÊÚËœ™\ÜÛ™[ÛÎŠ
+OO˜Ø\ÙQ]Z[
+ËšY
+_JJNÂˆ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OO]JK™›Ü‘XXÚ
+ÏO›İ]œ\Ú
+ÚXÛÛ‰ø¦¥»î#ÉËÚ[™‰Ó\İYÛ[Üœ›İÉË^˜Ø\ÙSX™[
+ÊJÉÈ0­È	ÊÊËœ\œÜÙ_	ÉÊJÉÈ0­È[Hš[HÛšYÚ	ËÛÎŠ
+OO˜Ø\ÙQ]Z[
+ËšY
+_JJNÂˆ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^	‰š\ÒÛY^JË›™^
+JK™›Ü‘XXÚ
+ÏO›İ]œ\Ú
+ÚXÛÛ‰ü'ãå»î#ÉËÚ[™‰Ñ]HÛˆÛY^IË^˜Ø\ÙSX™[
+ÊJÉÈ™^]H	ÊÙ›]
+Ë›™^
+JÉÈ\È	ÊÚÛY^S˜[YJË›™^
+KÛÎŠ
+OO˜Ø\ÙQ]Z[
+ËšY
+_JJNÂˆ™]\›ˆİ]B™[˜İ[Ûˆ\]P™[
+
+^ØÛÛœİI
+	ÈØ™[˜YÙIÊNÚYŠXŠ\™]\›ØÛÛœİX[\Ê
+K›[™İØ‹^ÛÛ[[Ø‹œİ[K™\Ü^O[ÉÙ›^	Î‰Û›Û™IßB™[˜İ[Ûˆ[\Ù[\Š
+^ØÛÛœİ\İX[\Ê
+NÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ¼'å%[\È
+	Û\İ›[™İJOÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HÛÜÙOØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒM‰Û\İ›[™İÛ\İ›X\
+
+KJOO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+NØ[\Ê
+VÉÚ_WK™ÛÊ
+HÜ[‰ØKšXÛÛŸOÜÜ[]‰Ù\ØÊKšÚ[™
+_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊK^
+_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊN‰Ï]ˆÛ\ÜÏH™[\H[ÛX\‹ˆ›İ[™È™YYÈ[İKÙ]‰ßOÙ]˜Âˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_B™[˜İ[ÛˆÚÜİ]Ò[
+
+^Âˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ’Ù^X›Ø\™ÚÜİ]ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HÛÜÙOØ]ÛÙ]‚ˆÛ\ÜÏHšİˆØ™‹ÏÚØ™Ù”ÙX\˜ÚÙØ™›ÚØ™Ù“™]ÈØ\ÙOÙØ™ÏÚØ™Ù•\È[Ù‚ˆØ™™ÏÚØ™ˆ[ˆØ™›ÏÚØ™Ù“Û™HšY]ÏÙØ™™ÏÚØ™ˆ[ˆØ™ÚØ™Ù•Ù^OÙØ™™ÏÚØ™ˆ[ˆØ™™ÚØ™Ù‘X\OÙØ™™ÏÚØ™ˆ[ˆØ™˜ÏÚØ™ÙØ\Ù\ÏÙ‚ˆØ™™ÏÚØ™ˆ[ˆØ™›OÚØ™Ù“X]\œÏÙØ™™ÏÚØ™ˆ[ˆØ™ÏÚØ™Ù•ÛÜšÏÙØ™™ÏÚØ™ˆ[ˆØ™›ÚØ™ÙÛY[ÏÙ‚ˆØ™™ÏÚØ™ˆ[ˆØ™šÚØ™ÙÚ[X™\ÙØ™™ÏÚØ™ˆ[ˆØ™œÚØ™Ù”™\ÜÏÙØ™‘\ØÏÚØ™ÙÛÜÙH˜]Ù\ˆÈÙX\˜ÚÙÙ˜Âˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_B™[˜İ[ÛˆÛÜÙQ˜]Ù\Š
+^ØÛÛœİÏI
+	ÈÙ˜]Ù\Ü˜\	ÊNÚYŠÊ]Ëœİ[K™\Ü^OIÛ›Û™IßB™[˜İ[ÛˆÜ[‘˜]Ù\Š[
+^É
+	ÈÙ˜]Ù\‰ÊKš[›™\’SZ[É
+	ÈÙ˜]Ù\Ü˜\	ÊKœİ[K™\Ü^OIØ›ØÚÉßB™[˜İ[ÛˆØ\ÙQ]Z[
+Y
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›ÂˆÛÛœİÜ™\œÏQ‹›Ü™\œË™š[\ŠÏO›Ë˜Ø\ÙOOOZY
+KØÜÏQ‹™ØÜË™š[\ŠO™˜Ø\ÙOOOZY
+K\ÚÜÏQ‹\ÚÜË™š[\ŠO˜Ø\ÙOOOZY
+Kš[\ÏQ‹™š[\Ë™š[\ŠO™‹˜Ø\ÙOOOZY
+NÂˆÛÛœİİZË™™YPYÜ™YYÓX]›Z[ŠLX]œ›İ[™
+Ë™™YT™XÙZ]™YÚË™™YPYÜ™YY
+ŒL
+JNŒÂˆÛÛœİX™[ÏTT•QTÖÚË˜Ûİ\_ÉÔ\HIË	Ô\H‰×NÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[	ÚËœİ]\ÏOOIÔ[›š[™ÉÏÉÛÚÉÎ‰ÙÜ™^IßH‰Ù\ØÊËœİ]\Ê_OÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊÓÕT•ÖÚË˜Ûİ\_Ë˜Ûİ\
+_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ‰Ù\ØÊØ\ÙSX™[
+ÊJ_OÚ]ˆÛ\ÜÏH›]]‰Ù\ØÊX™[ÖÌJ_Nˆ‰Ù\ØÊËœ]][Û™\Š_OØˆœÈ	Ù\ØÊX™[ÖÌWJ_Nˆ‰Ù\ØÊËœ™\ÜÛ™[
+_OØÙ]‚ˆÛ\ÜÏHšİˆ‚ˆÛY[Ù‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­ÈÙH\X\ˆ›Üˆ	Ù\ØÊËœÚY_	ø %	Ê_OÙ‚ˆÛİ\È™[˜ÚÙ‰Ù\ØÊË˜™[˜Ú	ø %	Ê_IÚË™\İšXİÉÈ0­È	ÊÙ\ØÊË™\İšXİ
+N‰ÉßOÙ‚ˆ”ÙXİ[ÛˆÈ]ÏÙ‰Ù\ØÊËœÙXİ[ÛŸ	ø %	Ê_OÙ‚ˆ‘š[YÙ‰Ù›]
+Ë™š[Y
+_OÙ‚ˆ“™^]OÙ‰ÚË›™^Ù›]
+Ë›™^
+JÊ\ÒÛY^JË›™^
+OÉÈÜ[ˆÛ\ÜÏHœ[Ø\›ˆ¸¦¨	ÊÙ\ØÊÛY^S˜[YJË›™^
+JJÉÏÜÜ[‰Î‰ÉÊN‰ÏÜ[ˆÛ\ÜÏHœ[Ø\›ˆ“™YYÈH]OÜÜ[‰ßH	Ù\ØÊËœ\œÜÙ_	ÉÊ_OÙ‚ˆ“ÜÜÚ]HY›ØØ]OÙ‰Ù\ØÊË›ÜYŸ	ø %	Ê_OÙ‚ˆ’[œİXİYOÙ‰Ù\ØÊËš[œİXİY	ø %	Ê_OÙ‚ˆÛİ[œÙ[Ù‰Ù\ØÊËš[™\Ÿ	ø %	Ê_OØÙ‚ˆ‘š[H›Û\ˆÈØÚÙ\Ù‰Ù\ØÊË›ØÚÙ\Ÿ	ø %	Ê_H]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Y]ØÚÙ\Š	ÉÚËšYIÊH“[İ™OØ]ÛÙ‚ˆ•[ÛY[Ù‰ÚË[ÉÖY\È8 %ÛY[Ù]È\]\ÉÎ‰Ó›ÉßOÙÙ‚ˆ]ˆÛ\ÜÏH˜Ø\™ˆİ[OH˜›Ş\ÚYİÎ››Û™HÏ“™^Ûİ\œÙHÙˆXİ[ÛÚÏİ[OH›X\™Ú[L‰Ù\ØÊË›™^Xİ[ÛŸ	ø %	Ê_OÜ‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Y]™^Xİ[ÛŠ	ÉÚËšYIÊH‘Y]™^Xİ[ÛØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHZÙPÚ\™ÙJ	ÉÚËšYIÊH¸§"ÈZÙHÚ\™ÙOØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIÊH¼'å%›İYHÛY[Ø]ÛÙ]‚ˆÈİ[OH›X\™Ú[‹]ÜŒMœ‘Øİ[Y[ÚXÚÛ\İÚÏ]ˆÛ\ÜÏH›\İ‚ˆ	ÊË˜ÚXÚÛ\İ×JK›X\
+
+JOO˜X™[Û\ÜÏHš][HÛXÚØX›Hˆİ[OH™›^Y\™Xİ[Ûœ›İÈ[œ]\OH˜ÚXÚØ›Şˆİ[OHÚY˜]]Èˆ	Ù™Û™OÉØÚXÚÙY	Î‰ÉßHÛ˜Ú[™ÙOHÙÙÛPÚXÚÊ	ÉÚËšYIË	Ú_JHÜ[ˆİ[OH‰Ù™Û™OÉÉÎ‰Ù›Û]ÙZYÚL	ßH‰Ù\ØÊ›˜[YJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	Ù™Û™OÉÛÚÉÎ‰Ø˜Y	ßH‰Ù™Û™OÉÒ[ˆš[IÎ‰ÓZ\ÜÚ[™ÉßOÜÜ[ÛX™[˜
+Kš›Ú[Š	ÉÊ_BˆÙ]]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏH˜YÚXÚÊ	ÉÚËšYIÊHŠÈYØİ[Y[Ø]Û‚ˆ	Øš[[™ÔÙXİ[ÛŠÊ_Bˆ	ÛÜ™\œË›[™İØÏ“Ü™\œÏÚÏ]ˆÛ\ÜÏH›\İ‰ÛÜ™\œË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[	ÛË™^\™\ÏXY^\ÊÙ^RTÓÊ
+KÊOÉØ˜Y	Î‰İØ\›‰ßH‘^\™\È	Ù›]
+Ë™^\™\Ê_OÜÜ[‰Ù\ØÊË\J_OØÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊË››İ_	ÉÊ_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆ	İ\ÚÜË›[™İØÏ•\ÚÜÏÚÏ]ˆÛ\ÜÏH›\İ‰İ\ÚÜË›X\
+O˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊ]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊ˜\ÜÚYÛ™YJ_H0­ÈYH	Ù›]
+™YJ_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[Ü™^H‰Ù\ØÊœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆ	ÙØÜË›[™İØÏ‘Øİ[Y[ÏÚÏ]ˆÛ\ÜÏH›\İ‰ÙØÜË›X\
+O˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊ]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊ\J_H0­È	Ù\ØÊœXÙ_›[šß	ÉÊ_OÙ]Ù]‰Ùœš]ÉÏÜ[ˆÛ\ÜÏHœ[Ü™^H“Û›HYOÜÜ[‰Î‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆ	Ùš[\Ë›[™İØÏ”\\ˆš[OÚÏ]ˆÛ\ÜÏH›\İ‰Ùš[\Ë›X\
+O˜]ˆÛ\ÜÏHš][H‰Ù\ØÊ‹››Ê_OØÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_H0­È	Ù\ØÊ‹œİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆÈİ[OH›X\™Ú[‹]ÜŒNXİ]š]HÙÏÚÏ]ˆÛ\ÜÏH›\İ‚ˆ	Ñ‹˜Xİ]š]K™š[\ŠOO˜K˜Ø\ÙOOOZY
+KœÛXÙJ
+Kœ™]™\œÙJ
+K›X\
+OO˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊK˜XİÜŠ_OØˆ8 %	Ù\ØÊK˜Xİ[ÛŠ_O]ˆÛ\ÜÏH›]]‰Ù›]
+K˜]
+_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈXİ]š]HY]Ù]‰ßOÙ]‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹]ÜŒN]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHœÙ]™^
+	ÉÚËšYIÊNØØ\ÙQ]Z[
+	ÉÚËšYIÊH”Ù]™^]OØ]Û‚ˆ	ÚËœİ]\ÏOOIÔ[›š[™ÉÏØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™\ÜÜÙPØ\ÙJ	ÉÚËšYIÊNØÛÜÙQ˜]Ù\Š
+H‘\ÜÜÙHØ\ÙOØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+NÜYÙOIØÛY[ÉÎÜ™[™\Š
+NØÛY[]Z[
+	ÉÚË˜ÛY[IÊH•šY]ÈÛY[Ø]ÛÙ]˜
+_B™[˜İ[ÛˆÛY[]Z[
+Y
+^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NÚYŠXÊ\™]\›ÂˆÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOZY
+K\ÏQ‹›X]\œË™š[\ŠOO›K˜ÛY[OOZY
+NÂˆÛÛœİYOZÜËœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+NÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊË\J_OÜÜ[Ü[ˆÛ\ÜÏHœ[Ü™^H”™Y™\œÈ	Ù\ØÊËœ™YŠ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ‰Ù\ØÊË›˜[YJ_OÚ‚ˆÛ\ÜÏHšİˆ”Û™OÙ‰Ù\ØÊËœÛ™_	ø %	Ê_OÙ‘[XZ[Ù‰Ù\ØÊË™[XZ[	ø %	Ê_OÙ‚ˆ”™Y™\œ™YOÙ‰Ù\ØÊËœ™Y™\œ™Y	ø %	Ê_OÙ‘™YHYOÙ‰Û[Û™^JYJ_OØÙÙ‚ˆ]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	ÚX\š[™ÉÊH¼'å%X\š[™È™[Z[™\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	Ü^[Y[	ÊH”^[Y[™[Z[™\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	ÙØİ[Y[	ÊH‘Øİ[Y[™YYYØ]ÛÙ]‚ˆÏØ\Ù\È
+	ÚÜË›[™İJOÚÏ]ˆÛ\ÜÏH›\İ‰ÚÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]Ûİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­ÈX\š[™È	ÚË›™^Ù›]
+Ë›™^
+N‰ø %	ßH	Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­È	Ù\ØÊË›ØÚÙ\Ÿ	ÉÊ_H0­ÈYH	Û[Û™^JØ\ÙQYJÊJ_H0­ÈØÜÈ	ÊË˜ÚXÚÛ\İ×JK™š[\ŠO™™Û™JK›[™İKÉÊË˜ÚXÚÛ\İ×JK›[™İOÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÚËœİ]\ÏOOIÔ[›š[™ÉÏÉÛÚÉÎ‰ÙÜ™^IßH‰Ù\ØÊËœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈØ\Ù\ÈY]Ù]‰ßOÙ]‚ˆ	Û\Ë›[™İØÏ“X]\œÈ
+	Û\Ë›[™İJOÚÏ]ˆÛ\ÜÏH›\İ‰Û\Ë›X\
+OO˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊK]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊK›˜]\™J_H0­ÈÜÜÚ]Nˆ	Ù\ØÊK›ÜÜÚ]J_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊKœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßX
+_B™[˜İ[ÛˆÙX\˜Ú›Ü
+
+^ØÛÛœİOI
+	ÈÜIÊK˜[YKš[J
+KÓİÙ\Ø\ÙJ
+K›ŞI
+	ÈÜÙ›Ü	ÊNÚYŠ\J^Ø›Şš[›™\’SIÉÎÜ™]\›ŸBˆÛÛœİØ\Ù\ÏQ‹˜Ø\Ù\Ë™š[\ŠÏOŠØ\ÙSX™[
+ÊJÉÈ	ÊÚËœ]][Û™\ŠÉÈ	ÊÚËœ™\ÜÛ™[
+ÉÈ	ÊØÛY[˜[YJË˜ÛY[
+JKÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJKœÛXÙJŠNÂˆÛÛœİÛY[ÏQ‹˜ÛY[Ë™š[\ŠÏOŠË›˜[YJÉÈ	ÊØËœÛ™JÉÈ	ÊØË™[XZ[
+KÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJKœÛXÙJJNÂˆÛÛœİX]\œÏQ‹›X]\œË™š[\ŠOOŠK]JÉÈ	ÊÛK›ÜÜÚ]JKÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJKœÛXÙJJNÂˆYŠXØ\Ù\Ë›[™İ	‰ˆXÛY[Ë›[™İ	‰ˆ[X]\œË›[™İ
+^Ø›Şš[›™\’SIÏ]ˆÛ\ÜÏH™›ÜİÛˆ]ˆÛ\ÜÏH™[\Hˆİ[OH˜›Ü™\Œ“›ÈX]Ú\ËÙ]Ù]‰ÎÜ™]\›ŸBˆ›Şš[›™\’SX]ˆÛ\ÜÏH™›ÜİÛˆ‚ˆ	ØØ\Ù\Ë›[™İØØ\Ù\ÏÚ‰ØØ\Ù\Ë›X\
+ÏO˜]ÛˆÛ\ÜÏHš]ˆÛ˜ÛXÚÏH‰
+	ÈÜÙ›Ü	ÊKš[›™\’SIÉÎØØ\ÙQ]Z[
+	ÉÚËšYIÊH‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØˆÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÜÜ[Ø]Û˜
+Kš›Ú[Š	ÉÊ_X‰ÉßBˆ	ØÛY[Ë›[™İØÛY[ÏÚ‰ØÛY[Ë›X\
+ÏO˜]ÛˆÛ\ÜÏHš]ˆÛ˜ÛXÚÏH‰
+	ÈÜÙ›Ü	ÊKš[›™\’SIÉÎØÛY[]Z[
+	ÉØËšYIÊH‰Ù\ØÊË›˜[YJ_OØˆÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊË\J_H0­È	Ù\ØÊËœÛ™J_OÜÜ[Ø]Û˜
+Kš›Ú[Š	ÉÊ_X‰ÉßBˆ	ÛX]\œË›[™İØ“X]\œÏÚ‰ÛX]\œË›X\
+OO˜]ÛˆÛ\ÜÏHš]ˆÛ˜ÛXÚÏH‰
+	ÈÜÙ›Ü	ÊKš[›™\’SIÉÎÜYÙOIÛX]\œÉÎÜ™[™\Š
+H‰Ù\ØÊK]J_OØˆÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊKœİ]\Ê_H0­ÈÜÜÚ]Nˆ	Ù\ØÊK›ÜÜÚ]J_OÜÜ[Ø]Û˜
+Kš›Ú[Š	ÉÊ_X‰ÉßOÙ]˜B™[˜İ[Ûˆ\œÙPÜİŠ^
+^ØÛÛœİ›İÜÏV×NÛ]›İÏV×KÙ[IÉË][İYY˜[ÙNÂˆ›ÜŠ]OLÚO^›[™İÚJÊÊ^ØÛÛœİÚ]^ÚWNÂˆYŠ][İY
+^ÚYŠÚOOIÈ‰Ê^ÚYŠ^ÚJÌWOOOIÈ‰Ê^ØÙ[
+ÏIÈ‰ÎÚJÊßY[ÙH][İYY˜[Ù_Y[ÙHÙ[
+ÏXÚBˆ[ÙHYŠÚOOIÈ‰Ê\][İY]YNÂˆ[ÙHYŠÚOOIË	Ê^Ü›İËœ\Ú
+Ù[
+NØÙ[IÉßBˆ[ÙHYŠÚOOI×‰ßÚOOI×‰Ê^ÚYŠÚOOI×‰É‰^ÚJÌWOOOI×‰ÊZJÊÎÜ›İËœ\Ú
+Ù[
+NØÙ[IÉÎÚYŠ›İËœÛÛYJÏO˜Ëš[J
+JJ\›İÜËœ\Ú
+›İÊNÜ›İÏV×_Bˆ[ÙHÙ[
+ÏXÚBˆ›İËœ\Ú
+Ù[
+NÚYŠ›İËœÛÛYJÏO˜Ëš[J
+JJ\›İÜËœ\Ú
+›İÊNÜ™]\›ˆ›İÜßB›][\Ü›İÜÏV×NÂ™[˜İ[ÛˆØ[\PÜİŠ
+^ØÛÛœİÜİIØÛİ\\K›ËYX\‹]][Û™\‹™\ÜÛ™[ÛY[™^\œÜÙK™YWØYÜ™YY™YWÜ™XÙZ]™Y‰ÊÂˆ	ÚYÚØÛİ\Üš]]][Û‹ŒL‹Œ‹Ø[\HÛY[Ûİ™\››Y[Ùˆ˜[™ÛY\ÚØ[\HÛY[	ÊØY^\ÊÙ^RTÓÊ
+KÊJÉË›ÜˆX\š[™ËLŒŒ‰ÊÂˆ	ÚYÙWØÛİ\[Û™^HİZ]ÍËŒKØ[\HÛÛ\[KØ[\H˜Y\œËØ[\HÛÛ\[K	ÊØY^\ÊÙ^RTÓÊ
+KJJÉË›Üˆ]šY[˜ÙKŒL‰ÎÂˆÛÛœİOYØİ[Y[˜Ü™X]Q[[Y[
+	ØIÊNØKš™YUT“˜Ü™X]SØš™XİT“
+™]È›ØŠØÜİ—Kİ\N‰İ^ØÜİ‰ßJJNØK™İÛ›ØYIÛZ[™Ü›K\™YÚ\İ\‹\Ø[\K˜Üİ‰ÎØK˜ÛXÚÊ
+NİØ\İ
+	ÔØ[\HÔÕˆİÛ›ØYY	Ê_B™[˜İ[Ûˆ[\ÜÜİŠ
+^ØÛÛœİ[œ]YØİ[Y[˜Ü™X]Q[[Y[
+	Ú[œ]	ÊNÚ[œ]\OIÙš[IÎÚ[œ]˜XØÙ\IË˜Üİ‹^ØÜİ‰ÎÂˆ[œ]›Û˜Ú[™ÙOJ
+OOØÛÛœİZ[œ]™š[\ÖÌNÚYŠYŠ\™]\›ØÛÛœİ™XY\[™]Èš[T™XY\Š
+NÂˆ™XY\‹›Û›ØYJ
+OOİ^Ü™]šY]Ò[\Ü
+İš[™Ê™XY\‹œ™\İ[
+J_XØ]Ú
+J^İØ\İ
+	Ò[\Ü˜Z[Yˆ	ÊÙK›Y\ÜØYÙJ__NÂˆ™XY\‹œ™XY\Õ^
+Š_NÚ[œ]˜ÛXÚÊ
+_B™[˜İ[Ûˆ™]šY]Ò[\Ü
+^
+^ØÛÛœİ›İÜÏ\\œÙPÜİŠ^
+NÚYŠ›İÜË›[™İŠ]›İÈ™]È\œ›ÜŠ	ĞÔÕˆ™YYÈHXY\ˆ›İÈ\È]IÊNÂˆÛÛœİXY\›İÜÖÌK›X\
+Ošš[J
+KÓİÙ\Ø\ÙJ
+Kœ™\XÙJÖ×ËWJËÙË	×ÉÊJNÂˆÛÛœİY[OšXYš[™^ÙŠŠNÂˆ[\Ü›İÜÏ\›İÜËœÛXÙJJK›X\
+OØÛÛœİÏ[OØÛÛœİOZY
+ŠNÜ™]\›ˆOLÔİš[™Ê–ÚW_	ÉÊKš[J
+N‰ÉßNÂˆ™]\›ˆØÛİ\ÓÕT•ÖÙÊ	ØÛİ\	ÊWOÙÊ	ØÛİ\	ÊN‰ÚYÙWØÛİ\	Ë\N™Ê	İ\IÊ_	ĞØ\ÙIË›Î™Ê	Û›ÉÊ_Ê	ØØ\ÙWÛ›ÉÊ_	ø %	ËˆYX\ŠÙÊ	ŞYX\‰Ê_™]È]J
+K™Ù][YX\Š
+K]][Û™\™Ê	Ü]][Û™\‰Ê_Ê	Ü\WØIÊ_Ê	ÜZ[Y™‰ÊK™\ÜÛ™[™Ê	Ü™\ÜÛ™[	Ê_Ê	Ü\WØ‰Ê_Ê	ÙY™[™[	ÊKˆÛY[˜[YN™Ê	ØÛY[	ÊK™^™Ê	Û™^	Ê_Ê	Û™^Ù]IÊK\œÜÙN™Ê	Ü\œÜÙIÊK™YPYÜ™YYŠÙÊ	Ù™YWØYÜ™YY	Ê_™YT™XÙZ]™YŠÙÊ	Ù™YWÜ™XÙZ]™Y	Ê__JNÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ’[\Ü™YÚ\İ\ˆ8 %™]šY]È	Ú[\Ü›İÜË›[™İHØ\ÙJÊOÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]ÛÙ]‚ˆÛ\ÜÏH›]]“›İ[™È\ÈYY[[[İHÛÛ™š\›Kˆ[šÛ›İÛˆÛY[È\™HÜ™X]Y]]ÛX]XØ[KÜ‚ˆ]ˆİ[OH›İ™\™›İÎ˜]]ÎÛX^ZZYÚšX›OØ\ÙOİ”\Y\ÏİÛY[İ“™^]Oİİ‚ˆ	Ú[\Ü›İÜË›X\
+ÏO˜‰Ù\ØÊË\J_H	Ù\ØÊË››Ê_KÉÚËYX\ŸOØ]ˆÛ\ÜÏH›]]‰Ù\ØÊÓÕT•ÖÚË˜Ûİ\J_OÙ]İ‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_Oİ‰Ù\ØÊË˜ÛY[˜[Y_	ø %	Ê_Oİ‰ÚË›™^Ù›]
+Ë›™^
+N‰ø %	ßIÚË›™^	‰š\ÒÛY^JË›™^
+OÉÈÜ[ˆÛ\ÜÏHœ[Ø\›ˆ¸¦¨ÛY^OÜÜ[‰Î‰ÉßOİİ˜
+Kš›Ú[Š	ÉÊ_OİX›OÙ]‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹]ÜŒMœÚ\İYKXÛÛ[™›^Y[™]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏH˜ÛÛ™š\›R[\Ü
+
+H’[\Ü	Ú[\Ü›İÜË›[™İHØ\ÙJÊOØ]ÛÙ]˜Âˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_B™[˜İ[ÛˆÛÛ™š\›R[\Ü
+
+^Û]Ü™X]YLÂˆ[\Ü›İÜË™›Ü‘XXÚ
+
+ËJOOÛ]ÛY[Q‹˜ÛY[Ë™š[™
+ÏO˜Ë›˜[YKÓİÙ\Ø\ÙJ
+OOOJË˜ÛY[˜[Y_	ÉÊKÓİÙ\Ø\ÙJ
+JNÂˆYŠXÛY[	‰šË˜ÛY[˜[YJ^ØÛY[^ÚY‰ØÉÊÑ]K››İÊ
+JÉ×ÉÊÚK˜[YNšË˜ÛY[˜[YK\N‰Ò[™]šYX[	ËÛ™N‰ÉË[XZ[‰Û˜\Üš[^[\K˜ÛÛIË™Y™\œ™Y‰Ô™YÚ\İ\ˆ[\Ü	Ë™Y‰ÕÚ]Ğ\	Ë›İ\Î‰ÉßNÑ‹˜ÛY[Ë[œÚY
+ÛY[
+_Bˆ‹˜Ø\Ù\Ë[œÚY
+ÚY‰ÚÉÊÑ]K››İÊ
+JÉ×ÉÊÚKÛİ\šË˜Ûİ\\NšË\K›ÎšË››ËYX\šËYX\‹]][Û™\šËœ]][Û™\‹™\ÜÛ™[šËœ™\ÜÛ™[ˆÚYNŠT•QTÖÚË˜Ûİ\_ÉÔ]][Û™\‰×JVÌKÛY[˜ÛY[ØÛY[šY‰ÉË[œİXİY‰ÉËÙXİ[Û‰ÉË\İšXİ‰ÉË™[˜Ú‰ÉËš[YÙ^RTÓÊ
+Kˆ™^šË›™^\œÜÙNšËœ\œÜÙKİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYšË™™YPYÜ™YY™YT™XÙZ]™YšË™™YT™XÙZ]™Y[YKİÛYKÜY‰ÉßJNØÜ™X]Y
+ÊßJNÂˆ[\Ü›İÜÏV×NÜØ]™J
+NÙØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜYÙOIØØ\Ù\ÉÎÜ™[™\Š
+NİØ\İ
+Ü™X]Y
+ÉÈØ\ÙJÊH[\ÜYœ›ÛH™YÚ\İ\‰Ê_B‹ÊˆOOOOHÛY[ØœÙ\˜][ÛˆÛİ[œÙ[ØÚÙ\‹ÚXÚÛ\İ›İYšXØ][ÛœËXİ]š]HOOOOH
+‹Â™[˜İ[ÛˆÙĞXİ]š]JXİ[Û‹Ø\ÙRYÛY[YXİÜŠ^Ñ‹˜Xİ]š]Kœ\Ú
+ÚY‰ØIÊÑ]K››İÊ
+JÓX]œ˜[™ÛJ
+KÔİš[™ÊÍŠKœÛXÙJ‹ŠK]Ù^RTÓÊ
+KXİÜ˜XİÜŸ	ÓİÛ™\ˆ
+Y›ØØ]JIËXİ[Û‹Ø\ÙN˜Ø\ÙRY	ÉËÛY[˜ÛY[Y	ÉßJ_B™[˜İ[ÛˆZÙPÚ\™ÙJY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›ÂˆÛÛœİ˜[Y\ÏQ‹X[K›X\
+OO›K›˜[YJNÂˆÛÛœİÚÏ\›Û\
+	ÕZÙHÚ\™ÙH8 %Ûİ[œÙ[˜[YH
+	ÊÛ˜[Y\Ëš›Ú[Š	ÈÈ	ÊJÉÊIË	ÓİÛ™\ˆ
+Y›ØØ]JIÊNÂˆYŠ]ÚÊ\™]\›ØÛÛœİ™]ZËš[™\ÚËš[™\]ÚÎÂˆÙĞXİ]š]J	ÕÛÚÈÚ\™ÙHÙˆØ\ÙH
+Ø\Îˆ	ÊÊ™]Ÿ	İ[˜\ÜÚYÛ™Y	ÊJÉÊIËYË˜ÛY[ÚÊNÂˆØ]™J
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+Y
+NİØ\İ
+ÚÊÉÈ\È›İÈ[™[™È	ÊØØ\ÙSX™[
+ÊJ_B™[˜İ[ÛˆÙÙÛPÚXÚÊYJ^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚË˜ÚXÚÛ\İÚWK™Û™OHZË˜ÚXÚÛ\İÚWK™Û™NÂˆÙĞXİ]š]J
+Ë˜ÚXÚÛ\İÚWK™Û™OÉÕXÚÙYØİ[Y[ˆ	Î‰Õ[XÚÙYØİ[Y[ˆ	ÊJÚË˜ÚXÚÛ\İÚWK›˜[YKYË˜ÛY[
+NÂˆØ]™J
+NØØ\ÙQ]Z[
+Y
+_B™[˜İ[ÛˆYÚXÚÊY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NØÛÛœİ˜[YO\›Û\
+	ÑØİ[Y[ÈYÈÚXÚÛ\İ	ÊNÚYŠ[˜[YJ\™]\›ÂˆË˜ÚXÚÛ\İœ\Ú
+Û˜[YKÛ™N™˜[Ù_JNÛÙĞXİ]š]J	ĞYYÚXÚÛ\İØİ[Y[ˆ	ÊÛ˜[YKYË˜ÛY[
+NÜØ]™J
+NØØ\ÙQ]Z[
+Y
+_B™[˜İ[ÛˆY]™^Xİ[ÛŠY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NØÛÛœİ\›Û\
+	Ó™^Ûİ\œÙHÙˆXİ[Û‰ËË›™^Xİ[ÛŸ	ÉÊNÚYŠOO[[
+\™]\›ÂˆË›™^Xİ[Û]ÛÙĞXİ]š]J	Õ\]Y™^Xİ[Ûˆ	Êİ‹YË˜ÛY[
+NÜØ]™J
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+Y
+_B™[˜İ[ÛˆY]ØÚÙ\ŠY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NØÛÛœİ\›Û\
+	Ô\ÚXØ[š[H›Û\ˆÈØÚÙ\ˆØØ][Û‰ËË›ØÚÙ\Ÿ	ÉÊNÚYŠOO[[
+\™]\›ÂˆË›ØÚÙ\]ÛÙĞXİ]š]J	Ó[İ™Yš[HÈ	Êİ‹YË˜ÛY[
+NÜØ]™J
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+Y
+_B™[˜İ[Ûˆ›İYU^
+[\]KËÊ^ØÛÛœİYOZÏØØ\ÙQYJÊN‘‹˜Ø\Ù\Ë™š[\ŠO˜ÛY[OOXËšY
+Kœ™YXÙJ
+Ë
+OOœÊÓX]›X^
+™™YPYÜ™YY^™™YT™XÙZ]™Y
+K
+NÂˆYŠ[\]OOOIÚX\š[™ÉÉ‰šÊ\™]\›ˆ\ÜØ[[]H[ZZİ[H	ØË›˜[Y_K™[Z[™\ˆœ›ÛHİ\ˆÚ[X™\ˆ[İ\ˆØ\ÙH	ØØ\ÙSX™[
+Ê_H\È\İYÛˆ	Ù›]
+Ë›™^
+_H
+	ÚËœ\œÜÙ_	ÚX\š[™ÉßJH]	ÚË˜™[˜ÚÓÕT•ÖÚË˜Ûİ\_KˆX\ÙHÙY\[İ\ˆÛ™H™XXÚX›Kˆ[šÈ[İK˜ÂˆYŠ[\]OOOIÜ^[Y[	Ê\™]\›ˆ\ÜØ[[]H[ZZİ[H	ØË›˜[Y_KÙ[H™[Z[™\ˆœ›ÛHİ\ˆÚ[X™\ˆ	Û[Û™^JYJ_H\ÈYIÚÏÉÈ›Üˆ	ÊØØ\ÙSX™[
+ÊN‰ÉßKˆX\ÙH\œ˜[™ÙH^[Y[][İ\ˆÛÛ™[šY[˜ÙKˆ[šÈ[İK˜ÂˆYŠ[\]OOOIÙØİ[Y[	Ê\™]\›ˆ\ÜØ[[]H[ZZİ[H	ØË›˜[Y_KÙH™YYHØİ[Y[œ›ÛH[İIÚÏÉÈ›Üˆ	ÊØØ\ÙSX™[
+ÊN‰ÉßKˆX\ÙHÙ[™]Üˆš\Ú]HÚ[X™\ˆ][İ\ˆX\›Y\İÛÛ™[šY[˜ÙKˆ[šÈ[İK˜Âˆ™]\›ˆ\ÜØ[[]H[ZZİ[H	ØË›˜[Y_K\]Hœ›ÛHİ\ˆÚ[X™\‰ÚÏÉÈÛˆ	ÊØØ\ÙSX™[
+ÊN‰ÉßNˆ™^]H	ÚÉ‰šË›™^Ù›]
+Ë›™^
+N‰İÈ™Hš^Y	ßIÚÉ‰šËœ\œÜÙOÉÈ
+	ÊÚËœ\œÜÙJÉÊIÎ‰ÉßKˆÙHÚ[ÙY\[İH[™›Ü›YYˆ[šÈ[İK˜B™[˜İ[Ûˆ›İYPÛÛ\ÜÙ\ŠÛY[YØ\ÙRY[\]J^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOXÛY[Y
+NÚYŠXÊ^İØ\İ
+	ĞÛY[›İ›İ[™	ÊNÜ™]\›ŸBˆÛÛœİÏXØ\ÙRYØØ\ÙPRY
+Ø\ÙRY
+N›[İ[\]O][\]_	ÚX\š[™ÉÎÂˆÛÛœİÛ™OTİš[™ÊËœÛ™_	ÉÊKœ™\XÙJ×ÙË	ÉÊNØÛÛœİ[\Û™Kœİ\ÕÚ]
+	Î	ÊOÜÛ™N‰Î	ÊÜÛ™Kœ™\XÙJ×ŒË	ÉÊNÂˆÛÛœİ™[™\ŒJ
+OOØÛÛœİ^[›İYU^
+[\]KËÊNÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ“›İYH	Ù\ØÊË›˜[YJ_OÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HÛÜÙOØ]ÛÙ]‚ˆÛ\ÜÏH›]]‰ÚÏÙ\ØÊØ\ÙSX™[
+ÊJJÉÈ0­È	Î‰ÉßT™Y™\œÈ	Ù\ØÊËœ™YŠ_H0­È	Ù\ØÊËœÛ™J_H0­È	Ù\ØÊË™[XZ[
+_OÜ‚ˆ]ˆÛ\ÜÏHXœÈ‰ÖÖÉÚX\š[™ÉË	ÒX\š[™È™[Z[™\‰×KÉÜ^[Y[	Ë	Ô^[Y[™[Z[™\‰×KÉÙØİ[Y[	Ë	ÑØİ[Y[™YYY	×KÉÙÙ[™\˜[	Ë	ÑÙ[™\˜[\]I×WK›X\
+
+İ‹JOO˜]ÛˆÛ\ÜÏH‰İ[\]OOO]ÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØÛY[YIË	ÉØØ\ÙRY	ÉßIË	ÉİŸIÊH‰ÛOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆ^\™XHYH››İYK]^ˆ›İÜÏHH‰Ù\ØÊ^
+_Oİ^\™XO‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹]ÜŒM‚ˆHÛ\ÜÏH˜ˆˆ\™Ù]H—Ø›[šÈˆ™[H››ÛÜ[™\ˆˆ™YHšÎ‹ËİØK›YKÉÚ[Oİ^IÙ[˜ÛÙUT’PÛÛ\Û™[
+^
+_HˆÛ˜ÛXÚÏH›ÙÓ›İYJ	ÕÚ]Ğ\	Ë	ÉØÛY[YIË	ÉØØ\ÙRY	ÉßIË	Éİ[\]_IÊH•Ú]Ğ\ØO‚ˆHÛ\ÜÏH˜ˆÚÜİˆ™YH›XZ[Î‰Ù\ØÊË™[XZ[
+_OÜİXš™XİIÙ[˜ÛÙUT’PÛÛ\Û™[
+	ĞÚ[X™\ˆ\]IÊÊÏÉÈ8 %	ÊØØ\ÙSX™[
+ÊN‰ÉÊJ_I˜›ÙOIÙ[˜ÛÙUT’PÛÛ\Û™[
+^
+_HˆÛ˜ÛXÚÏH›ÙÓ›İYJ	Ñ[XZ[	Ë	ÉØÛY[YIË	ÉØØ\ÙRY	ÉßIË	Éİ[\]_IÊH‘[XZ[ØO‚ˆHÛ\ÜÏH˜ˆÚÜİˆ™YHœÛ\Î‰Ù\ØÊËœÛ™J_OÉ˜›ÙOIÙ[˜ÛÙUT’PÛÛ\Û™[
+^
+_HˆÛ˜ÛXÚÏH›ÙÓ›İYJ	ÔÓTÉË	ÉØÛY[YIË	ÉØØ\ÙRY	ÉßIË	Éİ[\]_IÊH”ÓTÏØO‚ˆÙ]Û\ÜÏH›]]“Ü[œÈ[İ\ˆÚ]Ğ\ÈXZ[ÈÓTÈ\Ú]HY\ÜØYÙH™Yš[YˆÙ[™[™È\ÈÙÙÙYÈXİ]š]H
+Èİ]›ŞÜ˜NÂˆ™[™\ŒŠ
+NÉ
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_B™[˜İ[ÛˆÙÓ›İYJÚ[›™[ÛY[YØ\ÙRY[\]J^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOXÛY[Y
+NÂˆÛÛœİ^J	
+	ÈÛ›İYK]^	Ê_ßJK˜[Y_	ÉÎÂˆ‹››İYšXØ][ÛœËœ\Ú
+ÚY‰Û‰ÊÑ]K››İÊ
+K]Ù^RTÓÊ
+KÚ[›™[Î˜ÏØË›˜[YN‰ÉË[\]NÚX\š[™Î‰ÒX\š[™È™[Z[™\‰Ë^[Y[‰Ô^[Y[™[Z[™\‰ËØİ[Y[‰ÑØİ[Y[™YYY	ËÙ[™\˜[‰ÑÙ[™\˜[\]IßVİ[\]W_[\]KØ\ÙN˜Ø\ÙRY	ÉËÛY[˜ÛY[Y^JNÂˆÙĞXİ]š]J	ÔÙ[	ÊØÚ[›™[
+ÉÈ›İYšXØ][Ûˆ
+	Êİ[\]JÉÊHÈ	ÊÊÏØË›˜[YN‰ÉÊKØ\ÙRYÛY[Y
+NÂˆØ]™J
+NİØ\İ
+Ú[›™[
+ÉÈÜ[™Y8 %ÙÙÙYÈXİ]š]H	ˆİ]›Ş	Ê_B‚‚‹ÊˆOOOOH^›İÈ\š]H
+ÈÛY[Üš]\šXNˆX\HÜXËš[\ËÛY[\İÜK™\ÜËÛİ\\İÈOOOOH
+‹Â›]X\S[ÙOIÙ^IËX\Q]O]Ù^RTÓÊ
+KX\PÛİ\IØ[	ËX\S[ÛÙ™LÂ›]™\\OIÜ™YÚ\İ\‰Ë™\œ›ÛOXY^\ÊÙ^RTÓÊ
+KLÌ
+K™\ÏXY^\ÊÙ^RTÓÊ
+KÌ
+K™\Ûİ\IØ[	Ë™\[™\IØ[	ÎÂ™[˜İ[Ûˆ[œİ\™Q]J
+^ÂˆÉØÛÛ™š\›T]Y]YIË	Û›İXÙ\ÉË	ØÛY[[šÜÉË	ÜØ]™YšY]ÜÉ×K™›Ü‘XXÚ
+ÏO‘–Ú×OQ–Ú×_×JNÂˆÛÛœİ]Ù^RTÓÊ
+NÂˆYŠQ‹—Ü\š]TÙYYY
+^Ñ‹—Ü\š]TÙYYY]YNÂˆYŠQ‹˜ÛÛ™š\›T]Y]YK›[™İ
+Q‹˜ÛÛ™š\›T]Y]YOVÂˆÚY‰ØÜLIË[N‰ÕË”ˆLŒKÌŒˆ8 %\šYˆ˜ZX[ˆœÈÛİˆ
+Ûİ\›ËˆL‹ÛˆLŠIËØ\ÙN‰ÚÌIËØÛÜ™N‰ÎL‰H0­È[X™\ŠŞYX\ˆ^Xİ\H˜[YHX˜œ™]šX]Y	Ëİ]\Î‰Ü[™[™ÉßKˆÚY‰ØÜL‰Ë[N‰ĞÚ]š[\X[ÌŒˆ8 %˜\Üš[ˆZİ\ˆœÈÚ]HÛÜœˆ
+\[]H]š\Ú[Û‹Ûˆ
+IËØ\ÙN‰ÚÌÉËØÛÜ™N‰ÍÎ	H0­È[X™\ˆ^Xİ™\ÜÛ™[ÚÜ[™Y	Ëİ]\Î‰Ü[™[™ÉßWNÂˆYŠQ‹››İXÙ\Ë›[™İ
+Q‹››İXÙ\ÏVÂˆÚY‰ÛIË]]N‰ÒYÚÛİ\]š\Ú[Ûˆ™]š\ÙY™[˜ÚÛÛ\ÜÚ][Ûˆ›Üˆ\ÈÙYZÉËÛİ\˜ÙN‰Ôİ\™[YHÛİ\›İXÙH›Ø\™	ßKˆÚY‰Û‰Ë]˜Y^\ÊLJK]N‰Ğ\[]H]š\Ú[ÛˆØ]\ÙH\İX›XØ][Ûˆ[YH›İXÙIËÛİ\˜ÙN‰Ôİ\™[YHÛİ\›İXÙH›Ø\™	ßKˆÚY‰ÛÉË]˜Y^\ÊLÊK]N‰ĞÛİ\˜XØ][Ûˆ[™ÛY^H\İ™[Z[™\‰ËÛİ\˜ÙN‰Ô™YÚ\İ˜\ˆÙ™šXÙIßWNÂˆBˆ‹™š[\Ë™›Ü‘XXÚ
+OÚYŠ‹›İ]ÏOO][™Yš[™Y
+Y‹›İ]ÏY‹œİ]\ÏOOIÓİ]	ÏÉÒ[š[Üˆ8 %[š\‰Î‰ÉÎÚYŠ‹œÚ[˜ÙOOO][™Yš[™Y
+Y‹œÚ[˜ÙOY‹œİ]\ÏOOIÓİ]	ÏØY^\ÊLJN‰ÉßJNÂˆ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOÚYŠËœÙ\šX[OO][™Yš[™Y
+ZËœÙ\šX[ZËšYOOIÚÌIÏÉÌL‰Î‰ÉÎÚYŠË›\İYOO][™Yš[™Y
+ZË›\İYZËšYOOIÚÌIßJNÂŸB˜ÛÛœİÜ™[™\˜\ÙO\™[™\Âœ™[™\Y[˜İ[ÛŠ
+^Ù[œİ\™Q]J
+N×Ü™[™\˜\ÙJ
+_NÂšYŠTQÑTËœÛÛYJOœÌOOOIÙš[\ÉÊJTQÑTËœÜXÙJQÑTË™š[™[™^
+OœÌOOOIØÚ[X™\‰ÊJÌKÉÙš[\ÉË	ü'åá	Ë	Ñš[\É×JNÂšYŠTQÑTËœÛÛYJOœÌOOOIØÛİ\\İÉÊJTQÑTËœÜXÙJQÑTË™š[™[™^
+OœÌOOOIÙX\IÊJÌKÉØÛİ\\İÉË	ğ©ÉË	ĞÛİ\\İÉ×JNÂ™Øİ[Y[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆÛÛœİ\[™ÏVÉÒS”U	Ë	ÕVT‘PIË	ÔÑSPÕ	×Kš[˜ÛY\ÊØİ[Y[˜Xİ]™Q[[Y[YÓ˜[YJNÂˆYŠ\[™ßYÔ[™[™Ê\™]\›ÂˆÛÛœİ\İ^Ù‰Ùš[\ÉËÎ‰ØÛİ\\İÉßVÙKšÙ^KÓİÙ\Ø\ÙJ
+WNÂˆYŠ\İ
+^ÙÔ[™[™ÏY˜[ÙNÙKœİÜ›ÜYØ][ÛŠ
+NÙKœ™]™[Y˜][
+
+NÜYÙOY\İÜ™[™\Š
+_BŸKYJNÂ™[˜İ[Ûˆš[ÙXİ[ÛŠ[
+^Û]OI
+	ÈÜš[\™XIÊNÚYŠ\J^ÜOYØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÜKšYIÜš[\™XIÎÙØİ[Y[˜›ÙK˜\[™Ú[
+J_BˆKš[›™\’SZ[ÙØİ[Y[˜›ÙK˜Û\ÜÓ\İ˜Y
+	Üš[[[ÙIÊNÂˆÛÛœİÛ™OJ
+OOÙØİ[Y[˜›ÙK˜Û\ÜÓ\İœ™[[İ™J	Üš[[[ÙIÊNİÚ[™İËœ™[[İ™Q]™[\İ[™\Š	ØY\œš[	ËÛ™J_NÂˆÚ[™İË˜Y]™[\İ[™\Š	ØY\œš[	ËÛ™JNİÚ[™İËœš[
+
+NÜÙ][Y[İ]
+Û™K
+_B˜ÛÛœİš[XYJ]KİXŠOO˜]ˆÛ\ÜÏHœš[ZXYO“Z[™Ô“HYØ[8 %Ú[X™\ÚO‰Ù\ØÊ]J_OÚ]‰Ù\ØÊİXŸ	ÉÊ_H0­Èš[Y	Ù›]
+Ù^RTÓÊ
+J_OÙ]Ù]˜Â™[˜İ[ÛˆX\PØ\Ù\Ê
+^Ü™]\›ˆ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OOY	‰ŠX\PÛİ\OOIØ[	ßË˜Ûİ\OOYX\PÛİ\
+J_B™[˜İ[ÛˆX\Q^R[
+
+^ØÛÛœİÜÏYX\PØ\Ù\Ê
+NÂˆYŠZÜË›[™İ
+\™]\›ˆ	Ï]ˆÛ\ÜÏH™[\H“›ÈX\š[™ÜÈ\È^IÊÊ\ÒÛY^J
+OÉÈ8 %	ÊÙ\ØÊÛY^S˜[YJ
+JN‰ÉÊJÉËÙ]‰ÎÂˆ™]\›ˆØš™XİšÙ^\ÊÓÕT•ÊK™š[\ŠÏOšÜËœÛÛYJÏOšË˜Ûİ\OOXÊJK›X\
+ÏOÂˆÛÛœİ[Ûİ\ZÜË™š[\ŠÏOšË˜Ûİ\OOXÊNÂˆÛÛœİ™[˜Ú\ÏVË‹‹›™]ÈÙ]
+[Ûİ\›X\
+ÏOšË˜™[˜Ú	Ğ™[˜ÚÉÊJWNÂˆ™]\›ˆ‰Ù\ØÊÓÕT•ÖØ×J_HÜ[ˆÛ\ÜÏHœ[‰Ú[Ûİ\›[™İOÜÜ[Ú˜
+Ø™[˜Ú\Ë›X\
+O˜ˆ]ˆÛ\ÜÏH˜Ø\™ˆİ[OH›X\™Ú[‹X›İÛNŒLœÏ‰Ù\ØÊŠ_OÚÏ‚ˆ]ˆİ[OH›İ™\™›İÎ˜]]ÈX›O”ÛİØ\ÙOİ”\œÜÙOİÛY[İÛİ[œÙ[İ‘š[HØÚÙ\İİİ‚ˆ	Ú[Ûİ\™š[\ŠÏOŠË˜™[˜Ú	Ğ™[˜ÚÉÊOOOXŠK›X\
+
+ËJOO˜ˆÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH‚ˆ‰Ù\ØÊËœÙ\šX[	ø %	Ê_OØİ‚ˆ‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÙ]İ‚ˆÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ\œÜÙ_	ø %	Ê_OÜÜ[İ‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_Oİ‚ˆ‰Ù\ØÊËš[™\Ÿ	ø %	Ê_Oİ‰Ù\ØÊË›ØÚÙ\Ÿ	ø %	Ê_Oİ‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛ›İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIË	ÚX\š[™ÉÊH“›İYOØ]Ûİİ˜
+Kš›Ú[Š	ÉÊ_BˆİX›OÙ]Ù]˜
+Kš›Ú[Š	ÉÊ_JKš›Ú[Š	ÉÊ_B™[˜İ[Ûˆš[^S\İ
+
+^Üš[ÙXİ[ÛŠš[XY
+	ĞÛİ\X\H8 %^H\İ	Ë›]
+X\Q]JJJÂˆX\PØ\Ù\ÊX\Q]JK›X\
+ÏO˜]ˆÛ\ÜÏHœš[\›İÈ”Ûˆ	Ù\ØÊËœÙ\šX[	ø %	Ê_H0­È	Ù\ØÊØ\ÙSX™[
+ÊJ_OØˆ8 %	Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_Oœ‚ˆ	Ù\ØÊÓÕT•ÖÚË˜Ûİ\J_H0­È	Ù\ØÊË˜™[˜Ú	ÉÊ_H0­È	Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­ÈÛY[	Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­Èš[H	Ù\ØÊË›ØÚÙ\Ÿ	ø %	Ê_OÙ]˜
+Kš›Ú[Š	ÉÊBˆ	Ï“›ÈX\š[™ÜÈ\È^KÜ‰Ê_B•’QUÔË™X\OY[˜İ[ÛŠ
+^ØÛÛœİ]Ù^RTÓÊ
+KOXY^\ÊJNÂˆÛÛœİ™YYÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰ˆZË›™^
+NÂˆÛÛœİÛ[Üœ›İÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OO]JNÂˆÛÛœİ[Q‹™š[\Ë™š[\ŠOÛ[Üœ›İËœÛÛYJÏOšËšYOOY‹˜Ø\ÙJJNÂˆ]›ÙOIÉÎÂˆYŠX\S[ÙOOOIÙ^IÊX›ÙOX]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™X\Q]OXY^\ÊX\Q]KLJNÜ™[™\Š
+H¸¡¤™]Ø]Û‚ˆ[œ]\OH™]Hˆ˜[YOH‰ÙX\Q]_Hˆİ[OH™›^ŒHNˆÛ˜Ú[™ÙOH™X\Q]O]\Ë˜[YNÜ™[™\Š
+H‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™X\Q]OXY^\ÊX\Q]KJNÜ™[™\Š
+H“™^8¡¤Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™X\Q]O]Ù^RTÓÊ
+NÜ™[™\Š
+H•Ù^OØ]Û‚ˆ	Ú\ÒÛY^JX\Q]JOÉÏÜ[ˆÛ\ÜÏHœ[Ø\›ˆ¸¦¨	ÊÙ\ØÊÛY^S˜[YJX\Q]JJJÉÏÜÜ[‰Î‰ÉßBˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHœš[^S\İ
+
+H¼'åªš[^H\İØ]ÛÙ]‚ˆ‰Ù›]
+X\Q]J_IÙX\Q]OOO]ÉÈ0­ÈÙ^IÎ™X\Q]OOO]OÉÈ0­ÈÛ[Üœ›İÉÎ‰ÉßOÚ‰ÙX\Q^R[
+X\Q]J_XÂˆ[ÙHYŠX\S[ÙOOOIİÙYZÉÊ^ØÛÛœİ^\ÏVË‹‹\œ˜^JÊWK›X\
+
+ËJOO˜Y^\ÊJJNÂˆ›ÙOY^\Ë›X\
+OØÛÛœİÜÏYX\PØ\Ù\Ê
+KÜÏQ‹›Ü™\œË™š[\ŠÏO›Ë™^\™\ÏOOY
+NÂˆ™]\›ˆ‰Ù›]
+
+_IÙOO]ÉÈ0­ÈÙ^IÎ‰ÉßIÚ\ÒÛY^J
+OÉÈÜ[ˆÛ\ÜÏHœ[Ø\›ˆ‰ÊÙ\ØÊÛY^S˜[YJ
+JJÉÏÜÜ[‰Î‰ÉßOÚ‚ˆ]ˆÛ\ÜÏH›\İ‰ÚÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊHÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊÓÕT•ÖÚË˜Ûİ\J_OÜÜ[]”Ûˆ	Ù\ØÊËœÙ\šX[	ø %	Ê_H0­È	Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H0­È	Ù\ØÊË˜™[˜Ú	ÉÊ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­È	Ù\ØÊË›ØÚÙ\Ÿ	ÉÊ_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ\œÜÙ_	ÉÊ_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_Bˆ	ÛÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[˜Y“Ü™\ˆ[œÈİ]ÜÜ[‰Ù\ØÊË\J_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+Ë˜Ø\ÙJJJ_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_Bˆ	ÊZÜË›[™İ	‰ˆ[ÜË›[™İ
+OÉÏ]ˆÛ\ÜÏH™[\H“›È]\ËÙ]‰Î‰ÉßOÙ]˜JKš›Ú[Š	ÉÊ_Bˆ[Ù^ØÛÛœİ˜\ÙO[™]È]J
+NØ˜\ÙKœÙ]]JJNØ˜\ÙKœÙ][Û
+˜\ÙK™Ù][Û
+
+JÙX\S[ÛÙ™ŠNÂˆÛÛœİOX˜\ÙK™Ù][YX\Š
+K[ÏX˜\ÙK™Ù][Û
+
+Kš\œİ[™]È]JK[ËJKİ\İÏYš\œİ™Ù]^J
+K[O[™]È]JK[ÊÌK
+K™Ù]]J
+NÂˆÛÛœİÙ[ÏV×NÙ›ÜŠ]OLÚOİ\İÎÚJÊÊXÙ[Ëœ\Ú
+[
+NÙ›ÜŠ]LNÙY[NÙ
+ÊÊXÙ[Ëœ\Ú
+JÉËIÊÔİš[™Ê[ÊÌJKœYİ\
+‹	Ì	ÊJÉËIÊÔİš[™Ê
+KœYİ\
+‹	Ì	ÊJNÂˆ›ÙOX]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™X\S[ÛÙ™‹KNÜ™[™\Š
+H¸¡¤™]ˆ[ÛØ]Û‚ˆˆİ[OH›X\™Ú[Œ‰Ùš\œİÓØØ[Q]Tİš[™Ê	Ù[‹QĞ‰ËÛ[Û‰ÛÛ™ÉËYX\‰Û[Y\šXÉßJ_OÚ‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™X\S[ÛÙ™ŠÊÎÜ™[™\Š
+H“™^[Û8¡¤Ø]ÛÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆÜ[ˆÛ\ÜÏH›]]HÛ\ÜÏH™İˆİ[OH˜˜XÚÙÜ›İ[™˜\ŠK]š[Û]
+HÚOˆX\š[™ÈHÛ\ÜÏH™İˆİ[OH˜˜XÚÙÜ›İ[™˜\ŠKX˜Y
+HÚOˆÜ™\ˆ^\HHÛ\ÜÏH™İˆİ[OH˜˜XÚÙÜ›İ[™ˆÙŒNMHÚOˆ\ÚÈYOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø[‰ÖÉÔİ[‰Ë	Ó[Û‰Ë	ÕYIË	ÕÙY	Ë	ÕIË	ÑœšIË	ÔØ]	×K›X\
+O˜]ˆÛ\ÜÏH˜Ø[Z‰ÙOÙ]˜
+Kš›Ú[Š	ÉÊ_Bˆ	ØÙ[Ë›X\
+OÚYŠY
+\™]\›ˆ	Ï]ˆÛ\ÜÏH˜Ø[Y›[šÈÙ]‰ÎÂˆÛÛœİQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OOY	‰ŠX\PÛİ\OOIØ[	ßË˜Ûİ\OOYX\PÛİ\
+JK›[™İÂˆÛÛœİÏQ‹›Ü™\œË™š[\ŠO™^\™\ÏOOY
+K›[™İÏQ‹\ÚÜË™š[\ŠOœİ]\ÈOOIÑÛ™IÉ‰™YOOOY
+K›[™İÂˆ™]\›ˆ]ˆÛ\ÜÏH˜Ø[YÛXÚØX›H	Ú\ÒÛY^J
+OÉÚÛY^IÎ‰ÉßH	ÙOO]ÉİÙ^IÎ‰ÉßHˆÛ˜ÛXÚÏH™X\Q]OIÉÙIÎÙX\S[ÙOIÙ^IÎÜ™[™\Š
+H‚ˆ‰ÊÙœÛXÙJ
+_OØ‰Ú\ÒÛY^J
+OÉÏ]ˆÛ\ÜÏH›]]ˆİ[OH™›Û\Ú^™NŒLœ‰ÊÙ\ØÊÛY^S˜[YJ
+JJÉÏÙ]‰Î‰ÉßBˆ]‰ÚÉÏHÛ\ÜÏH™İˆİ[OH˜˜XÚÙÜ›İ[™˜\ŠK]š[Û]
+HÚO‰Ëœ™\X]
+X]›Z[Š
+JJÉÈÜ[ˆÛ\ÜÏH›]]‰ÊÚ
+ÉÏÜÜ[‰Î‰ÉßBˆ	ÛÏÉÏHÛ\ÜÏH™İˆİ[OH˜˜XÚÙÜ›İ[™˜\ŠKX˜Y
+HÚO‰Î‰ÉßIİÏÉÏHÛ\ÜÏH™İˆİ[OH˜˜XÚÙÜ›İ[™ˆÙŒNMHÚO‰Î‰ÉßOÙ]Ù]˜JKš›Ú[Š	ÉÊ_OÙ]˜Bˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÛİ\X\OÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ˆÛ\ÜÏHXœÈˆİ[OH›X\™Ú[Œ‰ÖÖÉÙ^IË	Ñ^I×KÉİÙYZÉË	ÕÙYZÉ×KÉÛ[Û	Ë	Ó[Û	×WK›X\
+
+İ‹JOO˜]ÛˆÛ\ÜÏH‰ÙX\S[ÙOOO]ÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏH™X\S[ÙOIÉİŸIÎÜ™[™\Š
+H‰ÛOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆÙ[Xİİ[OH™›^ŒHŒLˆÛ˜Ú[™ÙOH™X\PÛİ\]\Ë˜[YNÜ™[™\Š
+HÜ[Ûˆ˜[YOH˜[[Ûİ\ÏÛÜ[Û‚ˆ	ÓØš™Xİ™[šY\ÊÓÕT•ÊK›X\
+
+İ‹JOO˜Ü[Ûˆ˜[YOH‰İŸHˆ	ÙX\PÛİ\OO]ÉÜÙ[XİY	Î‰ÉßO‰ÛOÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÙ]‚ˆ]ˆİ[OH›X\™Ú[‹]ÜŒMœ‰Ø›Ù_OÙ]‚ˆ•Û[Üœ›İÈœšYYˆ8 %	Ù›]
+J_OÚ]ˆÛ\ÜÏH™ÜšY‚ˆ]ˆÛ\ÜÏH˜Ø\™Ï’X\š[™ÜÈÛ[Üœ›İÈ
+	İÛ[Üœ›İË›[™İJOÚÏ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒL‚ˆ	İÛ[Üœ›İË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­È	Ù\ØÊË˜™[˜Ú	ÉÊ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛ›İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIË	ÚX\š[™ÉÊH”™[Z[™ÛY[Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈX\š[™ÜÈÛ[Üœ›İËÙ]‰ßOÙ]Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™Ï”[\ÙHš[\ÈÛšYÚ
+	Ü[›[™İJOÚÏ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒL‚ˆ	Ü[›X\
+O˜]ˆÛ\ÜÏHš][H‰Ù\ØÊ‹››Ê_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_H0­È	Ù\ØÊ‹œİ]\Ê_IÙ‹›İ]ÏÉÈ0­Èİ]È	ÊÙ\ØÊ‹›İ]ÊN‰ÉßOÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\\ˆš[\ÈÈ[Ù]‰ßOÙ]‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏHœYÙOIÙš[\ÉÎÜ™[™\Š
+H“Ü[ˆš[H™YÚ\İ\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏHœYÙOIÜ™[Z[™\œÉÎÜ™[™\Š
+H”™[Z[™\œÈ]Y]YOØ]ÛÙ]Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÏÛİ\ÛY^\ÏÚÏÛ\ÜÏH›]]‘œšY^x $ÔØ]\™^HÙYZÙ[™\È]]ÛX]XËˆY˜XØ][ÛˆÈX›XÈÛY^\È8 %X\HØ\›œÈYˆH™^]H˜[ÈÛˆHÛY^KÜ‚ˆ]ˆÛ\ÜÏHœ›İÈ[œ]\OH™]HˆYHšÛY]Hˆİ[OH™›^ŒHN[œ]YHšÛ[˜[YHˆXÙZÛ\H’ÛY^H˜[YH
+K™ËˆÛİ\˜XØ][ÛŠHˆİ[OH™›^ŒH]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜YÛY^J
+HYÛY^OØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒLœ‰Ñ‹šÛY^\Ë›X\
+
+JOOŠŞ_JJKœÛÜ
+
+KŠOO˜K™]K›ØØ[PÛÛ\\™J‹™]JJK›X\
+
+Ş_JOO˜]ˆÛ\ÜÏHš][H‰Ù›]
+™]J_OØÜ[‰Ù\ØÊ›˜[YJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH‘‹šÛY^\ËœÜXÙJ	Ú_KJNÜØ]™J
+NÜ™[™\Š
+H”™[[İ™OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È^˜HÛY^\ÈYYÙ]‰ßOÙ]Ù]‚ˆ“™YYÈH]H
+	Û™YYË›[™İJOÚ]ˆÛ\ÜÏH›\İ‰Û™YYË›X\
+ÏO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØÜ[‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_OÜÜ[Ü[ˆÛ\ÜÏH›]]Ûİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHœÙ]™^
+	ÉÚËšYIÊH”Ù]]OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H‘]™\H[›š[™ÈØ\ÙH\ÈH]KÙ]‰ßOÙ]˜NÂ‹ÊˆKKKHš[\ÈKKKH
+‹Â‘“Ô“TË™š[O^İ]N‰ĞY\\ˆš[IËšY[ÎŠ
+OO‘Š	Û›ÉË	Ñš[H›Ë‰Ë[œ
+	Û›ÉË	ÓQ‹LIË	İ^	Ë	Ü™\]Z\™Y	ÊJJÑŠ	ØØ\ÙIË	ĞØ\ÙIËØ\ÙTÙ[
+
+JJÑŠ	ÜXÙIË	Ñ›Û\ˆÈØÚÙ\ˆXÙIË[œ
+	ÜXÙIË	ÓØÚÙ\ˆH0­ÈÚ[ˆ‰Ë	İ^	Ë	Ü™\]Z\™Y	ÊKJJÑŠ	Üİ]\ÉË	Ôİ]\ÉËÙ[
+	Üİ]\ÉËÉÒ[ˆXÙIË	Óİ]	Ë	ÓZ\ÜÚ[™É×JJKˆØ]™N™OÑ‹™š[\Ë[œÚY
+ÚY‰Ù‰ÊÑ]K››İÊ
+Kİ]Î‰ÉËÚ[˜ÙN‰ÉË‹‹™JNÛÙĞXİ]š]J	ĞYY\\ˆš[H	ÊÙ››ÊÉÈ]	ÊÙœXÙK˜Ø\ÙK
+Ø\ÙPRY
+˜Ø\ÙJ_ßJK˜ÛY[
+_KÛÎ‰Ùš[\ÉßNÂ‘“Ô“TË™ØË™ÛÏIÙš[\ÉÎÂ™[˜İ[Ûˆ[İ™Qš[JY
+^ØÛÛœİQ‹™š[\Ë™š[™
+OšYOOZY
+NÚYŠYŠ\™]\›ÂˆÛÛœİXÙO\›Û\
+	Ó[İ™Hš[H	ÊÙ‹››ÊÉÈÈ›Û\ˆÈØÚÙ\‰Ë‹œXÙJNÚYŠXÙOOO[[
+\™]\›ÂˆÛÛœİİ]\Ï\›Û\
+	Ôİ]\Îˆ[ˆXÙHÈİ]ÈZ\ÜÚ[™ÉË‹œİ]\ÊNÚYŠİ]\ÏOO[[
+\™]\›Âˆ‹œXÙO\XÙNÙ‹œİ]\ÏVÉÒ[ˆXÙIË	Óİ]	Ë	ÓZ\ÜÚ[™É×Kš[˜ÛY\Êİ]\ÊOÜİ]\Î™‹œİ]\ÎÂˆ‹›İ]ÏY‹œİ]\ÏOOIÓİ]	ÏÊ›Û\
+	Óİ]ÈÚÛOÉË‹›İ]ß	Ò[š[Üˆ8 %[š\‰Ê_	ÉÊN‰ÉÎÙ‹œÚ[˜ÙOY‹œİ]\ÏOOIÓİ]	ÏİÙ^RTÓÊ
+N‰ÉÎÂˆÛÛœİÏXØ\ÙPRY
+‹˜Ø\ÙJNÚYŠÊZË›ØÚÙ\\XÙJÉÈ0­È›Û\ˆ	ÊÙ‹››ÎÂˆÙĞXİ]š]J	Ó[İ™Yš[H	ÊÙ‹››ÊÉÈÈ	ÊÜXÙJÉÈ
+	ÊÙ‹œİ]\ÊÊ‹›İ]ÏÉËİ]È	ÊÙ‹›İ]Î‰ÉÊJÉÊIË‹˜Ø\ÙKÏÚË˜ÛY[‰ÉÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+	Ñš[H	ÊÙ‹››ÊÉÈ[İ™Y8 %ÙÙÙY	Ê_B•’QUÔË™š[\ÏY[˜İ[ÛŠ
+^ØÛÛœİOXY^\ÊÙ^RTÓÊ
+KJNÂˆÛÛœİ[Q‹™š[\Ë™š[\ŠOØÛÛœİÏXØ\ÙPRY
+‹˜Ø\ÙJNÜ™]\›ˆÉ‰šË›™^OO]_JNÂˆÛÛœİXÙ\Ï^ßNÑ‹™š[\Ë™›Ü‘XXÚ
+OœXÙ\ÖÙ‹œXÙWOJXÙ\ÖÙ‹œXÙW_
+JÌJNÂˆÛÛœİZ\ÜÚ[™ÑØÜÏQ‹˜Ø\Ù\Ë™›]X\
+ÏOŠË˜ÚXÚÛ\İ×JK™š[\ŠOˆY™Û™JK›X\
+OŠÚË˜[YN™›˜[Y_JJJNÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÛY[š[HX[˜YÙ[Y[ÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	ÙØÉÊHŠÈYØİ[Y[Ø]Û]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Ü[‘›Ü›J	Ùš[IÊHŠÈYš[OØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH™ÜšYˆİ[OH›X\™Ú[‹]ÜŒMœ‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹™š[\Ë›[™İOØÜ[”\ÚXØ[š[\ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹™š[\Ë™š[\ŠO™‹œİ]\ÏOOIÓİ]	ÊK›[™İOØÜ[‘š[\Èİ]ÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹™š[\Ë™š[\ŠO™‹œİ]\ÏOOIÓZ\ÜÚ[™ÉÊK›[™İOØÜ[‘š[\ÈZ\ÜÚ[™ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰ÛZ\ÜÚ[™ÑØÜË›[™İOØÜ[‘Øİ[Y[ÈZ\ÜÚ[™ÏÜÜ[Ù]Ù]‚ˆ”[\İ8 %Û[Üœ›İÈ	Ù›]
+J_OÚ]ˆÛ\ÜÏH›\İ‰Ü[›X\
+O˜]ˆÛ\ÜÏHš][H‰Ù\ØÊ‹››Ê_OØÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_H0­È	Ù\ØÊ‹œİ]\Ê_IÙ‹›İ]ÏÉÈ0­Èİ]È	ÊÙ\ØÊ‹›İ]ÊJÉÈÚ[˜ÙH	ÊÙ›]
+‹œÚ[˜ÙJN‰ÉßOÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›[İ™Qš[J	ÉÙ‹šYIÊH“[İ™OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›Èš[\ÈÈ[›ÜˆÛ[Üœ›İËÙ]‰ßOÙ]‚ˆ”XÙ\È8 %›Û\œÈ	ˆØÚÙ\œÏÚ]ˆÛ\ÜÏH›\İ‰ÓØš™Xİ™[šY\ÊXÙ\ÊKœÛÜ
+
+K›X\
+
+Ü—JOO˜]ˆÛ\ÜÏHš][H‰Ù\ØÊ
+_OØÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[‰ÛŸHš[JÊOÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈXÙ\ÈY]Ù]‰ßOÙ]‚ˆ”\ÚXØ[š[H™YÚ\İ\Ú]ˆİ[OH›İ™\™›İÎ˜]]ÈX›O‘š[H›ËİØ\ÙOİÛY[İ‘›Û\ˆÈØÚÙ\İ”İ]\Ïİ“İ]ÈÈÚ[˜ÙOİİİ‚ˆ	Ñ‹™š[\Ë™š[\ŠO›X]ÚJ‹››ÊÉÈ	ÊÙ‹œXÙJÉÈ	ÊØØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJÉÈ	ÊØÛY[˜[YJ
+Ø\ÙPRY
+‹˜Ø\ÙJ_ßJK˜ÛY[
+JJK›X\
+OØÛÛœİÏXØ\ÙPRY
+‹˜Ø\ÙJNÂˆ™]\›ˆ‰Ù\ØÊ‹››Ê_OØİÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÙ‹˜Ø\Ù_IÊH‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]’X\š[™È	ÚÉ‰šË›™^Ù›]
+Ë›™^
+N‰ø %	ßOÙ]İ‚ˆ‰Ù\ØÊÛY[˜[YJÏÚË˜ÛY[‰ÉÊJ_Oİ‰Ù\ØÊ‹œXÙJ_Oİ‚ˆÜ[ˆÛ\ÜÏHœ[	Ù‹œİ]\ÏOOIÒ[ˆXÙIÏÉÛÚÉÎ™‹œİ]\ÏOOIÓZ\ÜÚ[™ÉÏÉØ˜Y	Î‰İØ\›‰ßH‰Ù\ØÊ‹œİ]\Ê_OÜÜ[İ‚ˆ‰Ù‹›İ]ÏÙ\ØÊ‹›İ]ÊJÉÏ]ˆÛ\ÜÏH›]]œÚ[˜ÙH	ÊÙ›]
+‹œÚ[˜ÙJJÉÏÙ]‰Î‰ø %	ßOİ‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›[İ™Qš[J	ÉÙ‹šYIÊH“[İ™Hš[OØ]Ûİİ˜JKš›Ú[Š	ÉÊ_OİX›OÙ]‚ˆ‘Øİ[Y[™YÚ\İ\Ú]ˆİ[OH›İ™\™›İÎ˜]]ÈX›O‘Øİ[Y[İ•\OİØ\ÙOİÛY[İ“[šÈÈXÙOİ‘]Oİ•š\ÚXš[]Oİİ‚ˆ	Ñ‹™ØÜË›X\
+O˜‰Ù\ØÊ]J_OØİÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊ\J_OÜÜ[İ‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+˜Ø\ÙJJJ_Oİ‚ˆ‰Ù\ØÊÛY[˜[YJ˜ÛY[
+Ø\ÙPRY
+˜Ø\ÙJ_ßJK˜ÛY[
+J_Oİ‰Ù›[šÏÉÏH™YH‰ÊÙ\ØÊ›[šÊJÉÈˆ\™Ù]H—Ø›[šÈˆ™[H››ÛÜ[™\ˆ“Ü[ˆ[šÏØO‰Î™\ØÊœXÙ_	ø %	Ê_Oİ‚ˆ‰Ù›]
+™]J_Oİ‰Ùœš]ÉÏÜ[ˆÛ\ÜÏHœ[Ü™^H“Û›HYOÜÜ[‰Î‰ÏÜ[ˆÛ\ÜÏHœ[ÚÈ•X[OÜÜ[‰ßOİİ˜
+Kš›Ú[Š	ÉÊ_	ÏÛÛÜ[HÈ]ˆÛ\ÜÏH™[\H“›ÈØİ[Y[È™YÚ\İ\™YÙ]İİ‰ßOİX›OÙ]‚ˆ“Z\ÜÚ[™ÈØİ[Y[ÈXÜ›ÜÜÈÚ[X™\ˆ
+	ÛZ\ÜÚ[™ÑØÜË›[™İJOÚ]ˆÛ\ÜÏH›\İ‚ˆ	ÛZ\ÜÚ[™ÑØÜË›X\
+
+ÚË˜[Y_JOO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[˜Y“Z\ÜÚ[™ÏÜÜ[‰Ù\ØÊ˜[YJ_OØÜ[‰Ù\ØÊØ\ÙSX™[
+ÊJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH“Ü[ˆØ\ÙOØ]Û]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIË	ÙØİ[Y[	ÊH\ÚÈÛY[Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈZ\ÜÚ[™ÈØİ[Y[Ëˆ<'ã¢OÙ]‰ßOÙ]˜NÂ‹ÊˆKKKHÛY[\İÜHİ[[X\HKKKH
+‹Â™[˜İ[ÛˆÛY[İ[[X\JÊ^ØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+K\ÏQ‹›X]\œË™š[\ŠOO›K˜ÛY[OOXËšY
+NÂˆÛÛœİ]\ÏVË‹‹šÜË›X\
+ÏOšË™š[Y
+K‹‹›\Ë›X\
+OO›K›Ü[™Y
+WK™š[\Š›ÛÛX[ŠKœÛÜ
+
+NÂˆÛÛœİÛİ\ÏVË‹‹›™]ÈÙ]
+ÜË›X\
+ÏOÓÕT•ÖÚË˜Ûİ\_Ë˜Ûİ\
+JWNÂˆÛÛœİYÜ™YYZÜËœ™YXÙJ
+ËÊOOœÊÚË™™YPYÜ™YY
+K™XÙZ]™YZÜËœ™YXÙJ
+ËÊOOœÊÚË™™YT™XÙZ]™Y
+KYOSX]›X^
+YÜ™YY\™XÙZ]™Y
+NÂˆÛÛœİZ\ÜÚ[™ÏZÜË™›]X\
+ÏOŠË˜ÚXÚÛ\İ×JK™š[\ŠOˆY™Û™JK›X\
+O™›˜[YJÉÈ
+	ÊØØ\ÙSX™[
+ÊJÉÊIÊJNÂˆÛÛœİXİÏQ‹˜Xİ]š]K™š[\ŠOO˜K˜ÛY[OOXËšY
+KœÛXÙJ
+KœÛÜ
+
+KŠOO˜‹˜]›ØØ[PÛÛ\\™JK˜]
+JNÂˆÛÛœİ›İYœÏQ‹››İYšXØ][ÛœË™š[\ŠO›‹˜ÛY[OOXËšY
+KœÛXÙJ
+KœÛÜ
+
+KŠOO˜‹˜]›ØØ[PÛÛ\\™JK˜]
+JNÂˆÛÛœİ\ÛÛZ[™ÏZÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^
+KœÛÜ
+
+KŠOO˜K›™^›ØØ[PÛÛ\\™J‹›™^
+JVÌNÂˆÛÛœİ™^Xİ[ÛZÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^Xİ[ÛŠK›X\
+ÏOšË›™^Xİ[ÛŠÉÈ8 %	ÊØØ\ÙSX™[
+ÊJVÌ_	ø %	ÎÂˆÛÛœİ]™[ÏV×NÂˆÜË™›Ü‘XXÚ
+ÏOÙ]™[Ëœ\Ú
+Ø]šË™š[Y^‰ĞØ\ÙHš[Yˆ	ÊØØ\ÙSX™[
+ÊJÉÈ
+	ÊÊÓÕT•ÖÚË˜Ûİ\_	ÉÊJÉÊIßJNÂˆYŠË›™^
+Y]™[Ëœ\Ú
+Ø]šË›™^^‰ÒX\š[™Îˆ	ÊØØ\ÙSX™[
+ÊJÉÈ8 %	ÊÊËœ\œÜÙ_	ÉÊ_J_JNÂˆ\Ë™›Ü‘XXÚ
+OO™]™[Ëœ\Ú
+Ø]›K›Ü[™Y^‰ÓX]\ˆÜ[™Yˆ	ÊÛK]JÉÈ
+	ÊÛKœİ]\ÊÉÊIßJJNÂˆXİË™›Ü‘XXÚ
+OO™]™[Ëœ\Ú
+Ø]˜K˜]^˜K˜XİÜŠÉÎˆ	ÊØK˜Xİ[ÛŸJJNÂˆ›İYœË™›Ü‘XXÚ
+O™]™[Ëœ\Ú
+Ø]›‹˜]^›‹˜Ú[›™[
+ÉÈÙ[ˆ	ÊÛ‹[\]_JJNÂˆ‹™ØÜË™š[\ŠO™˜ÛY[OOXËšYÜËœÛÛYJÏOšËšYOOY˜Ø\ÙJJK™›Ü‘XXÚ
+O™]™[Ëœ\Ú
+Ø]™™]K^‰ÑØİ[Y[ˆ	ÊÙ]JÉÈ
+	ÊÙ\JÉÊIßJJNÂˆ]™[ËœÛÜ
+
+KŠOOŠ‹˜]	ÉÊK›ØØ[PÛÛ\\™JK˜]	ÉÊJNÂˆÛÛœİ^X	ØË›˜[Y_H8 %ÛY[Ú[˜ÙH	Ù]\Ë›[™İÙ›]
+]\ÖÌJN‰ø %	ßKˆ	ÚÜË›[™İHØ\ÙJÊNˆ	ÚÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İH[›š[™Ë	ÚÜË™š[\ŠÏOšËœİ]\ÏOOIÑ\ÜÜÙY	ÊK›[™İH\ÜÜÙY[ˆ	ØÛİ\Ëš›Ú[Š	Ë	Ê_	Û›ÈÛİ\Y]	ßKˆ™Y\ÈYÜ™YY	Û[Û™^JYÜ™YY
+_K™XÙZ]™Y	Û[Û™^J™XÙZ]™Y
+_KYH	Û[Û™^JYJ_Kˆ	ÛZ\ÜÚ[™Ë›[™İÛZ\ÜÚ[™Ë›[™İ
+ÉÈØİ[Y[
+ÊHZ\ÜÚ[™Îˆ	ÊÛZ\ÜÚ[™Ëš›Ú[Š	ÎÈ	ÊJÉË‰Î‰Ó›ÈØİ[Y[ÈZ\ÜÚ[™Ë‰ßH™^X\š[™Îˆ	İ\ÛÛZ[™ÏÙ›]
+\ÛÛZ[™Ë›™^
+JÉÈ8 %	ÊØØ\ÙSX™[
+\ÛÛZ[™ÊJÉÈ
+	ÊÊ\ÛÛZ[™Ëœ\œÜÙ_	ÉÊJÉÊIÎ‰Û›Û™Hš^Y	ßKˆ™^Xİ[Ûˆ	Û™^Xİ[ÛŸKˆ\İXİ]š]Nˆ	ØXİË›[™İÙ›]
+XİÖÌK˜]
+JÉÈ8 %	ÊØXİÖÌK˜Xİ[Û‰ø %	ßKˆ\İ›İYšXØ][Ûˆ	Û›İYœË›[™İÙ›]
+›İYœÖÌK˜]
+JÉÈšXH	ÊÛ›İYœÖÌK˜Ú[›™[
+ÉÈ
+	ÊÛ›İYœÖÌK[\]JÉÊIÎ‰Û›Û™HÙ[	ßK˜Âˆ™]\›ˆÚÜË\Ë]\ËÛİ\ËYÜ™YY™XÙZ]™YYKZ\ÜÚ[™ËXİË›İYœË\ÛÛZ[™Ë™^Xİ[Û‹]™[Ë^_B™[˜İ[ÛˆÛÜTİ[[X\JY
+^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NØÛÛœİ^XÛY[İ[[X\JÊK^ÂˆÛÛœİÛ™OJ
+OOØ\İ
+	Ò\İÜHİ[[X\HÛÜYY	ÊNÂˆYŠ˜]šYØ]Ü‹˜Û\›Ø\™	‰›˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+[˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+^
+K[ŠÛ™JK˜Ø]Ú
 
 
-/* ===== UX flow upgrades: command palette, onboarding, hearing outcome, bulk select ===== */
-(function(){
-const css=document.createElement('style');css.textContent=`
-.cmdk-wrap{position:fixed;inset:0;background:rgba(10,14,30,.5);z-index:90;display:none;align-items:flex-start;justify-content:center;padding:12vh 16px 16px}
-.cmdk{background:var(--card);color:var(--ink);width:min(620px,96vw);border-radius:16px;box-shadow:var(--shadow-lg);overflow:hidden;border:1px solid var(--line)}
-.cmdk input{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 18px;font-size:16px}
-.cmdk-list{max-height:52vh;overflow:auto;padding:8px}
-.cmdk-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:10px 12px;border-radius:10px}
-.cmdk-item.on{background:rgba(109,75,216,.12)}
-.cmdk-kind{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);min-width:64px}
-.cmdk-foot{padding:9px 14px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}
-.onboard{margin-bottom:16px}
-.onboard .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
-.onboard .step{border:1px solid var(--line);border-radius:12px;padding:12px}
-.onboard .step.done{border-color:rgba(14,138,95,.45)}
-.bulkbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.bulkbar select{flex:0 1 220px}
-td.bulkcell,th.bulkcell{width:38px;text-align:center}
-td.bulkcell input,th.bulkcell input{width:auto}`;
-document.head.appendChild(css);
+OO™˜[˜XÚĞÛÜJ^Û™JJNÂˆ[ÙH˜[˜XÚĞÛÜJ^Û™J_B™[˜İ[Ûˆ˜[˜XÚĞÛÜJ^Û™J^ØÛÛœİOYØİ[Y[˜Ü™X]Q[[Y[
+	İ^\™XIÊNİK˜[YO]^ÙØİ[Y[˜›ÙK˜\[™Ú[
+JNİKœÙ[Xİ
 
-/* ---------- 1. Command palette (Ctrl/Cmd+K) ---------- */
-let cmdkItems=[],cmdkIdx=0;
-const wrap=document.createElement('div');wrap.className='cmdk-wrap';wrap.id='cmdk-wrap';
-wrap.innerHTML=`<div class="cmdk" role="dialog" aria-label="Command palette">
-<input id="cmdk-input" placeholder="Search pages, cases, clients, actionsâ€¦" autocomplete="off">
-<div class="cmdk-list" id="cmdk-list"></div>
-<div class="cmdk-foot">â†‘â†“ navigate Â· Enter open Â· Esc close Â· Ctrl/âŒ˜ K anywhere</div></div>`;
-document.body.appendChild(wrap);
-wrap.addEventListener('click',e=>{if(e.target===wrap)closeCmdk()});
-function cmdkAll(){
- const items=[];
- PAGES.forEach(p=>items.push({kind:'Page',label:p[2],hint:'Go to '+p[2],run:()=>{page=p[0];render()}}));
- items.push({kind:'Action',label:'New case',hint:'Add a case',run:()=>openForm('case')});
- items.push({kind:'Action',label:'New client',hint:'Add a client',run:()=>openForm('client')});
- items.push({kind:'Action',label:'New matter',hint:'Before filing',run:()=>openForm('matter')});
- items.push({kind:'Action',label:'Assign task',hint:'Chamber work',run:()=>openForm('task')});
- DB.cases.forEach(k=>{
-  items.push({kind:'Case',label:caseLabel(k),hint:k.petitioner+' vs '+k.respondent+' Â· '+clientName(k.client),run:()=>caseDetail(k.id)});
-  if(k.status==='Running'){
-   items.push({kind:'Action',label:'Take charge â€” '+caseLabel(k),hint:'Counsel: '+(k.handler||'â€”'),run:()=>takeCharge(k.id)});
-   items.push({kind:'Action',label:'Mark heard â€” '+caseLabel(k),hint:'Record hearing outcome',run:()=>hearingOutcome(k.id)});
-   if(canFees()&&caseDue(k)>0)items.push({kind:'Action',label:'Record payment â€” '+caseLabel(k),hint:'Due '+money(caseDue(k))+' Â· '+clientName(k.client),run:()=>billingForm('payment',k.id)});
-  }});
- DB.clients.forEach(c=>{
-  items.push({kind:'Client',label:c.name,hint:(c.type||'')+' Â· '+(c.phone||''),run:()=>clientDetail(c.id)});
-  items.push({kind:'Action',label:'Notify â€” '+c.name,hint:'WhatsApp / email / SMS',run:()=>notifyComposer(c.id,'','general')});
- });
- return items;
-}
-function cmdkRender(){
- const q=($('#cmdk-input').value||'').trim().toLowerCase();
- cmdkItems=cmdkAll().filter(i=>!q||(i.kind+' '+i.label+' '+i.hint).toLowerCase().includes(q)).slice(0,40);
- if(cmdkIdx>=cmdkItems.length)cmdkIdx=Math.max(0,cmdkItems.length-1);
- $('#cmdk-list').innerHTML=cmdkItems.length?cmdkItems.map((i,n)=>
-  `<button type="button" class="cmdk-item ${n===cmdkIdx?'on':''}" data-n="${n}">
-   <span class="cmdk-kind">${esc(i.kind)}</span><span><b>${esc(i.label)}</b>
-   <span class="mut"> ${esc(i.hint||'')}</span></span></button>`).join('')
-  :'<div class="empty" style="border:0">No matches.</div>';
- document.querySelectorAll('.cmdk-item').forEach(el=>{
-  el.addEventListener('click',()=>cmdkRun(+el.dataset.n));
-  el.addEventListener('mousemove',()=>{cmdkIdx=+el.dataset.n;cmdkPaint()});
- });
-}
-function cmdkPaint(){document.querySelectorAll('.cmdk-item').forEach((el,n)=>el.classList.toggle('on',n===cmdkIdx));
- const on=document.querySelector('.cmdk-item.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest'})}
-function cmdkRun(n){const i=cmdkItems[n];if(!i)return;closeCmdk();i.run()}
-function openCmdk(){if(!SESSION){toast('Sign in first');return}
- wrap.style.display='flex';const inp=$('#cmdk-input');inp.value='';cmdkIdx=0;cmdkRender();inp.focus()}
-function closeCmdk(){wrap.style.display='none'}
-window.openCmdk=openCmdk;window.closeCmdk=closeCmdk;
-$('#cmdk-input').addEventListener('input',()=>{cmdkIdx=0;cmdkRender()});
-$('#cmdk-input').addEventListener('keydown',e=>{
- if(e.key==='ArrowDown'){e.preventDefault();cmdkIdx=Math.min(cmdkItems.length-1,cmdkIdx+1);cmdkPaint()}
- else if(e.key==='ArrowUp'){e.preventDefault();cmdkIdx=Math.max(0,cmdkIdx-1);cmdkPaint()}
- else if(e.key==='Enter'){e.preventDefault();cmdkRun(cmdkIdx)}
- else if(e.key==='Escape'){e.preventDefault();closeCmdk()}
-});
-document.addEventListener('keydown',e=>{
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();wrap.style.display==='flex'?closeCmdk():openCmdk()}
-},true);
+NÂˆ^ÙØİ[Y[™^XĞÛÛ[X[™
+	ØÛÜIÊ_XØ]Ú
+J^ß]Kœ™[[İ™J
+NÙÛ™J
+_B™[˜İ[Ûˆš[ÛY[İ[[X\JY
+^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+KÏXÛY[İ[[X\JÊNÂˆš[ÙXİ[ÛŠš[XY
+	ĞÛY[\İÜHİ[[X\IËË›˜[YJJØ‰Ù\ØÊË^
+_OÜÏ•[Y[[™OÚÏ˜
+ÂˆË™]™[Ë›X\
+OO˜]ˆÛ\ÜÏHœš[\›İÈ‰Ù›]
+K˜]
+_OØˆ8 %	Ù\ØÊK^
+_OÙ]˜
+Kš›Ú[Š	ÉÊJ_B™[˜İ[ÛˆÛY[[šÔÙXİ[ÛŠÊ^ØÛÛœİ[šÜÏQ‹˜ÛY[[šÜË™š[\ŠO›˜ÛY[OOXËšY
+NÂˆ™]\›ˆÏÛY[YÙH[šÏÚÏÛ\ÜÏH›]]”Ú\™XX›HYÙNˆÛY[ÙY\ÈZ\ˆØ\Ù\Ë™^]\È[™™YHYH8 %›İ[™È[ÙKˆ™]›ÚÙH[][YKÜ‚ˆ]ˆÛ\ÜÏH›\İ‰Û[šÜË›X\
+O˜]ˆÛ\ÜÏHš][H]ˆİ[OHÛÜ™Xœ™XZÎ˜œ™XZËX[‰Ù\ØÊ\›
+_OØ]ˆÛ\ÜÏH›]]Ü™X]Y	Ù›]
+˜]
+_H0­È	Ûœ™]›ÚÙYÉÔ™]›ÚÙY	Î‰ĞXİ]™IßOÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ	Ûœ™]›ÚÙYÉÏÜ[ˆÛ\ÜÏHœ[˜Y”™]›ÚÙYÜÜ[‰Î˜]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜU^
+	ÉÙ\ØÊ\›
+_IÊHÛÜOØ]Û]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœ™]›ÚÙPÛY[[šÊ	ÉÛšYIË	ÉØËšYIÊH”™]›ÚÙOØ]Û˜OÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈÛY[YÙH[šÈY]Ù]‰ßOÙ]‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏH˜Ü™X]PÛY[[šÊ	ÉØËšYIÊHÜ™X]H[šÏØ]Û˜B™[˜İ[ÛˆÛÜU^
+
+^ÚYŠ˜]šYØ]Ü‹˜Û\›Ø\™	‰›˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+[˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+
+K[Š
 
-/* ---------- 2. First-run onboarding checklist (One View) ---------- */
-function onboardSteps(){
- return [
-  {label:'Add your first client',done:DB.clients.length>0,btn:'+ Add client',act:"openForm('client')"},
-  {label:'Add a case',done:DB.cases.length>0,btn:'+ Add case',act:"openForm('case')"},
-  {label:'Set a file locker',done:DB.cases.some(k=>k.locker&&!/Folder â€”/.test(k.locker)),btn:'Open files',act:"page='files';render()"},
-  {label:'Send a reminder',done:(DB.notifications||[]).length>0,btn:'Reminders queue',act:"page='reminders';render()"}
- ];
-}
-function onboardCard(){
- let dismissed=false;try{dismissed=localStorage.getItem('mindlegal-onboard-dismissed')==='1'}catch(e){}
- if(dismissed)return '';
- const steps=onboardSteps(),done=steps.filter(s=>s.done).length;
- return `<div class="card onboard onboard-compact" id="onboard-card">
-  <div class="onboard-head"><h3>Chamber setup â€” ${done}/${steps.length} done</h3>
-  <span class="mut">${done===steps.length?'All set. Your chamber is ready.':'Four quick steps to a working chamber.'}</span>
-  <span class="onboard-progress" aria-hidden="true"><i style="width:${steps.length?done/steps.length*100:0}%"></i></span>
-  <button class="btn ghost small" onclick="dismissOnboard()">Dismiss</button></div>
-  <div class="onboard-chips">${steps.map(s=>s.done
-   ?`<span class="onboard-chip done">âœ“ ${esc(s.label)}</span>`
-   :`<button type="button" class="onboard-chip todo" onclick="${s.act}">â—‹ ${esc(s.label)} <b>${esc(s.btn)}</b></button>`).join('')}</div></div>`;
-}
-window.dismissOnboard=function(){try{localStorage.setItem('mindlegal-onboard-dismissed','1')}catch(e){}
- const el=$('#onboard-card');if(el)el.remove();toast('Setup checklist dismissed')};
-const _commandView=VIEWS.command;
-VIEWS.command=function(){return onboardCard()+_commandView()};
+OOØ\İ
+	ĞÛÜYY	ÊJNÙ[ÙH˜[˜XÚĞÛÜJ
 
-/* ---------- 3. Hearing outcome quick action ---------- */
-window.hearingOutcome=function(id){const k=caseById(id);if(!k)return;
- $('#dlg2body').innerHTML=`<div class="row"><h2 style="margin:0">Mark heard â€” ${esc(caseLabel(k))}</h2>
- <span class="sp"></span><button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>
- <p class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} Â· ${esc(clientName(k.client))} Â· was ${k.next?fmt(k.next):'no date'} ${esc(k.purpose||'')}</p>
- <form id="outcome-form" style="padding:0">
- <label>Outcome<select id="oc-outcome">
-  <option>Adjourned</option><option>Order passed</option><option>Part-heard</option>
-  <option>Disposed</option><option>Not reached</option></select></label>
- <label>Next date<input id="oc-next" type="date" value="${k.next&&k.next>todayISO()?k.next:addDays(todayISO(),7)}"></label>
- <label class="full">Next purpose<input id="oc-purpose" value="${esc(k.purpose||'For Hearing')}" placeholder="For Hearing / For Evidence / For Argumentâ€¦"></label>
- <label class="full">Order / hearing note<textarea id="oc-note" rows="3" placeholder="What happened in court todayâ€¦"></textarea></label>
- <label class="full" style="flex-direction:row;align-items:center;gap:8px">
-  <input type="checkbox" id="oc-notify" checked style="width:auto"> Notify client after saving</label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
- <button class="btn">Save outcome</button></div></form>`;
- $('#outcome-form').onsubmit=e=>{e.preventDefault();
-  const outcome=$('#oc-outcome').value,next=$('#oc-next').value,
-        purpose=$('#oc-purpose').value.trim(),note=$('#oc-note').value.trim(),
-        notify=$('#oc-notify').checked;
-  if(outcome!=='Disposed'&&!next){toast('Pick the next date');return}
-  const prev=k.next;
-  k.lastOutcome={at:todayISO(),outcome,note,prevNext:prev||''};
-  if(outcome==='Disposed'){k.status='Disposed';k.next='';k.purpose=''}
-  else{k.next=next;k.purpose=purpose||k.purpose}
-  if(note)k.nextAction=note;
-  logActivity('Hearing outcome: '+outcome+(note?' â€” '+note:'')+
-   (outcome==='Disposed'?'':'; next '+fmt(k.next)+' '+(k.purpose||'')),k.id,k.client);
-  save();$('#dlg2').close();render();
-  toast(isHoliday(k.next)?'âš  '+fmt(k.next)+' is '+holidayName(k.next)+' â€” check this date':'Outcome saved â€” diary updated');
-  if(notify&&k.client)notifyComposer(k.client,k.id,outcome==='Disposed'?'general':'hearing');
-  else caseDetail(k.id);
- };
- $('#dlg2').showModal();
-};
-/* Drawer: append Mark heard card (caseDetail is a function declaration, rebindable) */
-const _caseDetailBase=caseDetail;
-caseDetail=function(id){_caseDetailBase(id);const k=caseById(id);if(!k||k.status!=='Running')return;
- const d=$('#drawer');if(!d||d.querySelector('#mark-heard-card'))return;
- const card=document.createElement('div');card.className='card';card.id='mark-heard-card';
- card.style.cssText='box-shadow:none;margin-top:16px';
- card.innerHTML=`<h3>Hearing today?</h3>
-  <p class="mut" style="margin:4px 0 10px">Record the outcome, next date and order note in one step â€” diary, activity and client update follow.</p>
-  <button class="btn small" onclick="hearingOutcome('${k.id}')">âœ“ Mark heard</button>`;
- const act=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Activity log');
- if(act)d.insertBefore(card,act);else d.appendChild(card);
-};
-/* Diary day view: Mark heard beside Notify */
-const _diaryDayHtmlBase=diaryDayHtml;
-diaryDayHtml=function(d){return _diaryDayHtmlBase(d).replace(
- /<button class="btn ghost small" onclick="event\.stopPropagation\(\);notifyComposer\('[^']*','([^']*)','hearing'\)">Notify<\/button>/g,
- (m,id)=>`<button class="btn small" onclick="event.stopPropagation();hearingOutcome('${id}')">âœ“ Mark heard</button> `+m)};
+OOØ\İ
+	ĞÛÜYY	ÊJ_B™[˜İ[ÛˆÜ™X]PÛY[[šÊY
+^ØÛÛœİÚÙ[SX]œ˜[™ÛJ
+KÔİš[™ÊÍŠKœÛXÙJ‹L
+JÓX]œ˜[™ÛJ
+KÔİš[™ÊÍŠKœÛXÙJ‹ŠNÂˆ‹˜ÛY[[šÜË[œÚY
+ÚY‰ØÛ	ÊÑ]K››İÊ
+KÛY[šY\›‰ÚÎ‹ËÛZ[™Ü›K™^[\KØÛY[ÉÊİÚÙ[‹]Ù^RTÓÊ
+K™]›ÚÙY™˜[Ù_JNÂˆÙĞXİ]š]J	ĞÜ™X]YÛY[YÙH[šÉË	ÉËY
+NÜØ]™J
+NØÛY[]Z[
+Y
+NİØ\İ
+	ĞÛY[YÙH[šÈÜ™X]Y	Ê_B™[˜İ[Ûˆ™]›ÚÙPÛY[[šÊ[šÒYÛY[Y
+^ØÛÛœİQ‹˜ÛY[[šÜË™š[™
+OšYOO[[šÒY
+NÚYŠ
+[œ™]›ÚÙY]YNÂˆÙĞXİ]š]J	Ô™]›ÚÙYÛY[YÙH[šÉË	ÉËÛY[Y
+NÜØ]™J
+NØÛY[]Z[
+ÛY[Y
+NİØ\İ
+	Ó[šÈ™]›ÚÙY	Ê_B˜ÛY[]Z[Y[˜İ[ÛŠY
+^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NÚYŠXÊ\™]\›Ù[œİ\™Q]J
+NÂˆÛÛœİÏXÛY[İ[[X\JÊNÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊË\J_OÜÜ[Ü[ˆÛ\ÜÏHœ[Ü™^H”™Y™\œÈ	Ù\ØÊËœ™YŠ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ‰Ù\ØÊË›˜[YJ_OÚ‚ˆÛ\ÜÏHšİˆ”Û™OÙ‰Ù\ØÊËœÛ™_	ø %	Ê_OÙ‘[XZ[Ù‰Ù\ØÊË™[XZ[	ø %	Ê_OÙ‚ˆ”™Y™\œ™YOÙ‰Ù\ØÊËœ™Y™\œ™Y	ø %	Ê_OÙ‘™YHYOÙ‰Û[Û™^JË™YJ_OØÙÙ‚ˆ]ˆÛ\ÜÏH˜Ø\™ˆİ[OH˜›Ş\ÚYİÎ››Û™HÏ’\İÜHİ[[X\OÚÏİ[OH›X\™Ú[œ‰Ù\ØÊË^
+_OÜ‚ˆ]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜTİ[[X\J	ÉØËšYIÊH¸©âHÛÜHİ[[X\OØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœš[ÛY[İ[[X\J	ÉØËšYIÊH¼'åªš[İ[[X\OØ]ÛÙ]Ù]‚ˆ]ˆÛ\ÜÏH™ÜšYˆİ[OH™ÜšY][\]KXÛÛ[[œÎœ™\X]
+]]ËYš]Z[›X^
+LÌYœŠJNÛX\™Ú[‹]ÜŒM‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰ÜËšÜË›[™İOØÜ[Ø\Ù\È
+	ÜËšÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İH[›š[™ÊOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û[Û™^JËœ™XÙZ]™Y
+_OØÜ[‘™Y\È™XÙZ]™YÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰ÜË›Z\ÜÚ[™Ë›[™İOØÜ[‘ØÜÈZ\ÜÚ[™ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰ÜË\ÛÛZ[™ÏÙ›]
+Ë\ÛÛZ[™Ë›™^
+N‰ø %	ßOØÜ[“™^X\š[™ÏÜÜ[Ù]Ù]‚ˆ]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	ÚX\š[™ÉÊH¼'å%X\š[™È™[Z[™\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	Ü^[Y[	ÊH”^[Y[™[Z[™\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉØËšYIË	ÉË	ÙØİ[Y[	ÊH‘Øİ[Y[™YYYØ]ÛÙ]‚ˆÏØ\Ù\È
+	ÜËšÜË›[™İJOÚÏ]ˆÛ\ÜÏH›\İ‰ÜËšÜË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]Ûİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­ÈX\š[™È	ÚË›™^Ù›]
+Ë›™^
+N‰ø %	ßH	Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­È	Ù\ØÊË›ØÚÙ\Ÿ	ÉÊ_H0­ÈYH	Û[Û™^JØ\ÙQYJÊJ_H0­ÈØÜÈ	ÊË˜ÚXÚÛ\İ×JK™š[\ŠO™™Û™JK›[™İKÉÊË˜ÚXÚÛ\İ×JK›[™İOÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÚËœİ]\ÏOOIÔ[›š[™ÉÏÉÛÚÉÎ‰ÙÜ™^IßH‰Ù\ØÊËœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈØ\Ù\ÈY]Ù]‰ßOÙ]‚ˆ	ÜË›\Ë›[™İØÏ“X]\œÈ
+	ÜË›\Ë›[™İJOÚÏ]ˆÛ\ÜÏH›\İ‰ÜË›\Ë›X\
+OO˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊK]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊK›˜]\™J_H0­ÈÜÜÚ]Nˆ	Ù\ØÊK›ÜÜÚ]J_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[‰Ù\ØÊKœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆ	ØÛY[š[[™ÔÙXİ[ÛŠÊ_Bˆ	ØÛY[[šÔÙXİ[ÛŠÊ_BˆÈİ[OH›X\™Ú[‹]ÜŒNÛY[[Y[[™OÚÏ]ˆÛ\ÜÏH›\İ‚ˆ	ÜË™]™[Ë›X\
+OO˜]ˆÛ\ÜÏHš][H‰Ù›]
+K˜]
+_OØÜ[‰Ù\ØÊK^
+_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\İÜHY]Ù]‰ßOÙ]˜
+_NÂ‹ÊˆKKKHÛİ\\İÈ
+^›İÈ\š]JHKKKH
+‹Â™[˜İ[ÛˆXÚYPÛÛ™š\›JYXÚ\Ú[ÛŠ^ØÛÛœİOQ‹˜ÛÛ™š\›T]Y]YK™š[™
+OšYOOZY
+NÚYŠ\J\™]\›ÂˆKœİ]\ÏYXÚ\Ú[ÛØÛÛœİÏXØ\ÙPRY
+K˜Ø\ÙJNÂˆYŠXÚ\Ú[ÛOOIØÛÛ™š\›YY	É‰šÊ^ÚË›\İY]YNÚYŠZË›™^
+ZË›™^]Ù^RTÓÊ
+NÚYŠZËœÙ\šX[
+ZËœÙ\šX[IÍ	ßBˆÙĞXİ]š]J
+XÚ\Ú[ÛOOIØÛÛ™š\›YY	ÏÉĞÛÛ™š\›YYØ]\ÙK[\İX]Úˆ	Î‰Ô™Z™XİYØ]\ÙK[\İX]Úˆ	ÊJÜK™[KK˜Ø\ÙKÏÚË˜ÛY[‰ÉÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+XÚ\Ú[ÛOOIØÛÛ™š\›YY	ÏÉÓX]ÚÛÛ™š\›YY8 %Ø\ÙH\İY	Î‰ÓX]Ú™Z™XİY	Ê_B•’QUÔË˜Ûİ\\İÏY[˜İ[ÛŠ
+^ØÛÛœİ]Ù^RTÓÊ
+NÂˆÛÛœİ\İYQ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^OO]	‰ŠË˜Ûİ\OOIØ\[]IßË˜Ûİ\OOIÚYÚØÛİ\	ßË›\İY
+JNÂˆÛÛœİ[™[™ÏQ‹˜ÛÛ™š\›T]Y]YK™š[\ŠOOœKœİ]\ÏOOIÜ[™[™ÉÊNÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÛİ\\İÈ8 %	Ù›]
+
+_OÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆÜ[ˆÛ\ÜÏH›]]”İ\™[YHÛİ\Ø]\ÙH\İÈX]ÚYÈ[İ\ˆØ\Ù\Ëˆ™\šYHÛˆHÙ™šXÚX[\İ™Y›Ü™HÛİ\ÜÜ[Ù]‚ˆ“^HØ\Ù\È\İYÙ^H
+	Û\İY›[™İJOÚ]ˆÛ\ÜÏH›\İ‚ˆ	Û\İY›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊHÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊÓÕT•ÖÚË˜Ûİ\J_OÜÜ[‚ˆ]”Ûˆ	Ù\ØÊËœÙ\šX[	ø %	Ê_H0­È	Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H0­È	Ù\ØÊË˜™[˜Ú	ÉÊ_H0­È	Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­È	Ù\ØÊË›ØÚÙ\Ÿ	ÉÊ_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛ›İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIË	ÚX\š[™ÉÊH“›İYHÛY[Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›Èİ\™[YHÛİ\\İ[™ÜÈX]ÚYÙ^KˆYÙHÛİ\]\Èİ^H[ˆHX\KÙ]‰ßOÙ]‚ˆÛÛ™š\›H[˜Ù\Z[ˆX]Ú\È
+	Ü[™[™Ë›[™İJOÚÛ\ÜÏH›]]‘^HX]Ú\È™]™\ˆ]]ËX[\ˆÛÛ™š\›HÛ›HYˆ\È\È[H[İ\ˆØ\ÙKÜ]ˆÛ\ÜÏH›\İ‚ˆ	Ü[™[™Ë›X\
+OOØÛÛœİÏXØ\ÙPRY
+K˜Ø\ÙJNÜ™]\›ˆ]ˆÛ\ÜÏHš][H]‰Ù\ØÊK™[J_OØ]ˆÛ\ÜÏH›]]”ÜÜÚX›HX]Úˆ	Ù\ØÊØ\ÙSX™[
+ÊJ_H8 %	Ù\ØÊÛY[˜[YJÏÚË˜ÛY[‰ÉÊJ_H0­È	Ù\ØÊKœØÛÜ™J_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™XÚYPÛÛ™š\›J	ÉÜKšYIË	ØÛÛ™š\›YY	ÊHÛÛ™š\›OØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™XÚYPÛÛ™š\›J	ÉÜKšYIË	Ü™Z™XİY	ÊH”™Z™XİØ]ÛÙ]˜JKš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\HÛÛ™š\›H]Y]YHÛX\‹ˆ<'ã¢OÙ]‰ßOÙ]‚ˆ	Ñ‹˜ÛÛ™š\›T]Y]YKœÛÛYJOOœKœİ]\ÈOOIÜ[™[™ÉÊOØ‘XÚYYÚ]ˆÛ\ÜÏH›\İ‰Ñ‹˜ÛÛ™š\›T]Y]YK™š[\ŠOOœKœİ]\ÈOOIÜ[™[™ÉÊK›X\
+OO˜]ˆÛ\ÜÏHš][HÜ[ˆÛ\ÜÏHœ[	ÜKœİ]\ÏOOIØÛÛ™š\›YY	ÏÉÛÚÉÎ‰Ø˜Y	ßH‰Ù\ØÊKœİ]\Ê_OÜÜ[Ü[‰Ù\ØÊK™[J_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆÛİ\›İXÙ\ÏÚ]ˆÛ\ÜÏH›\İ‚ˆ	Ñ‹››İXÙ\Ë›X\
+O˜]ˆÛ\ÜÏHš][H]‰Ù\ØÊ‹]J_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œÛİ\˜ÙJ_H0­È	Ù›]
+‹˜]
+_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È›İXÙ\ËÙ]‰ßOÙ]‚ˆÛ\ÜÏH›]]“›İY™š[X]YÚ]Hİ\™[YHÛİ\Ùˆ˜[™ÛY\ÚˆØ]\ÙK[\İ]H\ÈX]ÚYœ›ÛHHÙ™šXÚX[X›\ÚY\İÎÈ[Ø^\È™\šYH™[˜ÚÙ\šX[[™™\İ[ÛˆHÙ™šXÚX[\İÜ˜NÂ‹ÊˆKKKHØ]™YšY]ÜÈÛˆØ\Ù\ÈKKKH
+‹Â˜ÛÛœİØØ\Ù\ÕšY]ÏU’QUÔË˜Ø\Ù\ÎÂ•’QUÔË˜Ø\Ù\ÏY[˜İ[ÛŠ
+^ØÛÛœİ˜\X]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹X›İÛNŒLœ”Ø]™YšY]ÜÎØ‚ˆ	Ñ‹œØ]™YšY]ÜË›X\
 
-/* ---------- 4. Bulk select on Cases ---------- */
-const bulkSel=new Set();
-function bulkBarHtml(){
- const names=[...new Set([...(DB.team||[]).map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
- return `<div class="bulkbar" id="bulkbar">
-  <b><span id="bulk-count">${bulkSel.size}</span> selected</b>
-  <select id="bulk-handler" aria-label="Assign counsel">
-   <option value="">Assign counselâ€¦</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}</select>
-  <button class="btn small" onclick="bulkAssign()">Assign</button>
-  <button class="btn ghost small" onclick="bulkExport()">Export selected CSV</button>
-  <button class="btn ghost small" onclick="bulkClear()">Clear</button>
-  <span class="mut">Tick cases below, then assign or export.</span></div>`;
-}
-function bulkPaint(){const c=$('#bulk-count');if(c)c.textContent=bulkSel.size;
- document.querySelectorAll('.bulk-check').forEach(cb=>cb.checked=bulkSel.has(cb.dataset.id));
- const all=$('#bulk-all');
- if(all){const boxes=[...document.querySelectorAll('.bulk-check')];
-  all.checked=boxes.length>0&&boxes.every(b=>b.checked)}}
-window.bulkToggle=function(cb){cb.checked?bulkSel.add(cb.dataset.id):bulkSel.delete(cb.dataset.id);bulkPaint()};
-window.bulkToggleAll=function(cb){document.querySelectorAll('.bulk-check').forEach(b=>{
-  cb.checked?bulkSel.add(b.dataset.id):bulkSel.delete(b.dataset.id)});bulkPaint()};
-window.bulkClear=function(){bulkSel.clear();bulkPaint()};
-window.bulkAssign=function(){const who=($('#bulk-handler')||{}).value;
- if(!bulkSel.size){toast('Select at least one case');return}
- if(!who){toast('Choose a counsel');return}
- let n=0;bulkSel.forEach(id=>{const k=caseById(id);if(!k)return;
-  const prev=k.handler;k.handler=who;n++;
-  logActivity('Bulk assigned counsel to '+who+' (was: '+(prev||'unassigned')+')',id,k.client)});
- save();bulkSel.clear();render();toast(n+' case(s) assigned to '+who)};
-window.bulkExport=function(){if(!bulkSel.size){toast('Select at least one case');return}
- const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- const rows=[['Case','Court','Client','Counsel','Next date','Purpose','Locker','Status','Payment due']];
- bulkSel.forEach(id=>{const k=caseById(id);if(!k)return;
-  rows.push([caseLabel(k),COURTS[k.court]||k.court,clientName(k.client),k.handler||'',
-   k.next||'',k.purpose||'',k.locker||'',k.status,canFees()?caseDue(k):''])});
- const csv=rows.map(r=>r.map(cell).join(',')).join('\n');
- window.__lastBulkCsv=csv;
- try{const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
-  a.download='mindcrm-cases-selected.csv';a.click()}catch(e){}
- toast((rows.length-1)+' case(s) exported to CSV')};
-const _casesViewBulk=VIEWS.cases;
-VIEWS.cases=function(){
- let html=_casesViewBulk();
- html=html.replace('<tr><th>Case</th>',
-  '<tr><th class="bulkcell"><input type="checkbox" id="bulk-all" aria-label="Select all cases" onchange="bulkToggleAll(this)"></th><th>Case</th>');
- html=html.replace(/<tr class="clickable" onclick="caseDetail\('([^']+)'\)">/g,
-  (m,id)=>`<tr class="clickable" onclick="caseDetail('${id}')"><td class="bulkcell" onclick="event.stopPropagation()">`+
-   `<input type="checkbox" class="bulk-check" data-id="${id}" aria-label="Select case" ${bulkSel.has(id)?'checked':''} onchange="bulkToggle(this)"></td>`);
- /* toolbar above the table (or above empty state) */
- const anchor=html.indexOf('<table>');
- html=anchor>=0?html.slice(0,anchor)+bulkBarHtml()+html.slice(anchor)
-               :html+bulkBarHtml();
- setTimeout(bulkPaint,0);
- return html;
-};
-})();
+‹JOO˜]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜\TØ]™YšY]Ê	Ú_JH‰Ù\ØÊ‹›˜[YJ_OØ]Û]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆ]OH‘[]HšY]ÈˆÛ˜ÛXÚÏH‘‹œØ]™YšY]ÜËœÜXÙJ	Ú_KJNÜØ]™J
+NÜ™[™\Š
+H¸§%OØ]Û˜
+Kš›Ú[Š	ÉÊ_	ÏÜ[ˆÛ\ÜÏH›]]››Û™HY]ÜÜ[‰ßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœØ]™UšY]Ê
+HŠÈØ]™Hİ\œ™[šY]ÏØ]ÛÙ]˜Âˆ™]\›ˆ˜\Š×ØØ\Ù\ÕšY]Ê
+_NÂ™[˜İ[ÛˆØ]™UšY]Ê
+^ØÛÛœİ˜[YO\›Û\
+	Ó˜[YH\ÈšY]È
+Ûİ\
+Èİ]\È
+ÈÙX\˜Ú
+IÊNÚYŠ[˜[YJ\™]\›Âˆ‹œØ]™YšY]ÜËœ\Ú
+Û˜[YKÛİ\X‹İ]\ÕX‹N‰
+	ÈÜIÊK˜[Y_JNÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÕšY]ÈØ]™Yˆ	ÊÛ˜[YJ_B™[˜İ[Ûˆ\TØ]™YšY]ÊJ^ØÛÛœİQ‹œØ]™YšY]ÜÖÚWNÚYŠ]Š\™]\›ØÛİ\X]‹˜Ûİ\XÜİ]\ÕX]‹œİ]\ÕXÉ
+	ÈÜIÊK˜[YO]‹œ_	ÉÎÜ™[™\Š
+_B‹ÊˆKKKHÛY[ÈYÙNˆ[šÈÙ[™\˜]Üˆ›İHKKKH
+‹Â˜ÛÛœİØÛY[ÕšY]ÏU’QUÔË˜ÛY[ÎÂ•’QUÔË˜ÛY[ÏY[˜İ[ÛŠ
+^Ü™]\›ˆØÛY[ÕšY]Ê
+Kœ™\XÙJÏÛ\ÜÏH›]]ÛY[YÙ\Î–×××JÏÜ‹Ëˆ	ÏÛ\ÜÏH›]]“Ü[ˆHÛY[ÈÙ[™\˜]HH™]›ØØX›HÛY[\YÙH[šÈ
+Ø\Ù\Ë™^]\Ë™YHYHÛ›JKÛÜHZ\ˆ\İÜHİ[[X\KÜˆš[]Ü‰Ê_NÂ‹ÊˆKKKH™\ÜÈZ[\ˆKKKH
+‹Â™[˜İ[Ûˆ™\Ü]J
+^ØÛÛœİ[”˜[™ÙOYO™	‰™\™\œ›ÛI‰™\™\ÎÂˆÛÛœİÛİ\ÚÏZÏOœ™\Ûİ\OOIØ[	ßË˜Ûİ\OO\™\Ûİ\[™\“ÚÏZÏOœ™\[™\OOIØ[	ßËš[™\OO\™\[™\ÂˆÛÛœİØ\Ù\ÏQ‹˜Ø\Ù\Ë™š[\ŠÏO˜Ûİ\ÚÊÊI‰š[™\“ÚÊÊJNÂˆYŠ™\\OOOIÜ™YÚ\İ\‰Ê\™]\›İ]N‰ĞØ\ÙH™YÚ\İ\‰ËÛÛÎ–ÉĞØ\ÙIË	Ô\Y\ÉË	ĞÛİ\È™[˜Ú	Ë	ĞÛY[	Ë	ĞÛİ[œÙ[	Ë	Ó™^]IË	Ôİ]\ÉË	Ñ™YHYI×Kˆ›İÜÎ˜Ø\Ù\Ë›X\
+ÏO–ØØ\ÙSX™[
+ÊKËœ]][Û™\ŠÉÈœÈ	ÊÚËœ™\ÜÛ™[
+ÓÕT•ÖÚË˜Ûİ\_	ÉÊJÉÈ0­È	ÊÊË˜™[˜Ú	ÉÊKÛY[˜[YJË˜ÛY[
+KËš[™\Ÿ	ø %	ËË›™^Ù›]
+Ë›™^
+N‰Ó™YYÈ]IËËœİ]\Ë[Û™^JØ\ÙQYJÊJWJ_NÂˆYŠ™\\OOOIÚX\š[™ÜÉÊ\™]\›İ]N‰ÒX\š[™È\İ	ÊÙ›]
+™\œ›ÛJJÉÈ8 $È	ÊÙ›]
+™\ÊKÛÛÎ–ÉÑ]IË	ÔÛ‰Ë	ĞØ\ÙIË	Ô\œÜÙIË	ĞÛİ\È™[˜Ú	Ë	ĞÛY[	Ë	ĞÛİ[œÙ[	Ë	ÓØÚÙ\‰×Kˆ›İÜÎ˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰š[”˜[™ÙJË›™^
+JKœÛÜ
+
+KŠOO˜K›™^›ØØ[PÛÛ\\™J‹›™^
+JBˆ›X\
+ÏO–Ù›]
+Ë›™^
+KËœÙ\šX[	ø %	ËØ\ÙSX™[
+ÊKËœ\œÜÙ_	ø %	Ë
+ÓÕT•ÖÚË˜Ûİ\_	ÉÊJÉÈ0­È	ÊÊË˜™[˜Ú	ÉÊKÛY[˜[YJË˜ÛY[
+KËš[™\Ÿ	ø %	ËË›ØÚÙ\Ÿ	ø %	×J_NÂˆYŠ™\\OOOIÙ™Y\ÉÊ^ØÛÛœİ]Ù^RTÓÊ
+NØÛÛœİXÚÙ]YOØÛÛœİYÙOSX]™›ÛÜŠ
+™]È]J
+K[™]È]J
+JKÎMJNÂˆ™]\›ˆYÙOLÌÉÌ8 $ÌÌ^\ÉÎ˜YÙOMŒÉÌÌx $ÍŒ^\ÉÎ˜YÙONLÉÍŒx $ÎL^\ÉÎ‰ÎL
+È^\ÉßNÂˆ™]\›İ]N‰Ñ™Y\ÈYHYÚ[™ÉËÛÛÎ–ÉĞÛY[	Ë	ĞØ\ÙIË	Ñš[Y	Ë	ĞYÚ[™ÉË	ĞYÜ™YY	Ë	Ô™XÙZ]™Y	Ë	ÑYI×Kˆ›İÜÎ˜Ø\Ù\Ë™š[\ŠÏOšË™™YPYÜ™YYšË™™YT™XÙZ]™Y
+KœÛÜ
+
+KŠOOŠ‹™™YPYÜ™YYX‹™™YT™XÙZ]™Y
+KJK™™YPYÜ™YYXK™™YT™XÙZ]™Y
+JBˆ›X\
+ÏO–ØÛY[˜[YJË˜ÛY[
+KØ\ÙSX™[
+ÊK›]
+Ë™š[Y
+KXÚÙ]
+Ë™š[Y
+K[Û™^JË™™YPYÜ™YY
+K[Û™^JË™™YT™XÙZ]™Y
+K[Û™^JË™™YPYÜ™YYZË™™YT™XÙZ]™Y
+WJ__BˆYŠ™\\OOOIØÛİ[œÙ[˜[Y\ÉÊ^ØÛÛœİ˜[Y\ÏVË‹‹›™]ÈÙ]
+Ë‹‹‘‹X[K›X\
+OO›K›˜[YJK‹‹‘‹˜Ø\Ù\Ë›X\
+ÏOšËš[™\ŠK™š[\Š›ÛÛX[ŠWJWNÂˆ™]\›İ]N‰ĞÛİ[œÙ[ÛÜšÛØY	ËÛÛÎ–ÉĞÛİ[œÙ[	Ë	Ô[›š[™ÈØ\Ù\ÉË	ÒX\š[™ÜÈ™^È^\ÉË	Ó™YYÈ]IË	ÓÜ[ˆ\ÚÜÉË	Óİ™\™YH\ÚÜÉË	Ñ™YHYHÛˆØ\Ù\É×Kˆ›İÜÎ›˜[Y\Ë›X\
+OØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËš[™\OO[‰‰šËœİ]\ÏOOIÔ[›š[™ÉÉ‰˜Ûİ\ÚÊÊJNÂˆÛÛœİÏQ‹\ÚÜË™š[\ŠO˜\ÜÚYÛ™YOOO[‰‰œİ]\ÈOOIÑÛ™IÊNÂˆ™]\›–Û‹ÜË›[™İÜË™š[\ŠÏOšË›™^	‰šË›™^XY^\ÊÙ^RTÓÊ
+KÊJK›[™İÜË™š[\ŠÏOˆZË›™^
+K›[™İˆË›[™İË™š[\ŠO™YOÙ^RTÓÊ
+JK›[™İ[Û™^JÜËœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+JW_J__BˆYŠ™\\OOOIØÛY[ÉÊ\™]\›İ]N‰ĞÛY[İ[[X\IËÛÛÎ–ÉĞÛY[	Ë	ÔÚ[˜ÙIË	ĞØ\Ù\ÉË	Ô[›š[™ÉË	ĞÛİ\ÉË	Ñ™Y\È™XÙZ]™Y	Ë	Ñ™YHYIË	ÑØÜÈZ\ÜÚ[™ÉË	Ó™^X\š[™É×Kˆ›İÜÎ‘‹˜ÛY[Ë›X\
+ÏOØÛÛœİÏXÛY[İ[[X\JÊNÜ™]\›–ØË›˜[YKË™]\Ë›[™İÙ›]
+Ë™]\ÖÌJN‰ø %	ËËšÜË›[™İˆËšÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İË˜Ûİ\Ëš›Ú[Š	Ë	Ê_	ø %	Ë[Û™^JËœ™XÙZ]™Y
+K[Û™^JË™YJKË›Z\ÜÚ[™Ë›[™İˆË\ÛÛZ[™ÏÙ›]
+Ë\ÛÛZ[™Ë›™^
+N‰ø %	×_J_NÂˆYŠ™\\OOOIÛÜ™\œÉÊ\™]\›İ]N‰ÓÜ™\œÈ^\š[™ÉËÛÛÎ–ÉÑ^\™\ÉË	ÓÜ™\‰Ë	ĞØ\ÙIË	ĞÛY[	Ë	ÑÜ˜[Y	Ë	Ó›İI×Kˆ›İÜÎ‘‹›Ü™\œË™š[\ŠÏOš[”˜[™ÙJË™^\™\ÊI‰˜Ûİ\ÚÊØ\ÙPRY
+Ë˜Ø\ÙJ_ßJJKœÛÜ
+
+KŠOO˜K™^\™\Ë›ØØ[PÛÛ\\™J‹™^\™\ÊJBˆ›X\
+ÏOØÛÛœİÏXØ\ÙPRY
+Ë˜Ø\ÙJNÜ™]\›–Ù›]
+Ë™^\™\ÊKË\KØ\ÙSX™[
+ÊKÛY[˜[YJÏÚË˜ÛY[‰ÉÊK›]
+Ë™Ü˜[Y
+KË››İ_	É×_J_NÂˆYŠ™\\OOOIØš[[™ÉÊ^ØÛÛœİ›İÜÏV×NØØ\Ù\Ë™›Ü‘XXÚ
+ÏOÙ[œİ\™Pš[[™ĞØ\ÙJÊNÂˆ
+Ëš[›ÚXÙ\ß×JK™›Ü‘XXÚ
+[OØÛÛœİZYZ[›ÚXÙTZY
+Ë[‹šY
+NÂˆ›İÜËœ\Ú
+Ú[‹›[X™\‹›]
+[‹™]JK›]
+[‹™YJKÛY[˜[YJË˜ÛY[
+KØ\ÙSX™[
+ÊK[Û™^J[‹˜[[İ[
+K[Û™^JZY
+K[Û™^JX]›X^
+[‹˜[[İ[\ZY
+JK[›ÚXÙTİ]\ÊË[ŠKˆ
+Ëœ^[Y[ß×JK™š[\ŠOš[›ÚXÙRYOOZ[‹šY
+K›X\
+O™›]
+™]JJÉÈ	ÊÛ[Û™^J˜[[İ[
+JÉÈ	ÊŞ›Y]Ù
+Kš›Ú[Š	ÎÈ	Ê_	ø %	×J_J_JNÂˆ™]\›İ]N‰Ò[›ÚXÙ\È	ˆ\X[^[Y[ÉËÛÛÎ–ÉÒ[›ÚXÙIË	Ò\ÜİYY	Ë	ÑYIË	ĞÛY[	Ë	ĞØ\ÙIË	Ğ[[İ[	Ë	ÔZY	Ë	Óİ]İ[™[™ÉË	Ôİ]\ÉË	Ô\X[^[Y[É×K›İÜß_BˆYŠ™\\OOOIÙØÜÉÊ\™]\›İ]N‰ÑØİ[Y[ÈZ\ÜÚ[™ÉËÛÛÎ–ÉÑØİ[Y[	Ë	ĞØ\ÙIË	ĞÛY[	Ë	ĞÛİ[œÙ[	Ë	Ó™^X\š[™É×Kˆ›İÜÎ˜Ø\Ù\Ë™›]X\
+ÏOŠË˜ÚXÚÛ\İ×JK™š[\ŠOˆY™Û™JK›X\
+O–Ù›˜[YKØ\ÙSX™[
+ÊKÛY[˜[YJË˜ÛY[
+KËš[™\Ÿ	ø %	ËË›™^Ù›]
+Ë›™^
+N‰ø %	×JJ_NÂˆÛÛœİ[ÛÏV×NØÛÛœİ˜\ÙO[™]È]J
+NØ˜\ÙKœÙ]]JJNÂˆ›ÜŠ]OMNÚOLÚKKJ^ØÛÛœİ[™]È]J˜\ÙK™Ù][YX\Š
+K˜\ÙK™Ù][Û
+
+KZKJNÂˆÛÛœİÙ^OY™Ù][YX\Š
+JÉËIÊÔİš[™Ê™Ù][Û
+
+JÌJKœYİ\
+‹	Ì	ÊNÂˆÛÛœİ[“[Û^O	‰œÛXÙJÊOOOZÙ^NÂˆ[ÛËœ\Ú
+ÙÓØØ[Q]Tİš[™Ê	Ù[‹QĞ‰ËÛ[Û‰ÜÚÜ	ËYX\‰Û[Y\šXÉßJKˆ‹›X]\œË™š[\ŠOOš[“[Û
+K›Ü[™Y
+JK›[™İˆ‹˜Ø\Ù\Ë™š[\ŠÏOš[“[Û
+Ë™š[Y
+JK›[™İˆ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÑ\ÜÜÙY	É‰š[“[Û
+Ë™\ÜÜÙYÛŸË™š[Y
+JK›[™İˆ‹˜Ø\Ù\Ë™š[\ŠÏOš[“[Û
+Ë›™^
+JK›[™İˆ[Û™^J‹˜Ø\Ù\Ë™š[\ŠÏOš[“[Û
+Ë™š[Y
+JKœ™YXÙJ
+ËÊOOœÊÚË™™YT™XÙZ]™Y
+JKˆ[Û™^J‹˜Ø\Ù\Ë™š[\ŠÏOš[“[Û
+Ë™š[Y
+JKœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+JWJ_Bˆ™]\›İ]N‰Ó[ÛH˜XİXÙH
+\İˆ[ÛÊIËÛÛÎ–ÉÓ[Û	Ë	ÓX]\œÈÜ[™Y	Ë	ĞØ\Ù\Èš[Y	Ë	Ñ\ÜÜÙY	Ë	ÒX\š[™ÜÈ\İY	Ë	Ñ™Y\È™XÙZ]™Y
+š[Y
+IË	Ñ™YHYH
+š[Y
+I×K›İÜÎ›[Ûß_B™[˜İ[Ûˆ^Ü™\ÜÜİŠ
+^ØÛÛœİ\™\Ü]J
+NÂˆÛÛœİÜİVÜ‹˜ÛÛË‹‹œ‹œ›İÜ×K›X\
+›İÏOœ›İË›X\
+ÏOÛ]Tİš[™ÊÊNÚYŠ×–ÏJ×P—KË\İ
+ŠJ]H‰ÈŠİÜ™]\›ˆ	È‰Êİ‹œ™\XÙJÈ‹ÙË	Èˆ‰ÊJÉÈ‰ßJKš›Ú[Š	Ë	ÊJKš›Ú[Š	×‰ÊNÂˆÛÛœİOYØİ[Y[˜Ü™X]Q[[Y[
+	ØIÊNØKš™YUT“˜Ü™X]SØš™XİT“
+™]È›ØŠØÜİ—Kİ\N‰İ^ØÜİ‰ßJJNÂˆK™İÛ›ØYIÛZ[™Ü›KIÊÜ™\\JÉË\™\Ü˜Üİ‰ÎØK˜ÛXÚÊ
+NİØ\İ
+	ĞÔÕˆ^ÜYˆ	ÊÜ‹]J_B™[˜İ[Ûˆš[™\Ü
+
+^ØÛÛœİ\™\Ü]J
+NÂˆš[ÙXİ[ÛŠš[XY
+‹]K›]
+™\œ›ÛJJÉÈ8 $È	ÊÙ›]
+™\ÊJJÂˆX›O‰Ü‹˜ÛÛË›X\
+ÏO‰Ï‰ÊÙ\ØÊÊJÉÏİ‰ÊKš›Ú[Š	ÉÊ_Oİ‚ˆ	Ü‹œ›İÜË›X\
+›İÏO‰Ï‰ÊÜ›İË›X\
+ÏO‰Ï‰ÊÙ\ØÊÊJÉÏİ‰ÊKš›Ú[Š	ÉÊJÉÏİ‰ÊKš›Ú[Š	ÉÊ_OİX›O‚ˆ‰Ü‹œ›İÜË›[™İH›İÊÊOÜ˜
+_B•’QUÔËœ™\ÜÏY[˜İ[ÛŠ
+^ØÛÛœİ\™\Ü]J
+NÂˆÛÛœİÛİ[œÙ[˜[Y\ÏVË‹‹›™]ÈÙ]
+‹˜Ø\Ù\Ë›X\
+ÏOšËš[™\ŠK™š[\Š›ÛÛX[ŠJWNÂˆÛÛœİ\\ÏVÖÉÜ™YÚ\İ\‰Ë	ĞØ\ÙH™YÚ\İ\‰×KÉÚX\š[™ÜÉË	ÒX\š[™È\İ	×KÉÙ™Y\ÉË	Ñ™Y\ÈYHYÚ[™É×KÉØÛİ[œÙ[˜[Y\ÉË	ĞÛİ[œÙ[ÛÜšÛØY	×KˆÉØÛY[ÉË	ĞÛY[İ[[X\I×KÉØš[[™ÉË	Ò[›ÚXÙ\È	ˆ\X[^[Y[É×KÉÛÜ™\œÉË	ÓÜ™\œÈ^\š[™É×KÉÙØÜÉË	ÑØİ[Y[ÈZ\ÜÚ[™É×KÉÛ[ÛIË	Ó[ÛH˜XİXÙI×WNÂˆ™]\›ˆ]ˆÛ\ÜÏH˜Ø\™Ï”™\ÜZ[\ÚÏ‚ˆ]ˆÛ\ÜÏHœ›İÈ‚ˆÙ[Xİİ[OH™›^ŒHHŒˆÛ˜Ú[™ÙOHœ™\\O]\Ë˜[YNÜ™[™\Š
+H‰İ\\Ë›X\
+
+İ‹JOO˜Ü[Ûˆ˜[YOH‰İŸHˆ	Ü™\\OOO]ÉÜÙ[XİY	Î‰ÉßO‰ÛOÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆX™[İ[OH™›^ŒHMÌ‘œ›ÛO[œ]\OH™]Hˆ˜[YOH‰Ü™\œ›Û_HˆÛ˜Ú[™ÙOHœ™\œ›ÛO]\Ë˜[YNÜ™[™\Š
+HÛX™[‚ˆX™[İ[OH™›^ŒHMÌ•Ï[œ]\OH™]Hˆ˜[YOH‰Ü™\ßHˆÛ˜Ú[™ÙOHœ™\Ï]\Ë˜[YNÜ™[™\Š
+HÛX™[‚ˆÙ[Xİİ[OH™›^ŒHNLˆÛ˜Ú[™ÙOHœ™\Ûİ\]\Ë˜[YNÜ™[™\Š
+HÜ[Ûˆ˜[YOH˜[[Ûİ\ÏÛÜ[Û‚ˆ	ÓØš™Xİ™[šY\ÊÓÕT•ÊK›X\
+
+İ‹JOO˜Ü[Ûˆ˜[YOH‰İŸHˆ	Ü™\Ûİ\OO]ÉÜÙ[XİY	Î‰ÉßO‰ÛOÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆÙ[Xİİ[OH™›^ŒHNLˆÛ˜Ú[™ÙOHœ™\[™\]\Ë˜[YNÜ™[™\Š
+HÜ[Ûˆ˜[YOH˜[[Ûİ[œÙ[ÛÜ[Û‚ˆ	ØÛİ[œÙ[˜[Y\Ë›X\
+O˜Ü[Ûˆ	Ü™\[™\OOZÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊ
+_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHœš[™\Ü
+
+H¼'åªš[ÈØ]™HØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™^Ü™\ÜÜİŠ
+H¸«!È^ÜÔÕØ]ÛÙ]Ù]‚ˆ‰Ù\ØÊ‹]J_HÜ[ˆÛ\ÜÏHœ[‰Ü‹œ›İÜË›[™İH›İÊÊOÜÜ[Ú‚ˆ]ˆİ[OH›İ™\™›İÎ˜]]ÈX›O‰Ü‹˜ÛÛË›X\
+ÏO‰Ï‰ÊÙ\ØÊÊJÉÏİ‰ÊKš›Ú[Š	ÉÊ_Oİ‚ˆ	Ü‹œ›İÜË›X\
+›İÏO‰Ï‰ÊÜ›İË›X\
+ÏO‰Ï‰ÊÙ\ØÊÊJÉÏİ‰ÊKš›Ú[Š	ÉÊJÉÏİ‰ÊKš›Ú[Š	ÉÊ_	ÏÛÛÜ[H‰ÊÜ‹˜ÛÛË›[™İ
+ÉÈ]ˆÛ\ÜÏH™[\H“›È›İÜÈ›Üˆ\ÙHš[\œËÙ]İİ‰ßBˆİX›OÙ]˜NÂ‚‚‹ÊˆOOOOHÚ[X™\ˆš[[™Îˆ][İ][ÛœË[›ÚXÙ\Ë\X[^[Y[ÈOOOOH
+‹Â™[˜İ[Ûˆš[Ù\J™Yš^
+^ØÛÛœİQ‹˜Ø\Ù\Ëœ™YXÙJ
+ËÊOOœÊÊ
+Ëœ][İ][Ûœß×JK›[™İ
+ÊËš[›ÚXÙ\ß×JK›[™İ
+K
+JÌNÂˆ™]\›ˆ™Yš^
+ÉËIÊÛ™]È]J
+K™Ù][YX\Š
+JÉËIÊÔİš[™ÊŠKœYİ\
+Ë	Ì	Ê_B™[˜İ[Ûˆ[œİ\™Pš[[™ĞØ\ÙJÊ^ØÛÛœİ]Ù^RTÓÊ
+NÂˆYŠZËœ][İ][ÛœÊZËœ][İ][ÛœÏZË™™YPYÜ™YYÖŞÚY‰ÜKIÊÚËšY[X™\‰ÔUIÊÚËYX\ŠÉËIÊÚËšYœÛXÙJJKœYİ\
+Ë	Ì	ÊKˆ]NšË™š[YYN˜Y^\ÊË™š[YM
+K[[İ[šË™™YPYÜ™YYİ]\ÎšË™™YT™XÙZ]™YŒÉØXØÙ\Y	Î‰ÜÙ[	ßWN–×NÂˆYŠZËš[›ÚXÙ\ÊZËš[›ÚXÙ\ÏJË™™YPYÜ™YY	‰ŠË™™YT™XÙZ]™YŒËœİ]\ÏOOIÑ\ÜÜÙY	ÊJOÖŞÚY‰Ú[‹IÊÚËšYˆ[X™\‰ÒS•‹IÊÚËYX\ŠÉËIÊÚËšYœÛXÙJJKœYİ\
+Ë	Ì	ÊK]NšË™š[YYN˜Y^\ÊË™š[YÌ
+Kˆ[[İ[šË™™YPYÜ™YYİ]\Î‰İ[œZY	ßWN–×NÂˆYŠZËœ^[Y[Ê^ÚËœ^[Y[ÏV×NÂˆYŠË™™YT™XÙZ]™YŒ
+^ØÛÛœİ[ZËš[›ÚXÙ\ÖÌNÂˆYŠË™™YT™XÙZ]™YLŒ
+^ØÛÛœİš\œİSX]œ›İ[™
+Ë™™YT™XÙZ]™Y
+ŒŠNÂˆËœ^[Y[Ëœ\Ú
+ÚY‰Ü^KIÊÚËšY
+ÉËLIË]N˜Y^\ÊË™š[YÊK[[İ[™š\œİY]Ù‰Ø˜[šÉË™Y‰ÓÜ[š[™È^[Y[IË[›ÚXÙRYš[Ú[‹šY‰ÉßJNÂˆËœ^[Y[Ëœ\Ú
+ÚY‰Ü^KIÊÚËšY
+ÉËL‰Ë]N˜Y^\ÊË™š[YŒJK[[İ[šË™™YT™XÙZ]™YYš\œİY]Ù‰ØÚ\]YIË™Y‰ÓÜ[š[™È^[Y[‰Ë[›ÚXÙRYš[Ú[‹šY‰ÉßJNÂˆY[ÙHËœ^[Y[Ëœ\Ú
+ÚY‰Ü^KIÊÚËšY
+ÉËLIË]N˜Y^\ÊË™š[YÊK[[İ[šË™™YT™XÙZ]™YY]Ù‰ØØ\Ú	Ë™Y‰ÓÜ[š[™È^[Y[	Ë[›ÚXÙRYš[Ú[‹šY‰ÉßJNÂˆ_BˆYŠËœ^[Y[Ë›[™İ
+ZË™™YT™XÙZ]™YZËœ^[Y[Ëœ™YXÙJ
+Ë
+OOœÊÊ
+Ş˜[[İ[
+K
+NÂˆ™]\›ˆßB™[˜İ[Ûˆ[œİ\™Pš[[™Ê
+^Ñ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+[œİ\™Pš[[™ĞØ\ÙJ_B˜ÛÛœİÙ[œİ\™Q]P˜\ÙOY[œİ\™Q]NÂ™[œİ\™Q]OY[˜İ[ÛŠ
+^×Ù[œİ\™Q]P˜\ÙJ
+NÙ[œİ\™Pš[[™Ê
+_NÂ™[˜İ[Ûˆ[›ÚXÙTZY
+Ë[’Y
+^Ü™]\›ˆ
+Ëœ^[Y[ß×JK™š[\ŠOš[›ÚXÙRYOOZ[’Y
+Kœ™YXÙJ
+Ë
+OOœÊÊ
+Ş˜[[İ[
+K
+_B™[˜İ[Ûˆ[›ÚXÙTİ]\ÊË[Š^ØÛÛœİZYZ[›ÚXÙTZY
+Ë[‹šY
+NÂˆYŠZYZ[‹˜[[İ[
+\™]\›ˆ	ÜZY	ÎÚYŠZYŒ
+\™]\›ˆ[‹™YOÙ^RTÓÊ
+OÉÜ\X[0­Èİ™\™YIÎ‰Ü\X[	ÎÂˆ™]\›ˆ[‹™YOÙ^RTÓÊ
+OÉÛİ™\™YIÎ‰İ[œZY	ßB™[˜İ[Ûˆš[İ[ÊÊ^Ù[œİ\™Pš[[™ĞØ\ÙJÊNÂˆÛÛœİ[›ÚXÙYJËš[›ÚXÙ\ß×JKœ™YXÙJ
+Ë
+OOœÊÊ
+Ş˜[[İ[
+K
+NÂˆÛÛœİZYJËœ^[Y[ß×JKœ™YXÙJ
+Ë
+OOœÊÊ
+Ş˜[[İ[
+K
+NÂˆÛÛœİİ]İ[™[™ÏSX]›X^
+
+[›ÚXÙYË™™YPYÜ™YY
+K\ZY
+NÂˆ™]\›ØYÜ™YYšË™™YPYÜ™YY[›ÚXÙYZYİ]İ[™[™ËˆİŠ[›ÚXÙYË™™YPYÜ™YY
+OÓX]›Z[ŠLX]œ›İ[™
+ZYÊ[›ÚXÙYË™™YPYÜ™YY
+JŒL
+JNŒ_B™[˜İ[ÛˆØ\ÙQYJÊ^Ü™]\›ˆš[İ[ÊÊK›İ]İ[™[™ßB™[˜İ[Ûˆš[[™ÔÙXİ[ÛŠÊ^ÚYŠXØ[‘™Y\Ê
+J\™]\›ˆÏš[[™È
+İÛ™\‹\š]˜]JOÚÏ‚ˆ]ˆÛ\ÜÏH™[\H”][İ][ÛœË[›ÚXÙ\È[™^[Y[È\™Hš\ÚX›HÈHİÛ™\ˆÛ›KÙ]˜ÂˆÛÛœİXš[İ[ÊÊNÂˆ™]\›ˆÏš[[™È8 %][İ][Û‹[›ÚXÙH	˜[\È\X[^[Y[ÏÚÏ‚ˆ]ˆÛ\ÜÏH™™YKX˜\ˆHİ[OHÚY‰Ø‹œİIHÚOÙ]‚ˆÛ\ÜÏH›]]‘™YHYÜ™YY‰Û[Û™^J‹˜YÜ™YY
+_OØˆ0­È[›ÚXÙY‰Û[Û™^J‹š[›ÚXÙY
+_OØˆ0­ÂˆZY‰Û[Û™^J‹œZY
+_OØˆ0­Èİ]İ[™[™È‰Û[Û™^J‹›İ]İ[™[™Ê_OØˆ
+	Ø‹œİIHZY
+OÜ‚ˆ]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜š[[™Ñ›Ü›J	Ü][İ][Û‰Ë	ÉÚËšYIÊHŠÈÜ™X]H][İ][ÛØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜š[[™Ñ›Ü›J	Ú[›ÚXÙIË	ÉÚËšYIÊHŠÈÜ™X]H[›ÚXÙOØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜š[[™Ñ›Ü›J	Ü^[Y[	Ë	ÉÚËšYIÊH”™XÛÜ™\X[^[Y[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH››İYPÛÛ\ÜÙ\Š	ÉÚË˜ÛY[IË	ÉÚËšYIË	Ü^[Y[	ÊH”^[Y[™[Z[™\Ø]ÛÙ]‚ˆ	ÊËœ][İ][Ûœß×JK›[™İØ”][İ][ÛœÏÚ]ˆÛ\ÜÏH›\İ‰ÚËœ][İ][ÛœË›X\
+OO˜]ˆÛ\ÜÏHš][H‚ˆ]‰Ù\ØÊK›[X™\Š_OØˆ0­È	Û[Û™^JK˜[[İ[
+_O]ˆÛ\ÜÏH›]]‰Ù›]
+K™]J_H0­È˜[Y[	Ù›]
+K™YJ_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÜKœİ]\ÏOOIØÛÛ™\Y	ÏÉÛÚÉÎœKœİ]\ÏOOIØXØÙ\Y	ÏÉÉÎ‰ÙÜ™^IßH‰Ù\ØÊKœİ]\Ê_OÜÜ[‚ˆ	ÜKœİ]\ÈOOIØÛÛ™\Y	ÏØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÛ™\][İ][ÛŠ	ÉÚËšYIË	ÉÜKšYIÊHÛÛ™\È[›ÚXÙOØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœš[][İ][ÛŠ	ÉÚËšYIË	ÉÜKšYIÊH”š[Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆ	ÊËš[›ÚXÙ\ß×JK›[™İØ’[›ÚXÙ\ÏÚ]ˆÛ\ÜÏH›\İ‰ÚËš[›ÚXÙ\Ë›X\
+[OØÛÛœİZYZ[›ÚXÙTZY
+Ë[‹šY
+KİZ[›ÚXÙTİ]\ÊË[ŠNÂˆ™]\›ˆ]ˆÛ\ÜÏHš][H]‰Ù\ØÊ[‹›[X™\Š_OØˆ0­È	Û[Û™^J[‹˜[[İ[
+_Bˆ]ˆÛ\ÜÏH›]]’\ÜİYY	Ù›]
+[‹™]J_H0­ÈYH	Ù›]
+[‹™YJ_H0­ÈZY	Û[Û™^JZY
+_H0­Èİ]İ[™[™È	Û[Û™^JX]›X^
+[‹˜[[İ[\ZY
+J_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÜİOOIÜZY	ÏÉÛÚÉÎœİš[˜ÛY\Ê	Ûİ™\™YIÊOÉØ˜Y	Î‰İØ\›‰ßH‰Ù\ØÊİ
+_OÜÜ[‚ˆ	ÜZY[‹˜[[İ[Ø]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜š[[™Ñ›Ü›J	Ü^[Y[	Ë	ÉÚËšYIË	ÉÚ[‹šYIÊH”™XÛÜ™^[Y[Ø]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœš[[›ÚXÙJ	ÉÚËšYIË	ÉÚ[‹šYIÊH”š[[›ÚXÙOØ]ÛÙ]˜JKš›Ú[Š	ÉÊ_OÙ]˜‰ÉßBˆ	ÊËœ^[Y[ß×JK›[™İØ”^[Y[\İÜOÚ]ˆÛ\ÜÏH›\İ‰ÚËœ^[Y[ËœÛXÙJ
+Kœ™]™\œÙJ
+K›X\
+O˜]ˆÛ\ÜÏHš][H‚ˆ]‰Û[Û™^J˜[[İ[
+_OØˆ0­È	Ù\ØÊ›Y]Ù
+_O]ˆÛ\ÜÏH›]]‰Ù›]
+™]J_IŞœ™YÉÈ0­È™Yˆ	ÊÙ\ØÊœ™YŠN‰ÉßOÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœš[™XÙZ\
+	ÉÚËšYIË	ÉŞšYIÊH”š[™XÙZ\Ø]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰ÉßXB™[˜İ[ÛˆÛY[š[[™ÔÙXİ[ÛŠÊ^ÚYŠXØ[‘™Y\Ê
+J\™]\›ˆÏš[[™È
+İÛ™\‹\š]˜]JOÚÏ‚ˆ]ˆÛ\ÜÏH™[\H’[›ÚXÙ\È[™^[Y[È\™Hš\ÚX›HÈHİÛ™\ˆÛ›KÙ]˜ÂˆÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+NÚÜË™›Ü‘XXÚ
+[œİ\™Pš[[™ĞØ\ÙJNÂˆÛÛœİYÜ™YYZÜËœ™YXÙJ
+ËÊOOœÊØš[İ[ÊÊK˜YÜ™YY
+K[›ÚXÙYZÜËœ™YXÙJ
+ËÊOOœÊØš[İ[ÊÊKš[›ÚXÙY
+KˆZYZÜËœ™YXÙJ
+ËÊOOœÊØš[İ[ÊÊKœZY
+Kİ]ZÜËœ™YXÙJ
+ËÊOOœÊØš[İ[ÊÊK›İ]İ[™[™Ë
+NÂˆÛÛœİ[œÏZÜË™›]X\
+ÏOŠËš[›ÚXÙ\ß×JK›X\
+[OŠÚË[ŸJJJNÂˆ™]\›ˆÏš[[™Èİ[[X\OÚÏ‚ˆÛ\ÜÏH›]]YÜ™YY‰Û[Û™^JYÜ™YY
+_OØˆ0­È[›ÚXÙY‰Û[Û™^J[›ÚXÙY
+_OØˆ0­ÈZY‰Û[Û™^JZY
+_OØˆ0­Èİ]İ[™[™È‰Û[Û™^Jİ]
+_OØÜ‚ˆ	Ú[œË›[™İØ]ˆÛ\ÜÏH›\İ‰Ú[œË›X\
+
+ÚË[ŸJOOØÛÛœİZ[›ÚXÙTZY
+Ë[‹šY
+KİZ[›ÚXÙTİ]\ÊË[ŠNÂˆ™]\›ˆ]ˆÛ\ÜÏHš][H]‰Ù\ØÊ[‹›[X™\Š_OØˆ0­È	Ù\ØÊØ\ÙSX™[
+ÊJ_Bˆ]ˆÛ\ÜÏH›]]‰Û[Û™^J[‹˜[[İ[
+_H0­ÈZY	Û[Û™^J
+_H0­Èİ]İ[™[™È	Û[Û™^JX]›X^
+[‹˜[[İ[\
+J_H0­ÈYH	Ù›]
+[‹™YJ_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÜİOOIÜZY	ÏÉÛÚÉÎœİš[˜ÛY\Ê	Ûİ™\™YIÊOÉØ˜Y	Î‰İØ\›‰ßH‰Ù\ØÊİ
+_OÜÜ[‚ˆ	Ü[‹˜[[İ[Ø]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜š[[™Ñ›Ü›J	Ü^[Y[	Ë	ÉÚËšYIË	ÉÚ[‹šYIÊH”™XÛÜ™^[Y[Ø]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHœš[[›ÚXÙJ	ÉÚËšYIË	ÉÚ[‹šYIÊH”š[Ø]ÛÙ]˜JKš›Ú[Š	ÉÊ_OÙ]˜ˆ‰Ï]ˆÛ\ÜÏH™[\H“›È[›ÚXÙ\ÈY]8 %Ü[ˆHØ\ÙHÈÜ™X]HH][İ][ÛˆÜˆ[›ÚXÙKÙ]‰ßXB™[˜İ[Ûˆš[[™Ñ›Ü›JÚ[™Ø\ÙRY[›ÚXÙRY
+^ÚYŠXØ[‘™Y\Ê
+J^İØ\İ
+	Ğš[[™È\ÈİÛ™\‹[Û›IÊNÜ™]\›ŸBˆÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+NÚYŠZÊ\™]\›Ù[œİ\™Pš[[™ĞØ\ÙJÊNØÛÛœİXš[İ[ÊÊNÂˆÛÛœİ[Z[›ÚXÙRYÊËš[›ÚXÙ\ß×JK™š[™
+OšYOOZ[›ÚXÙRY
+N›[ÂˆÛÛœİİ]İ[™[™ÏZ[ÓX]›X^
+[‹˜[[İ[Z[›ÚXÙTZY
+Ë[‹šY
+JN˜‹›İ]İ[™[™ÎÂˆÛÛœİ]OZÚ[™OOIÜ][İ][Û‰ÏÉĞÜ™X]H][İ][Û‰ÎšÚ[™OOIÚ[›ÚXÙIÏÉĞÜ™X]H[›ÚXÙIÎ‰Ô™XÛÜ™\X[^[Y[	ÎÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX‰İ]_OÚÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H0­È	Ù\ØÊÛY[˜[YJË˜ÛY[
+J_OÜ‚ˆ›Ü›HYH˜š[›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[Û\ÜÏH™[[[İ[
+8)ìÊO[œ]YH˜š[X[[İ[ˆ\OH›[X™\ˆˆZ[HŒHˆ™\]Z\™Yˆ˜[YOH‰ÚÚ[™OOIÜ^[Y[	ÏÛİ]İ[™[™ÎŠÚ[™OOIÜ][İ][Û‰ÏÊ‹˜YÜ™YY	ÉÊN“X]›X^
+‹˜YÜ™YYX‹š[›ÚXÙY
+_‹˜YÜ™YY	ÉÊ_HÛX™[‚ˆ	ÚÚ[™OOIÜ^[Y[	ÏØX™[“Y]ÙÙ[XİYH˜š[[Y]ÙÜ[Ûˆ˜[YOH˜Ø\ÚØ\ÚÛÜ[ÛÜ[Ûˆ˜[YOH˜˜[šÈ˜[šÏÛÜ[ÛÜ[Ûˆ˜[YOH˜Ú\]YHÚ\]YOÛÜ[ÛÜÙ[XİÛX™[‚ˆX™[‘]O[œ]YH˜š[Y]Hˆ\OH™]Hˆ˜[YOH‰İÙ^RTÓÊ
+_HÛX™[‚ˆX™[Û\ÜÏH™[”™Y™\™[˜ÙO[œ]YH˜š[\™YˆˆXÙZÛ\HÚ\]YH›ËˆÈ˜[šÈ˜[YHÈ™XÙZ\™YˆÛX™[‚ˆÛ\ÜÏH›]][“İ]İ[™[™Îˆ‰Û[Û™^Jİ]İ[™[™Ê_OØ‰Ú[ÉÈÛˆ	ÊÙ\ØÊ[‹›[X™\ŠN‰ÉßKˆ\X[^[Y[È\™HÙ[ÛÛYH8 %^H[H[[İ[\Èİ]İ[™[™ËÜ˜ˆ˜X™[‘]O[œ]YH˜š[Y]Hˆ\OH™]Hˆ˜[YOH‰İÙ^RTÓÊ
+_HÛX™[‚ˆX™[‰ÚÚ[™OOIÜ][İ][Û‰ÏÉÕ˜[Y[	Î‰ÑYH]IßO[œ]YH˜š[YYHˆ\OH™]Hˆ˜[YOH‰ØY^\ÊÙ^RTÓÊ
+KÚ[™OOIÜ][İ][Û‰ÏÌMŒÌ
+_HÛX™[˜Bˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆ”Ø]™OØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈØš[›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NÂˆÛÛœİ[[İ[JÉ
+	ÈØš[X[[İ[	ÊK˜[YK]OI
+	ÈØš[Y]IÊK˜[Y_Ù^RTÓÊ
+NÂˆYŠJ[[İ[Œ
+J^İØ\İ
+	Ñ[\ˆ[ˆ[[İ[X›İ™H™\›ÉÊNÜ™]\›ŸBˆYŠÚ[™OOIÜ][İ][Û‰Ê^ØÛÛœİO^ÚY‰ÜIÊÑ]K››İÊ
+K[X™\˜š[Ù\J	ÔU	ÊK]KYN‰
+	ÈØš[YYIÊK˜[Y_Y^\Ê]KM
+K[[İ[İ]\Î‰ÜÙ[	ßNÂˆËœ][İ][ÛœËœ\Ú
+JNÛÙĞXİ]š]J	ĞÜ™X]Y][İ][Ûˆ	ÊÜK›[X™\ŠÉÈ›Üˆ	ÊÛ[Û™^J[[İ[
+KËšYË˜ÛY[
+NİØ\İ
+	Ô][İ][Ûˆ	ÊÜK›[X™\ŠÉÈÜ™X]Y	Ê_Bˆ[ÙHYŠÚ[™OOIÚ[›ÚXÙIÊ^ØÛÛœİ[Œ^ÚY‰Ú[‰ÊÑ]K››İÊ
+K[X™\˜š[Ù\J	ÒS•‰ÊK]KYN‰
+	ÈØš[YYIÊK˜[Y_Y^\Ê]KÌ
+K[[İ[İ]\Î‰İ[œZY	ßNÂˆËš[›ÚXÙ\Ëœ\Ú
+[ŒŠNÛÙĞXİ]š]J	ĞÜ™X]Y[›ÚXÙH	ÊÚ[Œ‹›[X™\ŠÉÈ›Üˆ	ÊÛ[Û™^J[[İ[
+KËšYË˜ÛY[
+NİØ\İ
+	Ò[›ÚXÙH	ÊÚ[Œ‹›[X™\ŠÉÈÜ™X]Y	Ê_Bˆ[Ù^ÚYŠ[[İ[›İ]İ[™[™Ê^İØ\İ
+	Óİ™\œ^[Y[›ØÚÙY8 %İ]İ[™[™È\È	ÊÛ[Û™^Jİ]İ[™[™ÊJNÜ™]\›ŸBˆÛÛœİ\™Ù]Z[Ÿ
+Ëš[›ÚXÙ\ß×JK™š[™
+Oš[›ÚXÙTZY
+ËšY
+O˜[[İ[
+NÂˆÛÛœİ^O^ÚY‰Ü^IÊÑ]K››İÊ
+K]K[[İ[Y]Ù‰
+	ÈØš[[Y]Ù	ÊK˜[YK™Y‰
+	ÈØš[\™Y‰ÊK˜[YKš[J
+K[›ÚXÙRY\™Ù]İ\™Ù]šY‰ÉßNÂˆËœ^[Y[Ëœ\Ú
+^JNÚË™™YT™XÙZ]™YXš[İ[ÊÊKœZYÂˆÙĞXİ]š]J	Ô™XÛÜ™Y\X[^[Y[	ÊÛ[Û™^J[[İ[
+JÉÈšXH	ÊÜ^K›Y]ÙËšYË˜ÛY[
+NÂˆØ\İ
+	Ô^[Y[™XÛÜ™Y8 %İ]İ[™[™È	ÊÛ[Û™^Jš[İ[ÊÊK›İ]İ[™[™ÊJ_BˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+ËšY
+_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_B™[˜İ[ÛˆÛÛ™\][İ][ÛŠØ\ÙRY][İRY
+^ÚYŠXØ[‘™Y\Ê
+J^İØ\İ
+	Ğš[[™È\ÈİÛ™\‹[Û›IÊNÜ™]\›ŸBˆÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+NÚYŠZÊ\™]\›Ù[œİ\™Pš[[™ĞØ\ÙJÊNÂˆÛÛœİOZËœ][İ][ÛœË™š[™
+OšYOO\][İRY
+NÚYŠ\_Kœİ]\ÏOOIØÛÛ™\Y	Ê\™]\›ÂˆÛÛœİ[^ÚY‰Ú[‰ÊÑ]K››İÊ
+K[X™\˜š[Ù\J	ÒS•‰ÊK]NÙ^RTÓÊ
+KYN˜Y^\ÊÙ^RTÓÊ
+KÌ
+K[[İ[œK˜[[İ[İ]\Î‰İ[œZY	Ë][İ][Û’YœKšYNÂˆËš[›ÚXÙ\Ëœ\Ú
+[ŠNÜKœİ]\ÏIØÛÛ™\Y	ÎÂˆÙĞXİ]š]J	ĞÛÛ™\Y][İ][Ûˆ	ÊÜK›[X™\ŠÉÈÈ[›ÚXÙH	ÊÚ[‹›[X™\‹ËšYË˜ÛY[
+NÂˆØ]™J
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+ËšY
+NİØ\İ
+	Ò[›ÚXÙH	ÊÚ[‹›[X™\ŠÉÈÜ™X]Yœ›ÛH	ÊÜK›[X™\Š_B™[˜İ[Ûˆš[][İ][ÛŠØ\ÙRY][İRY
+^ØÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+KOJËœ][İ][Ûœß×JK™š[™
+OšYOO\][İRY
+NÚYŠ\J\™]\›Âˆš[ÙXİ[ÛŠš[XY
+	Ô][İ][Ûˆ	ÊÜK›[X™\‹Ø\ÙSX™[
+ÊJJÂˆÛY[ˆ‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_OØœØ\ÙNˆ	Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H
+	Ù\ØÊÓÕT•ÖÚË˜Ûİ\_	ÉÊ_JOœ‚ˆ]Nˆ	Ù›]
+K™]J_H0­È˜[Y[ˆ	Ù›]
+K™YJ_OÜ‚ˆX›O‘\ØÜš\[Ûİ[[İ[İİ‚ˆ”›Ù™\ÜÚ[Û˜[™YH8 %	Ù\ØÊØ\ÙSX™[
+ÊJ_Oİ‰Û[Û™^JK˜[[İ[
+_OİİİX›O‚ˆ”\X[^[Y[ÈXØÙ\Yˆ\È][İ][Ûˆ\È˜[Y[	Ù›]
+K™YJ_KÜ˜
+_B™[˜İ[Ûˆš[[›ÚXÙJØ\ÙRY[›ÚXÙRY
+^ØÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+K[JËš[›ÚXÙ\ß×JK™š[™
+OšYOOZ[›ÚXÙRY
+NÚYŠZ[Š\™]\›ÂˆÛÛœİZYZ[›ÚXÙTZY
+Ë[‹šY
+KXš[İ[ÊÊNÂˆš[ÙXİ[ÛŠš[XY
+	Ò[›ÚXÙH	ÊÚ[‹›[X™\‹Ø\ÙSX™[
+ÊJJÂˆÛY[ˆ‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_OØœØ\ÙNˆ	Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H
+	Ù\ØÊÓÕT•ÖÚË˜Ûİ\_	ÉÊ_JOœ‚ˆ\ÜİYYˆ	Ù›]
+[‹™]J_H0­ÈYNˆ	Ù›]
+[‹™YJ_H0­Èİ]\Îˆ	Ù\ØÊ[›ÚXÙTİ]\ÊË[ŠJ_OÜ‚ˆX›O‘\ØÜš\[Ûİ[[İ[İİ‚ˆ”›Ù™\ÜÚ[Û˜[™YH8 %	Ù\ØÊØ\ÙSX™[
+ÊJ_Oİ‰Û[Û™^J[‹˜[[İ[
+_Oİİ‚ˆ”ZY
+\X[^[Y[ÊOİ‰Û[Û™^JZY
+_Oİİ‚ˆ“İ]İ[™[™ÈÛˆ\È[›ÚXÙOØİ‰Û[Û™^JX]›X^
+[‹˜[[İ[\ZY
+J_OØİİİX›O‚ˆ‘™YHYÜ™YY	Û[Û™^J‹˜YÜ™YY
+_H0­Èİ[[›ÚXÙY	Û[Û™^J‹š[›ÚXÙY
+_H0­Èİ[ZY	Û[Û™^J‹œZY
+_H0­Èİ[İ]İ[™[™È	Û[Û™^J‹›İ]İ[™[™Ê_KÜ‚ˆ	ÊËœ^[Y[ß×JK™š[\ŠOš[›ÚXÙRYOOZ[‹šY
+K›[™İÉÏÏ”^[Y[È™XÙZ]™YÚÏ‰ÊÚËœ^[Y[Ë™š[\ŠOš[›ÚXÙRYOOZ[‹šY
+Bˆ›X\
+O˜]ˆÛ\ÜÏHœš[\›İÈ‰Ù›]
+™]J_H8 %	Û[Û™^J˜[[İ[
+_HšXH	Ù\ØÊ›Y]Ù
+_IŞœ™YÉÈ0­È™Yˆ	ÊÙ\ØÊœ™YŠN‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊN‰ÉßX
+_B™[˜İ[Ûˆš[™XÙZ\
+Ø\ÙRY^[Y[Y
+^ØÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+KJËœ^[Y[ß×JK™š[™
+OœšYOO\^[Y[Y
+NÚYŠ^
+\™]\›ÂˆÛÛœİ[JËš[›ÚXÙ\ß×JK™š[™
+OOšKšYOO^š[›ÚXÙRY
+KXš[İ[ÊÊNÂˆš[ÙXİ[ÛŠš[XY
+	Ô^[Y[™XÙZ\	ËØ\ÙSX™[
+ÊJJÂˆ”™XÙZ]™Yœ›ÛNˆ‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_OØœØ\ÙNˆ	Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_Oœ‚ˆ]Nˆ	Ù›]
+™]J_H0­ÈY]Ùˆ	Ù\ØÊ›Y]Ù
+_IŞœ™YÉÈ0­È™Yˆ	ÊÙ\ØÊœ™YŠN‰ÉßIÚ[ÉÏœYØZ[œİ[›ÚXÙNˆ	ÊÙ\ØÊ[‹›[X™\ŠN‰ÉßOÜ‚ˆX›O[[İ[™XÙZ]™Yİ•İ[ZYİ“İ]İ[™[™Ïİİ‚ˆ‰Û[Û™^J˜[[İ[
+_OØİ‰Û[Û™^J‹œZY
+_Oİ‰Û[Û™^J‹›İ]İ[™[™Ê_OİİİX›O‚ˆ•[šÈ[İKˆ\X[^[Y[È\™H™XÛÜ™YYØZ[œİ[İ\ˆØ\ÙH™YKÜ˜
+_B‚‚‹ÊˆOOOOHV›İÈ\Ü˜Y\ÎˆÛÛ[X[™[]KÛ˜›Ø\™[™ËX\š[™Èİ]ÛÛYK[ÈÙ[XİOOOOH
+‹ÂŠ[˜İ[ÛŠ
+^Â˜ÛÛœİÜÜÏYØİ[Y[˜Ü™X]Q[[Y[
+	Üİ[IÊNØÜÜË^ÛÛ[X‹˜ÛYË]Ü˜\ÜÜÚ][Û™š^YÚ[œÙ]ŒØ˜XÚÙÜ›İ[™œ™Ø˜JLMÌJNŞ‹Z[™^LÙ\Ü^N››Û™NØ[YÛ‹Z][\Î™›^\İ\Ú\İYKXÛÛ[˜Ù[\ÜY[™ÎŒLšMœMœB‹˜ÛYŞØ˜XÚÙÜ›İ[™˜\ŠKXØ\™
+NØÛÛÜ˜\ŠKZ[šÊNİÚY›Z[ŠŒŒMÊNØ›Ü™\‹\˜Y]\ÎŒMœØ›Ş\ÚYİÎ˜\ŠK\ÚYİË[ÊNÛİ™\™›İÎšY[Ø›Ü™\Œ\ÛÛY˜\ŠK[[™J_B‹˜ÛYÈ[œ]Ø›Ü™\ŒØ›Ü™\‹X›İÛNŒ\ÛÛY˜\ŠK[[™JNØ›Ü™\‹\˜Y]\ÎŒÜY[™ÎŒMœNÙ›Û\Ú^™NŒMœB‹˜ÛYË[\İÛX^ZZYÚLšÛİ™\™›İÎ˜]]ÎÜY[™ÎB‹˜ÛYËZ][^Ù\Ü^N™›^ÙØ\ŒLØ[YÛ‹Z][\Î˜Ù[\İÚYŒL	Nİ^X[YÛ›YØ˜XÚÙÜ›İ[™››Û™NØ›Ü™\ŒØÛÛÜ˜\ŠKZ[šÊNÜY[™ÎŒLLœØ›Ü™\‹\˜Y]\ÎŒLB‹˜ÛYËZ][K›ÛØ˜XÚÙÜ›İ[™œ™Ø˜JLKÍKŒM‹ŒLŠ_B‹˜ÛYËZÚ[™Ù›Û\Ú^™NŒL\İ^]˜[œÙ›Ü›N\\˜Ø\ÙNÛ]\‹\ÜXÚ[™Î‹Œ™[NØÛÛÜ˜\ŠK[]]
+NÛZ[‹]ÚYB‹˜ÛYËY›ÛİÜY[™Î\MØ›Ü™\‹]ÜŒ\ÛÛY˜\ŠK[[™JNØÛÛÜ˜\ŠK[]]
+NÙ›Û\Ú^™NŒLœB‹›Û˜›Ø\™ÛX\™Ú[‹X›İÛNŒMœB‹›Û˜›Ø\™œİ\ŞÙ\Ü^N™ÜšYÙÜšY][\]KXÛÛ[[œÎœ™\X]
+]]ËYš]Z[›X^
+ŒYœŠJNÙØ\ŒLÛX\™Ú[‹]ÜŒLœB‹›Û˜›Ø\™œİ\Ø›Ü™\Œ\ÛÛY˜\ŠK[[™JNØ›Ü™\‹\˜Y]\ÎŒLœÜY[™ÎŒLœB‹›Û˜›Ø\™œİ\™Û™^Ø›Ü™\‹XÛÛÜœ™Ø˜JMLÎMKJ_B‹˜[Ø˜\Ù\Ü^N™›^ÙØ\ŒLØ[YÛ‹Z][\Î˜Ù[\Ù›^]Ü˜\Ü˜\ÛX\™Ú[ŒLœÜY[™ÎŒLMØ˜XÚÙÜ›İ[™˜\ŠKXØ\™
+NØ›Ü™\Œ\ÛÛY˜\ŠK[[™JNØ›Ü™\‹\˜Y]\ÎŒMØ›Ş\ÚYİÎ˜\ŠK\ÚYİÊ_B‹˜[Ø˜\ˆÙ[XİÙ›^ŒHŒŒB˜[ØÙ[˜[ØÙ[İÚYŒÎİ^X[YÛ˜Ù[\ŸB˜[ØÙ[[œ]˜[ØÙ[[œ]İÚY˜]]ßXÂ™Øİ[Y[šXY˜\[™Ú[
+ÜÜÊNÂ‚‹ÊˆKKKKKKKKKHKˆÛÛ[X[™[]H
+İ›ĞÛY
+ÒÊHKKKKKKKKKH
+‹Â›]ÛYÒ][\ÏV×KÛYÒYLÂ˜ÛÛœİÜ˜\YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNİÜ˜\˜Û\ÜÓ˜[YOIØÛYË]Ü˜\	ÎİÜ˜\šYIØÛYË]Ü˜\	ÎÂÜ˜\š[›™\’SX]ˆÛ\ÜÏH˜ÛYÈˆ›ÛOH™X[ÙÈˆ\šXK[X™[HÛÛ[X[™[]H‚[œ]YH˜ÛYËZ[œ]ˆXÙZÛ\H”ÙX\˜ÚYÙ\ËØ\Ù\ËÛY[ËXİ[Ûœø )ˆˆ]]ØÛÛ\]OH›Ù™ˆ‚]ˆÛ\ÜÏH˜ÛYË[\İˆYH˜ÛYË[\İÙ]‚]ˆÛ\ÜÏH˜ÛYËY›Ûİ¸¡¤x¡¤È˜]šYØ]H0­È[\ˆÜ[ˆ0­È\ØÈÛÜÙH0­Èİ›ø£&È[]Ú\™OÙ]Ù]˜Â™Øİ[Y[˜›ÙK˜\[™Ú[
+Ü˜\
+NÂÜ˜\˜Y]™[\İ[™\Š	ØÛXÚÉËOOÚYŠK\™Ù]OO]Ü˜\
+XÛÜÙPÛYÊ
+_JNÂ™[˜İ[ÛˆÛYĞ[
+
+^ÂˆÛÛœİ][\ÏV×NÂˆQÑTË™›Ü‘XXÚ
+Oš][\Ëœ\Ú
+ÚÚ[™‰ÔYÙIËX™[œÌ—K[‰ÑÛÈÈ	ÊÜÌ—K[Š
+OOÜYÙO\ÌNÜ™[™\Š
+__JJNÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰Ó™]ÈØ\ÙIË[‰ĞYHØ\ÙIË[Š
+OO›Ü[‘›Ü›J	ØØ\ÙIÊ_JNÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰Ó™]ÈÛY[	Ë[‰ĞYHÛY[	Ë[Š
+OO›Ü[‘›Ü›J	ØÛY[	Ê_JNÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰Ó™]ÈX]\‰Ë[‰Ğ™Y›Ü™Hš[[™ÉË[Š
+OO›Ü[‘›Ü›J	ÛX]\‰Ê_JNÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰Ğ\ÜÚYÛˆ\ÚÉË[‰ĞÚ[X™\ˆÛÜšÉË[Š
+OO›Ü[‘›Ü›J	İ\ÚÉÊ_JNÂˆ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞØ\ÙIËX™[˜Ø\ÙSX™[
+ÊK[šËœ]][Û™\ŠÉÈœÈ	ÊÚËœ™\ÜÛ™[
+ÉÈ0­È	ÊØÛY[˜[YJË˜ÛY[
+K[Š
+OO˜Ø\ÙQ]Z[
+ËšY
+_JNÂˆYŠËœİ]\ÏOOIÔ[›š[™ÉÊ^Âˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰ÕZÙHÚ\™ÙH8 %	ÊØØ\ÙSX™[
+ÊK[‰ĞÛİ[œÙ[ˆ	ÊÊËš[™\Ÿ	ø %	ÊK[Š
+OOZÙPÚ\™ÙJËšY
+_JNÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰ÓX\šÈX\™8 %	ÊØØ\ÙSX™[
+ÊK[‰Ô™XÛÜ™X\š[™Èİ]ÛÛYIË[Š
+OOšX\š[™Óİ]ÛÛYJËšY
+_JNÂˆYŠØ[‘™Y\Ê
+I‰˜Ø\ÙQYJÊOŒ
+Z][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰Ô™XÛÜ™^[Y[8 %	ÊØØ\ÙSX™[
+ÊK[‰ÑYH	ÊÛ[Û™^JØ\ÙQYJÊJJÉÈ0­È	ÊØÛY[˜[YJË˜ÛY[
+K[Š
+OO˜š[[™Ñ›Ü›J	Ü^[Y[	ËËšY
+_JNÂˆ_JNÂˆ‹˜ÛY[Ë™›Ü‘XXÚ
+ÏOÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞÛY[	ËX™[˜Ë›˜[YK[ŠË\_	ÉÊJÉÈ0­È	ÊÊËœÛ™_	ÉÊK[Š
+OO˜ÛY[]Z[
+ËšY
+_JNÂˆ][\Ëœ\Ú
+ÚÚ[™‰ĞXİ[Û‰ËX™[‰Ó›İYH8 %	ÊØË›˜[YK[‰ÕÚ]Ğ\È[XZ[ÈÓTÉË[Š
+OO››İYPÛÛ\ÜÙ\ŠËšY	ÉË	ÙÙ[™\˜[	Ê_JNÂˆJNÂˆ™]\›ˆ][\ÎÂŸB™[˜İ[ÛˆÛYÔ™[™\Š
+^ÂˆÛÛœİOJ	
+	ÈØÛYËZ[œ]	ÊK˜[Y_	ÉÊKš[J
+KÓİÙ\Ø\ÙJ
+NÂˆÛYÒ][\ÏXÛYĞ[
+
+K™š[\ŠOOˆ\_
+KšÚ[™
+ÉÈ	ÊÚK›X™[
+ÉÈ	ÊÚKš[
+KÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJKœÛXÙJ
+NÂˆYŠÛYÒYXÛYÒ][\Ë›[™İ
+XÛYÒYSX]›X^
+ÛYÒ][\Ë›[™İLJNÂˆ	
+	ÈØÛYË[\İ	ÊKš[›™\’SXÛYÒ][\Ë›[™İØÛYÒ][\Ë›X\
+
+KŠOO‚ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ÛYËZ][H	ÛOOXÛYÒYÉÛÛ‰Î‰ÉßHˆ]K[H‰ÛŸH‚ˆÜ[ˆÛ\ÜÏH˜ÛYËZÚ[™‰Ù\ØÊKšÚ[™
+_OÜÜ[Ü[‰Ù\ØÊK›X™[
+_OØ‚ˆÜ[ˆÛ\ÜÏH›]]ˆ	Ù\ØÊKš[	ÉÊ_OÜÜ[ÜÜ[Ø]Û˜
+Kš›Ú[Š	ÉÊBˆ‰Ï]ˆÛ\ÜÏH™[\Hˆİ[OH˜›Ü™\Œ“›ÈX]Ú\ËÙ]‰ÎÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜ÛYËZ][IÊK™›Ü‘XXÚ
+[OÂˆ[˜Y]™[\İ[™\Š	ØÛXÚÉË
+
+OO˜ÛYÔ[Š
+Ù[™]\Ù]›ŠJNÂˆ[˜Y]™[\İ[™\Š	Û[İ\Ù[[İ™IË
+
+OOØÛYÒYJÙ[™]\Ù]›ØÛYÔZ[
+
+_JNÂˆJNÂŸB™[˜İ[ÛˆÛYÔZ[
+
+^ÙØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜ÛYËZ][IÊK™›Ü‘XXÚ
+
+[ŠOO™[˜Û\ÜÓ\İÙÙÛJ	ÛÛ‰ËOOXÛYÒY
+JNÂˆÛÛœİÛYØİ[Y[œ]Y\TÙ[XİÜŠ	Ë˜ÛYËZ][K›Û‰ÊNÚYŠÛ‰‰›Û‹œØÜ›Û[ÕšY]Ê[Û‹œØÜ›Û[ÕšY]ÊØ›ØÚÎ‰Û™X\™\İ	ßJ_B™[˜İ[ÛˆÛYÔ[ŠŠ^ØÛÛœİOXÛYÒ][\ÖÛ—NÚYŠZJ\™]\›ØÛÜÙPÛYÊ
+NÚKœ[Š
+_B™[˜İ[ÛˆÜ[ÛYÊ
+^ÚYŠTÑTÔÒSÓŠ^İØ\İ
+	ÔÚYÛˆ[ˆš\œİ	ÊNÜ™]\›ŸBˆÜ˜\œİ[K™\Ü^OIÙ›^	ÎØÛÛœİ[œI
+	ÈØÛYËZ[œ]	ÊNÚ[œ˜[YOIÉÎØÛYÒYLØÛYÔ™[™\Š
+NÚ[œ™›Øİ\Ê
+_B™[˜İ[ÛˆÛÜÙPÛYÊ
+^İÜ˜\œİ[K™\Ü^OIÛ›Û™IßBÚ[™İË›Ü[ÛYÏ[Ü[ÛYÎİÚ[™İË˜ÛÜÙPÛYÏXÛÜÙPÛYÎÂ‰
+	ÈØÛYËZ[œ]	ÊK˜Y]™[\İ[™\Š	Ú[œ]	Ë
+
+OOØÛYÒYLØÛYÔ™[™\Š
+_JNÂ‰
+	ÈØÛYËZ[œ]	ÊK˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆYŠKšÙ^OOOIĞ\œ›İÑİÛ‰Ê^ÙKœ™]™[Y˜][
+
+NØÛYÒYSX]›Z[ŠÛYÒ][\Ë›[™İLKÛYÒY
+ÌJNØÛYÔZ[
+
+_Bˆ[ÙHYŠKšÙ^OOOIĞ\œ›İÕ\	Ê^ÙKœ™]™[Y˜][
+
+NØÛYÒYSX]›X^
+ÛYÒYLJNØÛYÔZ[
+
+_Bˆ[ÙHYŠKšÙ^OOOIÑ[\‰Ê^ÙKœ™]™[Y˜][
+
+NØÛYÔ[ŠÛYÒY
+_Bˆ[ÙHYŠKšÙ^OOOIÑ\ØØ\IÊ^ÙKœ™]™[Y˜][
+
+NØÛÜÙPÛYÊ
+_BŸJNÂ™Øİ[Y[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆYŠ
+K˜İ›Ù^_K›Y]RÙ^JI‰™KšÙ^KÓİÙ\Ø\ÙJ
+OOOIÚÉÊ^ÙKœ™]™[Y˜][
+
+NİÜ˜\œİ[K™\Ü^OOOIÙ›^	ÏØÛÜÙPÛYÊ
+N›Ü[ÛYÊ
+_BŸKYJNÂ‚‹ÊˆKKKKKKKKKH‹ˆš\œİ\[ˆÛ˜›Ø\™[™ÈÚXÚÛ\İ
+Û™HšY]ÊHKKKKKKKKKH
+‹Â™[˜İ[ÛˆÛ˜›Ø\™İ\Ê
+^Âˆ™]\›ˆÂˆÛX™[‰ĞY[İ\ˆš\œİÛY[	ËÛ™N‘‹˜ÛY[Ë›[™İŒ‰ÊÈYÛY[	ËXİˆ›Ü[‘›Ü›J	ØÛY[	ÊHŸKˆÛX™[‰ĞYHØ\ÙIËÛ™N‘‹˜Ø\Ù\Ë›[™İŒ‰ÊÈYØ\ÙIËXİˆ›Ü[‘›Ü›J	ØØ\ÙIÊHŸKˆÛX™[‰ÔÙ]Hš[HØÚÙ\‰ËÛ™N‘‹˜Ø\Ù\ËœÛÛYJÏOšË›ØÚÙ\‰‰ˆKÑ›Û\ˆ8 %Ë\İ
+Ë›ØÚÙ\ŠJK‰ÓÜ[ˆš[\ÉËXİˆœYÙOIÙš[\ÉÎÜ™[™\Š
+HŸKˆÛX™[‰ÔÙ[™H™[Z[™\‰ËÛ™NŠ‹››İYšXØ][Ûœß×JK›[™İŒ‰Ô™[Z[™\œÈ]Y]YIËXİˆœYÙOIÜ™[Z[™\œÉÎÜ™[™\Š
+HŸBˆNÂŸB™[˜İ[ÛˆÛ˜›Ø\™Ø\™
+
+^Âˆ]\ÛZ\ÜÙYY˜[ÙNİ^Ù\ÛZ\ÜÙY[ØØ[İÜ˜YÙK™Ù]][J	ÛZ[™YØ[[Û˜›Ø\™Y\ÛZ\ÜÙY	ÊOOOIÌIßXØ]Ú
+J^ßBˆYŠ\ÛZ\ÜÙY
+\™]\›ˆ	ÉÎÂˆÛÛœİİ\Ï[Û˜›Ø\™İ\Ê
+KÛ™O\İ\Ë™š[\ŠÏOœË™Û™JK›[™İÂˆ™]\›ˆ]ˆÛ\ÜÏH˜Ø\™Û˜›Ø\™Û˜›Ø\™XÛÛ\XİˆYH›Û˜›Ø\™XØ\™‚ˆ]ˆÛ\ÜÏH›Û˜›Ø\™ZXYÏÚ[X™\ˆÙ]\8 %	ÙÛ™_KÉÜİ\Ë›[™İHÛ™OÚÏ‚ˆÜ[ˆÛ\ÜÏH›]]‰ÙÛ™OOO\İ\Ë›[™İÉĞ[Ù]ˆ[İ\ˆÚ[X™\ˆ\È™XYK‰Î‰Ñ›İ\ˆ]ZXÚÈİ\ÈÈHÛÜšÚ[™ÈÚ[X™\‹‰ßOÜÜ[‚ˆÜ[ˆÛ\ÜÏH›Û˜›Ø\™\›ÙÜ™\ÜÈˆ\šXKZY[HYHHİ[OHÚY‰Üİ\Ë›[™İÙÛ™KÜİ\Ë›[™İ
+ŒLŒIHÚOÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™\ÛZ\ÜÓÛ˜›Ø\™
+
+H‘\ÛZ\ÜÏØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH›Û˜›Ø\™XÚ\È‰Üİ\Ë›X\
+ÏOœË™Û™BˆØÜ[ˆÛ\ÜÏH›Û˜›Ø\™XÚ\Û™H¸§$È	Ù\ØÊË›X™[
+_OÜÜ[˜ˆ˜]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH›Û˜›Ø\™XÚ\ÙÈˆÛ˜ÛXÚÏH‰ÜË˜XİH¸¥âÈ	Ù\ØÊË›X™[
+_H‰Ù\ØÊË˜Š_OØØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]Ù]˜ÂŸBÚ[™İË™\ÛZ\ÜÓÛ˜›Ø\™Y[˜İ[ÛŠ
+^İ^ÛØØ[İÜ˜YÙKœÙ]][J	ÛZ[™YØ[[Û˜›Ø\™Y\ÛZ\ÜÙY	Ë	ÌIÊ_XØ]Ú
+J^ßBˆÛÛœİ[I
+	ÈÛÛ˜›Ø\™XØ\™	ÊNÚYŠ[
+Y[œ™[[İ™J
+NİØ\İ
+	ÔÙ]\ÚXÚÛ\İ\ÛZ\ÜÙY	Ê_NÂ˜ÛÛœİØÛÛ[X[™šY]ÏU’QUÔË˜ÛÛ[X[™Â•’QUÔË˜ÛÛ[X[™Y[˜İ[ÛŠ
+^Ü™]\›ˆÛ˜›Ø\™Ø\™
+
+J×ØÛÛ[X[™šY]Ê
+_NÂ‚‹ÊˆKKKKKKKKKHËˆX\š[™Èİ]ÛÛYH]ZXÚÈXİ[ÛˆKKKKKKKKKH
+‹ÂÚ[™İËšX\š[™Óİ]ÛÛYOY[˜İ[ÛŠY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›Âˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ“X\šÈX\™8 %	Ù\ØÊØ\ÙSX™[
+ÊJ_OÚ‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HÛÜÙOØ]ÛÙ]‚ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H0­È	Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­ÈØ\È	ÚË›™^Ù›]
+Ë›™^
+N‰Û›È]IßH	Ù\ØÊËœ\œÜÙ_	ÉÊ_OÜ‚ˆ›Ü›HYH›İ]ÛÛYKY›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[“İ]ÛÛYOÙ[XİYH›ØË[İ]ÛÛYH‚ˆÜ[ÛY›İ\›™YÛÜ[ÛÜ[Û“Ü™\ˆ\ÜÙYÛÜ[ÛÜ[Û”\ZX\™ÛÜ[Û‚ˆÜ[Û‘\ÜÜÙYÛÜ[ÛÜ[Û“›İ™XXÚYÛÜ[ÛÜÙ[XİÛX™[‚ˆX™[“™^]O[œ]YH›ØË[™^ˆ\OH™]Hˆ˜[YOH‰ÚË›™^	‰šË›™^Ù^RTÓÊ
+OÚË›™^˜Y^\ÊÙ^RTÓÊ
+KÊ_HÛX™[‚ˆX™[Û\ÜÏH™[“™^\œÜÙO[œ]YH›ØË\\œÜÙHˆ˜[YOH‰Ù\ØÊËœ\œÜÙ_	Ñ›ÜˆX\š[™ÉÊ_HˆXÙZÛ\H‘›ÜˆX\š[™ÈÈ›Üˆ]šY[˜ÙHÈ›Üˆ\™İ[Y[8 )ˆÛX™[‚ˆX™[Û\ÜÏH™[“Ü™\ˆÈX\š[™È›İO^\™XHYH›ØË[›İHˆ›İÜÏHŒÈˆXÙZÛ\H•Ú]\[™Y[ˆÛİ\Ù^x )ˆİ^\™XOÛX™[‚ˆX™[Û\ÜÏH™[ˆİ[OH™›^Y\™Xİ[Ûœ›İÎØ[YÛ‹Z][\Î˜Ù[\ÙØ\‚ˆ[œ]\OH˜ÚXÚØ›ŞˆYH›ØË[›İYHˆÚXÚÙYİ[OHÚY˜]]Èˆ›İYHÛY[Y\ˆØ]š[™ÏÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆ”Ø]™Hİ]ÛÛYOØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÛİ]ÛÛYKY›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NÂˆÛÛœİİ]ÛÛYOI
+	ÈÛØË[İ]ÛÛYIÊK˜[YK™^I
+	ÈÛØË[™^	ÊK˜[YKˆ\œÜÙOI
+	ÈÛØË\\œÜÙIÊK˜[YKš[J
+K›İOI
+	ÈÛØË[›İIÊK˜[YKš[J
+Kˆ›İYOI
+	ÈÛØË[›İYIÊK˜ÚXÚÙYÂˆYŠİ]ÛÛYHOOIÑ\ÜÜÙY	É‰ˆ[™^
+^İØ\İ
+	ÔXÚÈH™^]IÊNÜ™]\›ŸBˆÛÛœİ™]ZË›™^ÂˆË›\İİ]ÛÛYO^Ø]Ù^RTÓÊ
+Kİ]ÛÛYK›İK™]“™^œ™]Ÿ	ÉßNÂˆYŠİ]ÛÛYOOOIÑ\ÜÜÙY	Ê^ÚËœİ]\ÏIÑ\ÜÜÙY	ÎÚË›™^IÉÎÚËœ\œÜÙOIÉßBˆ[Ù^ÚË›™^[™^ÚËœ\œÜÙO\\œÜÙ_Ëœ\œÜÙ_BˆYŠ›İJZË›™^Xİ[Û[›İNÂˆÙĞXİ]š]J	ÒX\š[™Èİ]ÛÛYNˆ	ÊÛİ]ÛÛYJÊ›İOÉÈ8 %	ÊÛ›İN‰ÉÊJÂˆ
+İ]ÛÛYOOOIÑ\ÜÜÙY	ÏÉÉÎ‰ÎÈ™^	ÊÙ›]
+Ë›™^
+JÉÈ	ÊÊËœ\œÜÙ_	ÉÊJKËšYË˜ÛY[
+NÂˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜ™[™\Š
+NÂˆØ\İ
+\ÒÛY^JË›™^
+OÉø¦¨	ÊÙ›]
+Ë›™^
+JÉÈ\È	ÊÚÛY^S˜[YJË›™^
+JÉÈ8 %ÚXÚÈ\È]IÎ‰Óİ]ÛÛYHØ]™Y8 %X\H\]Y	ÊNÂˆYŠ›İYI‰šË˜ÛY[
+[›İYPÛÛ\ÜÙ\ŠË˜ÛY[ËšYİ]ÛÛYOOOIÑ\ÜÜÙY	ÏÉÙÙ[™\˜[	Î‰ÚX\š[™ÉÊNÂˆ[ÙHØ\ÙQ]Z[
+ËšY
+NÂˆNÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+NÂŸNÂ‹Êˆ˜]Ù\ˆ\[™X\šÈX\™Ø\™
+Ø\ÙQ]Z[\ÈH[˜İ[ÛˆXÛ\˜][Û‹™Xš[™X›JH
+‹Â˜ÛÛœİØØ\ÙQ]Z[˜\ÙOXØ\ÙQ]Z[Â˜Ø\ÙQ]Z[Y[˜İ[ÛŠY
+^×ØØ\ÙQ]Z[˜\ÙJY
+NØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZßËœİ]\ÈOOIÔ[›š[™ÉÊ\™]\›ÂˆÛÛœİI
+	ÈÙ˜]Ù\‰ÊNÚYŠYœ]Y\TÙ[XİÜŠ	ÈÛX\šËZX\™XØ\™	ÊJ\™]\›ÂˆÛÛœİØ\™YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNØØ\™˜Û\ÜÓ˜[YOIØØ\™	ÎØØ\™šYIÛX\šËZX\™XØ\™	ÎÂˆØ\™œİ[K˜ÜÜÕ^IØ›Ş\ÚYİÎ››Û™NÛX\™Ú[‹]ÜŒMœ	ÎÂˆØ\™š[›™\’SXÏ’X\š[™ÈÙ^OÏÚÏ‚ˆÛ\ÜÏH›]]ˆİ[OH›X\™Ú[L”™XÛÜ™Hİ]ÛÛYK™^]H[™Ü™\ˆ›İH[ˆÛ™Hİ\8 %X\KXİ]š]H[™ÛY[\]H›ÛİËÜ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHšX\š[™Óİ]ÛÛYJ	ÉÚËšYIÊH¸§$ÈX\šÈX\™Ø]Û˜ÂˆÛÛœİXİVË‹‹™œ]Y\TÙ[XİÜ[
+	ÚÉÊWK™š[™
+Oš^ÛÛ[š[J
+OOOIĞXİ]š]HÙÉÊNÂˆYŠXİ
+Yš[œÙ\™Y›Ü™JØ\™Xİ
+NÙ[ÙH˜\[™Ú[
+Ø\™
+NÂŸNÂ‹ÊˆX\H^HšY]ÎˆX\šÈX\™™\ÚYH›İYH
+‹Â˜ÛÛœİÙX\Q^R[˜\ÙOYX\Q^R[Â™X\Q^R[Y[˜İ[ÛŠ
+^Ü™]\›ˆÙX\Q^R[˜\ÙJ
+Kœ™\XÙJˆÏ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][Û—
+
+NÛ›İYPÛÛ\ÜÙ\—
+	Ö×‰×J‰Ë	Ê×‰×JŠIË	ÚX\š[™É×
+H“›İYOØ]Û‹ÙËˆ
+KY
+OO˜]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÚX\š[™Óİ]ÛÛYJ	ÉÚYIÊH¸§$ÈX\šÈX\™Ø]Ûˆ
+ÛJ_NÂ‚‹ÊˆKKKKKKKKKHˆ[ÈÙ[XİÛˆØ\Ù\ÈKKKKKKKKKH
+‹Â˜ÛÛœİ[ÔÙ[[™]ÈÙ]
+
+NÂ™[˜İ[Ûˆ[Ğ˜\’[
+
+^ÂˆÛÛœİ˜[Y\ÏVË‹‹›™]ÈÙ]
+Ë‹‹Š‹X[_×JK›X\
+OO›K›˜[YJK‹‹‘‹˜Ø\Ù\Ë›X\
+ÏOšËš[™\ŠK™š[\Š›ÛÛX[ŠWJWNÂˆ™]\›ˆ]ˆÛ\ÜÏH˜[Ø˜\ˆˆYH˜[Ø˜\ˆ‚ˆÜ[ˆYH˜[ËXÛİ[‰Ø[ÔÙ[œÚ^™_OÜÜ[ˆÙ[XİYØ‚ˆÙ[XİYH˜[ËZ[™\ˆˆ\šXK[X™[H\ÜÚYÛˆÛİ[œÙ[‚ˆÜ[Ûˆ˜[YOHˆ\ÜÚYÛˆÛİ[œÙ[8 )ÛÜ[Û‰Û˜[Y\Ë›X\
+O˜Ü[Û‰Ù\ØÊŠ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜[Ğ\ÜÚYÛŠ
+H\ÜÚYÛØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜[Ñ^Ü
+
+H‘^ÜÙ[XİYÔÕØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜[ĞÛX\Š
+HÛX\Ø]Û‚ˆÜ[ˆÛ\ÜÏH›]]•XÚÈØ\Ù\È™[İË[ˆ\ÜÚYÛˆÜˆ^ÜÜÜ[Ù]˜ÂŸB™[˜İ[Ûˆ[ÔZ[
+
+^ØÛÛœİÏI
+	ÈØ[ËXÛİ[	ÊNÚYŠÊXË^ÛÛ[X[ÔÙ[œÚ^™NÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜[ËXÚXÚÉÊK™›Ü‘XXÚ
+ØO˜Ø‹˜ÚXÚÙYX[ÔÙ[š\ÊØ‹™]\Ù]šY
+JNÂˆÛÛœİ[I
+	ÈØ[ËX[	ÊNÂˆYŠ[
+^ØÛÛœİ›Ş\ÏVË‹‹™Øİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜[ËXÚXÚÉÊWNÂˆ[˜ÚXÚÙYX›Ş\Ë›[™İŒ	‰˜›Ş\Ë™]™\JO˜‹˜ÚXÚÙY
+__BÚ[™İË˜[ÕÙÙÛOY[˜İ[ÛŠØŠ^ØØ‹˜ÚXÚÙYØ[ÔÙ[˜Y
+Ø‹™]\Ù]šY
+N˜[ÔÙ[™[]JØ‹™]\Ù]šY
+NØ[ÔZ[
+
+_NÂÚ[™İË˜[ÕÙÙÛP[Y[˜İ[ÛŠØŠ^ÙØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜[ËXÚXÚÉÊK™›Ü‘XXÚ
+OÂˆØ‹˜ÚXÚÙYØ[ÔÙ[˜Y
+‹™]\Ù]šY
+N˜[ÔÙ[™[]J‹™]\Ù]šY
+_JNØ[ÔZ[
+
+_NÂÚ[™İË˜[ĞÛX\Y[˜İ[ÛŠ
+^Ø[ÔÙ[˜ÛX\Š
+NØ[ÔZ[
+
+_NÂÚ[™İË˜[Ğ\ÜÚYÛY[˜İ[ÛŠ
+^ØÛÛœİÚÏJ	
+	ÈØ[ËZ[™\‰Ê_ßJK˜[YNÂˆYŠX[ÔÙ[œÚ^™J^İØ\İ
+	ÔÙ[Xİ]X\İÛ™HØ\ÙIÊNÜ™]\›ŸBˆYŠ]ÚÊ^İØ\İ
+	ĞÚÛÜÙHHÛİ[œÙ[	ÊNÜ™]\›ŸBˆ]LØ[ÔÙ[™›Ü‘XXÚ
+YOØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›ÂˆÛÛœİ™]ZËš[™\ÚËš[™\]ÚÎÛŠÊÎÂˆÙĞXİ]š]J	Ğ[È\ÜÚYÛ™YÛİ[œÙ[È	ÊİÚÊÉÈ
+Ø\Îˆ	ÊÊ™]Ÿ	İ[˜\ÜÚYÛ™Y	ÊJÉÊIËYË˜ÛY[
+_JNÂˆØ]™J
+NØ[ÔÙ[˜ÛX\Š
+NÜ™[™\Š
+NİØ\İ
+ŠÉÈØ\ÙJÊH\ÜÚYÛ™YÈ	ÊİÚÊ_NÂÚ[™İË˜[Ñ^ÜY[˜İ[ÛŠ
+^ÚYŠX[ÔÙ[œÚ^™J^İØ\İ
+	ÔÙ[Xİ]X\İÛ™HØ\ÙIÊNÜ™]\›ŸBˆÛÛœİÙ[]OÛ]ÏTİš[™ÊÏÉÉÊNÚYŠ×–ÏJ×P—KË\İ
+ÊJ\ÏH‰ÈŠÜÎÜ™]\›ˆ	È‰ÊÜËœ™\XÙJÈ‹ÙË	Èˆ‰ÊJÉÈ‰ßNÂˆÛÛœİ›İÜÏVÖÉĞØ\ÙIË	ĞÛİ\	Ë	ĞÛY[	Ë	ĞÛİ[œÙ[	Ë	Ó™^]IË	Ô\œÜÙIË	ÓØÚÙ\‰Ë	Ôİ]\ÉË	Ô^[Y[YI×WNÂˆ[ÔÙ[™›Ü‘XXÚ
+YOØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›Âˆ›İÜËœ\Ú
+ØØ\ÙSX™[
+ÊKÓÕT•ÖÚË˜Ûİ\_Ë˜Ûİ\ÛY[˜[YJË˜ÛY[
+KËš[™\Ÿ	ÉËˆË›™^	ÉËËœ\œÜÙ_	ÉËË›ØÚÙ\Ÿ	ÉËËœİ]\ËØ[‘™Y\Ê
+OØØ\ÙQYJÊN‰É×J_JNÂˆÛÛœİÜİ\›İÜË›X\
+Oœ‹›X\
+Ù[
+Kš›Ú[Š	Ë	ÊJKš›Ú[Š	×‰ÊNÂˆÚ[™İË—×Û\İ[ĞÜİXÜİÂˆ^ØÛÛœİOYØİ[Y[˜Ü™X]Q[[Y[
+	ØIÊNÂˆKš™YUT“˜Ü™X]SØš™XİT“
+™]È›ØŠØÜİ—Kİ\N‰İ^ØÜİ‰ßJJNÂˆK™İÛ›ØYIÛZ[™Ü›KXØ\Ù\Ë\Ù[XİY˜Üİ‰ÎØK˜ÛXÚÊ
+_XØ]Ú
+J^ßBˆØ\İ
+
+›İÜË›[™İLJJÉÈØ\ÙJÊH^ÜYÈÔÕ‰Ê_NÂ˜ÛÛœİØØ\Ù\ÕšY]Ğ[ÏU’QUÔË˜Ø\Ù\ÎÂ•’QUÔË˜Ø\Ù\ÏY[˜İ[ÛŠ
+^Âˆ][WØØ\Ù\ÕšY]Ğ[Ê
+NÂˆ[Z[œ™\XÙJ	ÏØ\ÙOİ‰Ëˆ	ÏÛ\ÜÏH˜[ØÙ[[œ]\OH˜ÚXÚØ›ŞˆYH˜[ËX[ˆ\šXK[X™[H”Ù[Xİ[Ø\Ù\ÈˆÛ˜Ú[™ÙOH˜[ÕÙÙÛP[
+\ÊHİØ\ÙOİ‰ÊNÂˆ[Z[œ™\XÙJÏˆÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	Ê×‰×JÊI×
+H‹ÙËˆ
+KY
+OO˜ˆÛ\ÜÏH˜ÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚYIÊHÛ\ÜÏH˜[ØÙ[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+H˜
+Âˆ[œ]\OH˜ÚXÚØ›ŞˆÛ\ÜÏH˜[ËXÚXÚÈˆ]KZYH‰ÚYHˆ\šXK[X™[H”Ù[XİØ\ÙHˆ	Ø[ÔÙ[š\ÊY
+OÉØÚXÚÙY	Î‰ÉßHÛ˜Ú[™ÙOH˜[ÕÙÙÛJ\ÊHİ˜
+NÂˆÊˆÛÛ˜\ˆX›İ™HHX›H
+ÜˆX›İ™H[\Hİ]JH
+‹ÂˆÛÛœİ[˜ÚÜZ[š[™^ÙŠ	ÏX›O‰ÊNÂˆ[X[˜ÚÜLÚ[œÛXÙJ[˜ÚÜŠJØ[Ğ˜\’[
+
+JÚ[œÛXÙJ[˜ÚÜŠBˆš[
+Ø[Ğ˜\’[
+
+NÂˆÙ][Y[İ]
+[ÔZ[
+NÂˆ™]\›ˆ[ÂŸNÂŸJJ
+NÂ‚‚‹ÊˆOOOOHS‹Ğ“ˆ[™İXYÙHÙÙÛH
+İXœÙ]Ùˆ˜XÚÙ[™Ù]KÚLN‹X›‹šœÛÛ‹ŒÌÈİš[™ÜÎÈš[[™È\›\ÈYY
+HOOOOH
+‹Â˜ÛÛœİ“—ÓPT^È”™Y[™ˆ¸)ªø)áø)¬8)©‹‘\ÜÚ]ˆ¸)§8)«¸)¯ˆ‹‘XY[™\Èˆ¸)®8)«¸)«ø)¯8)®8)à8)«¸)¯ˆ‹‘XY[™Hˆ¸)®8)«¸)«ø)¯8)®8)à8)«¸)¯ˆ‹”™]Z[™\ˆˆ¸)¡x)¥ø)ãx)¬8)¯ø)«ˆ8)ªø)¯È
+8)¬8)¯ø)§ø)áø)¡ø)ª8)¯¸)¬
+H‹’X[ˆ¸)«¸)¯¸)«¸)¬¸)¯¸)¬8)¡x)«8)®8)ãx)©x)¯ˆ‹“Z[™Ô“HYØ[8 %Ú[X™\ˆˆ¸)«¸)¯¸)¡ø)ª8)ãx)¨x)®8)¯ø)¡¸)¬8)£ø)«ˆ8)¬¸)¯ø)¥ø)ãx)«ø)¯¸)¬ˆ8 %8)¦¸)áø)«¸)ãx)«8)¯¸)¬‹“Z[™Ô“HYØ[ˆ¸)«¸)¯¸)¡ø)ª8)ãx)¨x)®8)¯ø)¡¸)¬8)£ø)«ˆ8)¬¸)¯ø)¥ø)ãx)«ø)¯¸)¬ˆ‹Ú[X™\ˆÛÜšÜÜXÙHˆ¸)¦¸)áø)«¸)ãx)«8)¯¸)¬8)¤ø)«ø)¯8)¯¸)¬8)ãx)¥x)®8)ãx)ª¸)áø)®‹Ú[X™\ˆÚYÛˆ[ˆˆ¸)¦¸)áø)«¸)ãx)«8)¯¸)¬8)áÈ8)®8)¯¸)¡ø)ª8)¡ø)ª‹“Û™HšY]ÈÙˆ[İ\ˆÛY[ËØ\Ù\ËX\š[™ÜËš[\È[™™Y\Ëˆˆ¸)¡¸)ª¸)ª8)¯¸)¬8)«¸)¥x)ãx)¥x)áø)¬‹8)«¸)¯¸)«¸)¬¸)¯‹8)­¸)àx)ª8)¯¸)ª8)¯Ë8)ªø)¯¸)¡ø)¬ˆ8)¤È8)ªø)¯ø %8)®8)«8)£ø)¥H8)§8)¯¸)«ø)¯8)¥ø)¯¸)«ø)¯8)i‹‘[XZ[ˆ¸)¡ø)«¸)áø)¡ø)¬ˆ‹”\ÜİÛÜ™ˆ¸)ª¸)¯¸)®8)¤ø)«ø)¯8)¯¸)¬8)ãx)¨H‹”ÚYÛˆ[ˆˆ¸)®8)¯¸)¡ø)ª8)¡ø)ª‹”ÚYÛˆİ]ˆ¸)®8)¯¸)¡ø)ª8)¡¸)¢x)§È‹”™\Ù]ÛÜšÜÜXÙHˆ¸)¤ø)«ø)¯8)¯¸)¬8)ãx)¥x)®8)ãx)ª¸)áø)®8)¬8)¯ø)®8)áø)§È8)¥x)¬8)àx)ª‹“İÛ™\ˆˆ¸)«¸)¯¸)¬¸)¯ø)¥H‹’[š[Üˆˆ¸)§8)àx)ª8)¯ø)«ø)¯8)¬8)¡¸)¡ø)ª8)§8)à8)«8)à‹Û\šÈˆ¸)«¸)àx)®x)àx)¬8)¯È‹‘™Y\È	ˆ›İ\Èİ^HİÛ™\‹\š]˜]Kˆˆ¸)ªø)¯È8)¤È8)ª8)âø)§È8)«¸)¯¸)¬¸)¯ø)¥x)áø)¬8)§8)ª8)ãx)«È8)«8)ãx)«ø)¥x)ãx)©8)¯ø)¥ø)©8)©x)¯¸)¥x)«8)áø)i‹•Ù^Hˆ¸)¡¸)§‹“Û™HšY]Èˆ¸)£ø)¥H8)ª8)§8)¬8)áÈ‹Ø\Ù\Èˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ‹“X]\œÈˆ¸)ª¸)ãx)¬8)¯¸)¥x)ãx #x)«¸)¯¸)«¸)¬¸)¯ˆ8)«8)¯ø)­ø)«ø)¯‹•ÛÜšÈˆ¸)¥x)¯¸)§‹ÛY[Èˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ‹Ú[X™\ˆˆ¸)¦¸)áø)«¸)ãx)«8)¯¸)¬‹Ûİ\X\Hˆ¸)¡¸)©¸)¯¸)¬¸)©8)¨x)¯¸)«ø)¯8)áø)¬8)¯È‹Ûİ\\İÈˆ¸)¡¸)©¸)¯¸)¬¸)©8)áø)¬8)¥x)¯¸)¬8)ãx)«ø)©8)¯¸)¬¸)¯ø)¥x)¯ˆ‹”™\ÜÈˆ¸)ª¸)ãx)¬8)©8)¯ø)«8)áø)©¸)ª‹‘š[™HØ\ÙKÛY[X]\¸ )ˆˆ¸)«¸)¯¸)«¸)¬¸)¯‹8)«¸)¥x)ãx)¥x)áø)¬ˆ8)«8)¯ˆ8)«8)¯ø)­ø)«ø)¯8)¥¸)àx) x)§8)àx)ª8 )ˆ‹‘š[™HØ\ÙKÛY[X]\‹‹‹ˆ
+ÊHˆ¸)«¸)¯¸)«¸)¬¸)¯‹8)«¸)¥x)ãx)¥x)áø)¬ˆ8)«8)¯ˆ8)«8)¯ø)­ø)«ø)¯8)¥¸)àx) x)§8)àx)ª‹‹ˆ
+ÊH‹[\Èˆ¸)®8)©8)¬8)ãx)¥x)«8)¯¸)¬8)ãx)©8)¯ˆ‹•ÙÙÛH\šÈ[ÙHˆ¸)¨x)¯¸)¬8)ãx)¥H8)«¸)âø)¨H8)¦¸)¯¸)¬¸)àH8)«8)¯ˆ8)«8)ª8)ãx)©È8)¥x)¬8)àx)ª‹ÛÛ›™XİTHˆTH8)®8) ¸)«ø)âø)¥È8)¥x)¬8)àx)ª‹”š[ˆ¸)ª¸)ãx)¬8)¯ø)ª8)ãx)§È‹YØ\ÙHˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)«ø)âø)¥È8)¥x)¬8)àx)ª‹YÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ8)«ø)âø)¥È8)¥x)¬8)àx)ª‹“™]ÈX]\ˆˆ¸)ª8)©8)àx)ª8)«8)¯ø)­ø)«ø)¯‹”Ø]™Hˆ¸)®8) ¸)¬8)¥x)ãx)­ø)¨È8)¥x)¬8)àx)ª‹Ø[˜Ù[ˆ¸)«8)¯¸)©8)¯ø)¬ˆ‹ÛÜÙHˆ¸)«8)ª8)ãx)©È8)¥x)¬8)àx)ª‹‘[]Hˆ¸)«¸)àx)¦ø)àx)ª‹‘Y]ˆ¸)®8)«¸)ãx)ª¸)¯¸)©¸)ª8)¯ˆ‹ÛÛ™š\›Hˆ¸)ª8)¯ø)­¸)ãx)¦¸)¯ø)©8)¥x)¬8)àx)ª‹”™Z™Xİˆ¸)«8)¯¸)©8)¯ø)¬ˆ8)¥x)¬8)àx)ª‹“Ü[ˆØ\ÙHˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)¥¸)àx)¬¸)àx)ª‹‘]™\][™ËÛ™HšY]Èˆ¸)®8)«8)©8)©x)ãx)«Ë8)£ø)¥H8)ª8)§8)¬8)áÈ‹ÛXÚÈ[H›İÈ›Üˆ[Ø\ÙH]Z[ˆÙX\˜ÚX›İ™Hš[\œÈÛY[Ø\ÙKÛİ[œÙ[ØÚÙ\¸ )ˆˆ¸)«¸)¯¸)«¸)¬¸)¯¸)¬8)«8)¯ø)®8)ãx)©8)¯¸)¬8)¯ø)©8)©¸)áø)¥¸)©8)áÈ8)«ø)áø)¥x)âø)ª8)âÈ8)®8)¯¸)¬8)¯ø)©8)áÈ8)ª8)¯ø)¬8)ãx)«8)¯¸)¦¸)ª8)¥x)¬8)àx)ª8)i8)¤ø)ª¸)¬8)áø)¬8)¡x)ª8)àx)®8)ª8)ãx)©ø)¯¸)ª8)áÈ8)«¸)¥x)ãx)¥x)áø)¬‹8)«¸)¯¸)«¸)¬¸)¯‹8)©¸)¯¸)«ø)¯8)¯ø)©8)ãx)«8)ª¸)ãx)¬8)¯¸)ª¸)ãx)©8)«8)ãx)«ø)¥x)ãx)©8)¯È8)«8)¯ˆ8)ªø)¯¸)¡ø)¬¸)áø)¬8)®8)ãx)©x)¯¸)ª8)©¸)¯ø)«ø)¯8)áÈ8)ªø)¯ø)¬¸)ãx)§ø)¯¸)¬8)¥x)¬8)àx)ª8 )ˆ‹”[›š[™ÈØ\Ù\Èˆ¸)¦¸)¬¸)«¸)¯¸)ª8)«¸)¯¸)«¸)¬¸)¯ˆ‹’X\š[™ÜÈÙ^Hˆ¸)¡¸)§8)¥x)áø)¬8)­¸)àx)ª8)¯¸)ª8)¯È‹”^[Y[YHˆ¸)«8)¥x)áø)«ø)¯8)¯ˆ8)ªø)¯È‹[\È™YY[™ÈXİ[Ûˆˆ¸)¥x)¬8)¨ø)à8)«ø)¯8)®8)©8)¬8)ãx)¥x)«8)¯¸)¬8)ãx)©8)¯ˆ‹”™[Z[™\œÈ]Y]YHˆ¸)®8)ãx)«¸)¬8)¨ø)«8)¯¸)¬8)ãx)©8)¯¸)¬8)®8)¯¸)¬8)¯È‹Xİ]š]HÙÈˆ¸)¥x)¯¸)¬8)ãx)«ø)¥x)ãx)¬8)«¸)áø)¬8)¬¸)¥È‹[ÛX\‹ˆˆ¸)£È8)«¸)àx)®x)à¸)¬8)ãx)©8)áÈ8)¥x)âø)ª8)âÈ8)¥x)¬8)¨ø)à8)«ø)¯8)ª8)áø)¡ø)i‹“™YYÈ[İHˆ¸)¡¸)ª¸)ª8)¯¸)¬8)¥x)¬8)¨ø)à8)«ø)¯‹“Ü™\ˆ^\™\Èˆ¸)¡¸)©¸)áø)­¸)áø)¬8)«¸)áø)«ø)¯8)¯¸)©ˆ8)­¸)áø)­È‹•ÛÜšÈYHÈİ™\™YHˆ¸)¥x)¯¸)§8)áø)¬8)®8)«¸)«ø)¯8)®8)à8)«¸)¯ˆ8)¡¸)§È8)ª¸)áø)¬8)¯ø)«ø)¯8)áÈ8)¥ø)áø)¦ø)áÈ‹Ø\Ù\È™YYH]Hˆ¸)©8)¯¸)¬8)¯ø)¥ˆ8)ª8)¯ø)¬8)ãx)©ø)¯¸)¬8)¨È8)ª¸)ãx)¬8)«ø)¯8)âø)§8)ª8)£ø)«¸)ª8)«¸)¯¸)«¸)¬¸)¯ˆ‹“›ÈX]Ú\Ëˆˆ¸)¥x)âø)ª8)âÈ8)«¸)¯ø)¬ˆ8)ª¸)¯¸)¤ø)«ø)¯8)¯ˆ8)«ø)¯¸)«ø)¯8)ª8)¯ø)i‹“›ÈX]Ú\È›İ[™ˆİ[ÛÛ™š\›H™\˜˜[H™Y›Ü™HXØÙ\[™ÈHœšYY‹ˆˆ¸)¥x)âø)ª8)âÈ8)«¸)¯ø)¬ˆ8)ª¸)¯¸)¤ø)«ø)¯8)¯ˆ8)«ø)¯¸)«ø)¯8)ª8)¯ø)i8)«¸)¯¸)«¸)¬¸)¯ˆ8)¥ø)ãx)¬8)®x)¨ø)áø)¬8)¡¸)¥ø)áÈ8)®8) ¸)­¸)ãx)¬¸)¯ø)­ø)ãx)§È8)«8)ãx)«ø)¥x)ãx)©8)¯ø)¬8)®8)¦x)ãx)¥ø)áÈ8)®8)¬8)¯¸)®8)¬8)¯È8)«ø)¯¸)¦¸)¯¸)¡È8)¥x)¬8)àx)ª8)i‹Ø\ÙH™YÚ\İ\ˆˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬‹”[›š[™Èˆ¸)¦¸)¬¸)«¸)¯¸)ª‹‘\ÜÜÙYˆ¸)ª8)¯ø)­ø)ãx)ª¸)©8)ãx)©8)¯ø)¥x)àø)©‹[Ø\Ù\Èˆ¸)®8)«8)«¸)¯¸)«¸)¬¸)¯ˆ‹Ûİ\È™[˜Úˆ¸)¡¸)©¸)¯¸)¬¸)©È8)«8)áø)§¸)ãx)¦ˆ‹“™^]Hˆ¸)ª¸)¬8)«8)¬8)ãx)©8)à8)©8)¯¸)¬8)¯ø)¥ˆ‹”İ]\Èˆ¸)¡x)«8)®8)ãx)©x)¯ˆ‹Ûİ[œÙ[ˆ¸)©¸)¯¸)«ø)¯8)¯ø)©8)ãx)«8)ª¸)ãx)¬8)¯¸)ª¸)ãx)©‹”\HHˆ¸)ª¸)¥x)ãx)­È8)¥H‹”\Hˆˆ¸)ª¸)¥x)ãx)­È8)¥ˆ‹”]][Û™\ˆÈ\[[ˆ¸)¡¸)«8)áø)©¸)ª8)¥x)¯¸)¬8)àÈ8)¡¸)ª¸)¯ø)¬¸)¥x)¯¸)¬8)à‹”™\ÜÛ™[ˆ¸)ª¸)ãx)¬8)©8)¯ø)«8)¯¸)©¸)à‹”Z[Y™ˆÈÛÛ\Z[˜[ˆ¸)«8)¯¸)©¸)àÈ8)¡x)«x)¯ø)«ø)âø)¥ø)¥x)¯¸)¬8)à‹‘Y™[™[ÈXØİ\ÙYˆ¸)«8)¯ø)«8)¯¸)©¸)àÈ8)¡¸)®8)¯¸)«¸)¯È‹•ÙH\X\ˆ›Üˆˆ¸)¡¸)«¸)¬8)¯ˆ8)«ø)áÈ8)ª¸)¥x)ãx)­ø)áø)¬8)¡¸)¡ø)ª8)§8)à8)«8)à‹”ÙXİ[ÛˆÈ]Èˆ¸)©ø)¯¸)¬8)¯ˆÈ8)¡¸)¡ø)ª‹‘š[Yˆ¸)©¸)¯¸)«ø)¯8)áø)¬8)áø)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹“ÜÜÚ]HY›ØØ]Hˆ¸)«8)¯ø)ª¸)¥x)ãx)­ø)áø)¬8)¡¸)¡ø)ª8)§8)à8)«8)à‹’[œİXİYHˆ¸)ª8)¯ø)¬8)ãx)©¸)áø)­¸)ª8)¯¸)©¸)¯¸)©8)¯ˆ‹”^[Y[YH
+İÛ™\‹\š]˜]JHˆ¸)«8)¥x)áø)«ø)¯8)¯ˆ8)ªø)¯È
+8)­¸)àx)©ø)àH8)«¸)¯¸)¬¸)¯ø)¥x)áø)¬8)§8)ª8)ãx)«ÊH‹“™YYÈH]Hˆ¸)©8)¯¸)¬8)¯ø)¥ˆ8)ª¸)ãx)¬8)«ø)¯8)âø)§8)ª‹”Ù]]Hˆ¸)©8)¯¸)¬8)¯ø)¥ˆ8)ª8)¯ø)¬8)ãx)©ø)¯¸)¬8)¨È8)¥x)¬8)àx)ª‹‘\ÜÜÙHˆ¸)ª8)¯ø)­ø)ãx)ª¸)©8)ãx)©8)¯È8)®x)¯ø)®8)áø)«8)áÈ8)¦¸)¯ø)®x)ãx)ª8)¯ø)©8)¥x)¬8)àx)ª‹’[\Ü™YÚ\İ\ˆ
+ÔÕŠHˆ¸)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬8)¡¸)«¸)©¸)¯¸)ª8)¯È
+ÔÕŠH‹”Ø[\HÔÕˆˆ¸)ª8)«¸)àx)ª8)¯ˆÔÕˆ‹“›ÈØ\Ù\È\™KˆY[İ\ˆš\œİØ\ÙHÜˆ[\ÜH™YÚ\İ\‹ˆˆ¸)£ø)¥¸)¯¸)ª8)áÈ8)¥x)âø)ª8)âÈ8)«¸)¯¸)«¸)¬¸)¯ˆ8)ª8)áø)¡ø)i8)ª¸)ãx)¬8)©x)«ˆ8)«¸)¯¸)«¸)¬¸)¯ˆ8)«ø)âø)¥È8)¥x)¬8)àx)ª8)¡x)©x)«8)¯ˆ8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬8)¡¸)«¸)©¸)¯¸)ª8)¯È8)¥x)¬8)àx)ª8)i‹“X]\œÈ8 %™Y›Ü™Hš[[™Èˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)©¸)¯¸)«ø)¯8)áø)¬8)áø)¬8)¡¸)¥ø)áø)¬8)«8)¯ø)­ø)«ø)¯8)®8)«¸)à¸)®H‹ÛÛ™›XİÚXÚÈˆ¸)®8)ãx)«8)¯¸)¬8)ãx)©x)áø)¬8)®8) ¸)¦8)¯¸)©8)«ø)¯¸)¦¸)¯¸)¡È‹”ÙX\˜ÚH˜[YHXÜ›ÜÜÈÛY[Ë\Y\È[™ÜÜÚ]H\Y\È™Y›Ü™HXØÙ\[™ÈHœšYY‹ˆˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)¥ø)ãx)¬8)®x)¨ø)áø)¬8)¡¸)¥ø)áÈ8)«¸)¥x)ãx)¥x)áø)¬‹8)ª¸)¥x)ãx)­ø)®8)«¸)à¸)®H8)¤È8)«8)¯ø)ª¸)¥x)ãx)­ø)áø)¬8)ª8)¯¸)«¸)áÈ8)¡x)ª8)àx)®8)ª8)ãx)©ø)¯¸)ª8)¥x)¬8)àx)ª8)i‹ÚXÚÈˆ¸)«ø)¯¸)¦¸)¯¸)¡È8)¥x)¬8)àx)ª‹“Ü[™Yˆ¸)­¸)àx)¬8)àx)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹“ÜÜÚ]H\Hˆ¸)«8)¯ø)ª¸)¥x)ãx)­È‹‘š[H\ÈØ\ÙHˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)®x)¯ø)®8)áø)«8)áÈ8)ª8)©x)¯ø)«x)àx)¥x)ãx)©8)¥x)¬8)àx)ª‹“›ÈX]\œËˆˆ¸)¥x)âø)ª8)âÈ8)«8)¯ø)­ø)«ø)¯8)ª8)©x)¯ø)«x)àx)¥x)ãx)©8)ª8)áø)¡ø)i‹’X\š[™ÜÈÛ[Üœ›İÈˆ¸)¡¸)¥ø)¯¸)«¸)à8)¥x)¯¸)¬¸)áø)¬8)­¸)àx)ª8)¯¸)ª8)¯È‹•Û[Üœ›İÈœšYYˆˆ¸)¡¸)¥ø)¯¸)«¸)à8)¥x)¯¸)¬¸)áø)¬8)®8)¯¸)¬8)®8) ¸)¥x)ãx)­ø)áø)ªˆ‹”™[Z[™ÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)¥x)áÈ8)®8)ãx)«¸)¬8)¨È8)¥x)¬8)¯¸)ª‹”[\ÙHš[\ÈÛšYÚˆ¸)¡¸)§8)¬8)¯¸)©8)áÈ8)£ø)¡È8)ªø)¯¸)¡ø)¬¸)¥ø)àx)¬¸)âÈ8)ª¸)ãx)¬8)®8)ãx)©8)àx)©8)¥x)¬8)àx)ª‹”š[^H\İˆ¸)©¸)¯ø)ª8)áø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯ˆ8)ª¸)ãx)¬8)¯ø)ª8)ãx)§È8)¥x)¬8)àx)ª‹”™]š[İ\Èˆ¸)¡¸)¥ø)áø)¬‹“™^ˆ¸)ª¸)¬8)áø)¬‹”\œÜÙHˆ¸)¥x)¯¸)¬8)ãx)«ø)¥x)ãx)¬8)«ˆ‹‘š[HØÚÙ\ˆˆ¸)ªø)¯¸)¡ø)¬¸)áø)¬8)¡¸)¬¸)«¸)¯¸)¬8)¯ÈÈ8)®8)ãx)©x)¯¸)ª‹“›ÈX\š[™ÜÈ\È^Kˆˆ¸)£ø)¡È8)©¸)¯ø)ª8)áÈ8)¥x)âø)ª8)âÈ8)­¸)àx)ª8)¯¸)ª8)¯È8)ª8)©x)¯ø)«x)àx)¥x)ãx)©8)ª8)áø)¡ø)i‹YÛY^Hˆ¸)¦ø)àx)§ø)¯È8)«ø)âø)¥È8)¥x)¬8)àx)ª‹’ÛY^H˜[YH
+K™ËˆÛİ\˜XØ][ÛŠHˆ¸)¦ø)àx)§ø)¯ø)¬8)ª8)¯¸)«ˆ
+8)«ø)áø)«¸)ªˆ8)¡¸)©¸)¯¸)¬¸)©8)áø)¬8)¡x)«8)¥x)¯¸)­ŠH‹’ÛY^Hˆ¸)¦ø)àx)§ø)¯ø)¬8)©¸)¯ø)ª‹“X[X[X\H]Hˆ¸)«¸)ãx)«ø)¯¸)ª8)àx)«ø)¯8)¯¸)¬¸)¯È8)¬¸)áø)¥¸)¯ˆ8)¨x)¯¸)«ø)¯8)áø)¬8)¯ø)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹•™\šYHH]\İÙ™šXÚX[\İ[™Ü™\ˆÚY]ˆˆ¸)®8)¬8)ãx)«8)­¸)áø)­È8)®8)¬8)¥x)¯¸)¬8)¯È8)¥x)¯¸)¬8)ãx)«ø)©8)¯¸)¬¸)¯ø)¥x)¯ˆ8)¤È8)¡¸)©¸)áø)­¸)ª¸)©8)ãx)¬8)«ø)¯¸)¦¸)¯¸)¡È8)¥x)¬8)àx)ª8)i‹‘\ÚÈˆ¸)¥x)¯¸)§8)áø)¬8)¨x)áø)®8)ãx)¥H‹\ÜÚYÛˆ\ÚÈˆ¸)¥x)¯¸)§8)«8)¬8)¯¸)©¸)ãx)©ˆ8)¥x)¬8)àx)ª‹”Ù[™›Üˆ™]šY]Èˆ¸)ª¸)¬8)ãx)«ø)¯¸)¬¸)âø)¦¸)ª8)¯¸)¬8)§8)ª8)ãx)«È8)ª¸)¯¸)¨8)¯¸)ª‹\›İ™Hˆ¸)¡x)ª8)àx)«¸)âø)©¸)ª8)¥x)¬8)àx)ª‹”Ù[™˜XÚÈˆ¸)®8) ¸)­¸)âø)©ø)ª8)áø)¬8)§8)ª8)ãx)«È8)ªø)áø)¬8)©8)©¸)¯ø)ª‹‘YHˆ¸)®8)«¸)«ø)¯8)®8)à8)«¸)¯ˆ‹“Ü™\œÈ[›š[™Èİ]ˆ¸)«¸)áø)«ø)¯8)¯¸)©ˆ8)­¸)áø)­È8)®x)¦¸)ãx)¦ø)áÈ8)£ø)«¸)ª8)¡¸)©¸)áø)­ˆ‹“›ÈÜ™\œÈ˜XÚÙYˆˆ¸)¥x)âø)ª8)âÈ8)¡¸)©¸)áø)­¸)áø)¬8)©8)©x)ãx)«È8)¬8)¯¸)¥¸)¯ˆ8)®x)«ø)¯8)ª8)¯ø)i‹•\Hˆ¸)©ø)¬8)ª‹ÛÛXİˆ¸)«ø)âø)¥ø)¯¸)«ø)âø)¥È‹‘™YHYHˆ¸)«8)¥x)áø)«ø)¯8)¯ˆ8)ªø)¯È‹”™Y™\œÈˆ¸)ª¸)¦ø)ª8)ãx)©¸)áø)¬8)«ø)âø)¥ø)¯¸)«ø)âø)¥ø)«¸)¯¸)©ø)ãx)«ø)«ˆ‹”™Y™\œ™YHˆ¸)¬8)áø)ªø)¯¸)¬8)¥x)¬8)áø)¦ø)áø)ª‹ÛY[YÙ\Èˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ8)ª¸)âø)¬8)ãx)§ø)¯¸)¬ˆ8)ª¸)àø)­ø)ãx)¨8)¯ˆ‹”™]›ÚÙHˆ¸)ª¸)ãx)¬8)«8)áø)­¸)¯¸)©ø)¯ø)¥x)¯¸)¬8)«8)¯¸)©8)¯ø)¬ˆ8)¥x)¬8)àx)ª‹ÛÜHˆ¸)¥x)ª¸)¯È8)¥x)¬8)àx)ª‹’\İÜHİ[[X\Hˆ¸)«¸)¯¸)«¸)¬¸)¯¸)¬8)¡ø)©8)¯ø)®x)¯¸)®8)áø)¬8)®8)¯¸)¬8)¯¸) ¸)­ˆ‹ÛY[[Y[[™Hˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)áø)¬8)¥x)¯¸)¬8)ãx)«ø)¥x)ãx)¬8)«¸)áø)¬8)©ø)¯¸)¬8)¯¸)«8)¯¸)®x)¯ø)¥x)©8)¯ˆ‹“›È\İÜHY]ˆˆ¸)£ø)¥¸)ª8)¤È8)¥x)âø)ª8)âÈ8)¡ø)©8)¯ø)®x)¯¸)®8)ª8)áø)¡ø)i‹ÛY[š[HX[˜YÙ[Y[ˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)áø)¬8)ªø)¯¸)¡ø)¬ˆ8)«8)ãx)«ø)«8)®8)ãx)©x)¯¸)ª¸)ª8)¯ˆ‹Yš[Hˆ¸)ªø)¯¸)¡ø)¬ˆ8)«ø)âø)¥È8)¥x)¬8)àx)ª‹”\ÚXØ[š[\Èˆ¸)¥x)¯¸)¥ø)§8)áø)¬8)ªø)¯¸)¡ø)¬ˆ‹‘š[\Èİ]ˆ¸)«8)¯¸)¡ø)¬8)áÈ8)ª8)áø)¤ø)«ø)¯8)¯ˆ8)ªø)¯¸)¡ø)¬ˆ‹‘š[\ÈZ\ÜÚ[™Èˆ¸)ª8)¯ø)¥¸)âø) x)§8)ªø)¯¸)¡ø)¬ˆ‹‘Øİ[Y[ÈZ\ÜÚ[™Èˆ¸)¡x)ª8)àx)ª¸)®8)ãx)©x)¯ø)©8)ª8)©x)¯È‹”[\İˆ¸)ªø)¯¸)¡ø)¬ˆ8)ª¸)ãx)¬8)®8)ãx)©8)àx)©8)¯ø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯ˆ‹”XÙ\È8 %›Û\œÈ	ˆØÚÙ\œÈˆ¸)ªø)¯¸)¡ø)¬¸)áø)¬8)®8)ãx)©x)¯¸)ª8 %8)ªø)âø)¬¸)ãx)¨x)¯¸)¬8)¤È8)¡¸)¬¸)«¸)¯¸)¬8)¯È‹‘š[H›Ëˆˆ¸)ªø)¯¸)¡ø)¬ˆ8)ª8)«¸)ãx)«8)¬‹‘›Û\ˆÈØÚÙ\ˆˆ¸)ªø)âø)¬¸)ãx)¨x)¯¸)¬È8)¡¸)¬¸)«¸)¯¸)¬8)¯È‹“İ]ÈÈÚ[˜ÙHˆ¸)«ø)¯¸) x)¬8)¥x)¯¸)¦ø)áÈÈ8)ª8)áø)¤ø)«ø)¯8)¯¸)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹”\ÚXØ[š[H™YÚ\İ\ˆˆ¸)¥x)¯¸)¥ø)§8)áø)¬8)ªø)¯¸)¡ø)¬ˆ8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬‹‘Øİ[Y[™YÚ\İ\ˆˆ¸)ª8)©x)¯È8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬‹‘Øİ[Y[ˆ¸)ª8)©x)¯È‹“[šÈÈXÙHˆ¸)¬¸)¯ø) ¸)¥HÈ8)®8) ¸)¬8)¥x)ãx)­ø)¨ø)áø)¬8)®8)ãx)©x)¯¸)ª‹•š\ÚXš[]Hˆ¸)©¸)àø)­¸)ãx)«ø)«¸)¯¸)ª8)©8)¯ˆ‹•X[Hˆ¸)©¸)¬ˆ‹“Û›HYHˆ¸)­¸)àx)©ø)àH8)¡¸)«¸)¯È‹‘Øİ[Y[ÚXÚÛ\İˆ¸)ª8)©x)¯ø)¬8)«ø)¯¸)¦¸)¯¸)¡ø)©8)¯¸)¬¸)¯ø)¥x)¯ˆ‹“Z\ÜÚ[™Èˆ¸)¡x)ª8)àx)ª¸)®8)ãx)©x)¯ø)©‹”™XÙZ]™Yˆ¸)ª¸)¯¸)¤ø)«ø)¯8)¯ˆ8)¥ø)áø)¦ø)áÈ‹“›İ\XØX›Hˆ¸)ª¸)ãx)¬8)«ø)âø)§8)ãx)«È8)ª8)«ø)¯‹\ÚÈÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)áø)¬8)¥x)¯¸)¦ø)áÈ8)¦¸)¯¸)¡ø)àx)ª‹“›ÈZ\ÜÚ[™ÈØİ[Y[Ëˆ<'ã¢Hˆ¸)¥x)âø)ª8)âÈ8)ª8)©x)¯È8)«8)¯¸)¥x)¯È8)ª8)áø)¡ø)i<'ã¢H‹“™^Ûİ\œÙHÙˆXİ[Ûˆˆ¸)ª¸)¬8)«8)¬8)ãx)©8)à8)¥x)¬8)¨ø)à8)«ø)¯‹‘Y]™^Xİ[Ûˆˆ¸)ª¸)¬8)«8)¬8)ãx)©8)à8)¥x)¬8)¨ø)à8)«ø)¯8)®8)«¸)ãx)ª¸)¯¸)©¸)ª8)¯ˆ8)¥x)¬8)àx)ª‹•ZÙHÚ\™ÙHˆ¸)©¸)¯¸)«ø)¯8)¯ø)©8)ãx)«8)¥ø)ãx)¬8)®x)¨È8)¥x)¬8)àx)ª‹“›ÈXİ]š]HY]ˆˆ¸)£ø)¥¸)ª8)¤È8)¥x)âø)ª8)âÈ8)¥x)¯¸)¬8)ãx)«ø)¥x)ãx)¬8)«ˆ8)ª8)áø)¡ø)i‹’X\š[™È™[Z[™\ˆˆ¸)­¸)àx)ª8)¯¸)ª8)¯ø)¬8)®8)ãx)«¸)¬8)¨ø)«8)¯¸)¬8)ãx)©8)¯ˆ‹”^[Y[™[Z[™\ˆˆ¸)ªø)¯È8)ª¸)¬8)¯ø)­¸)âø)©ø)áø)¬8)®8)ãx)«¸)¬8)¨ø)«8)¯¸)¬8)ãx)©8)¯ˆ‹‘Øİ[Y[™YYYˆ¸)ª¸)ãx)¬8)«ø)¯8)âø)§8)ª8)à8)«ø)¯8)ª8)©x)¯ø)¬8)¡x)ª8)àx)¬8)âø)©È‹“›İYHÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)¥x)áÈ8)«8)¯¸)¬8)ãx)©8)¯ˆ8)©¸)¯ø)ª‹•Ú]Ğ\ˆ¸)®x)âø)«ø)¯8)¯¸)§ø)®8)¡x)ãx)«ø)¯¸)ªˆ‹”ÓTÈˆ¸)£ø)®8)£ø)«¸)£ø)®‹”Ù[™ˆ¸)ª¸)¯¸)¨8)¯¸)ª‹“İ]›Şˆ¸)¡¸)¢x)§ø)«8)¥x)ãx)®‹”Ù[ˆ¸)ª¸)¯¸)¨8)¯¸)ª8)âÈ8)®x)«ø)¯8)áø)¦ø)áÈ‹”]Y]YYˆ¸)®8)¯¸)¬8)¯ø)©8)áÈ8)¡¸)¦ø)áÈ‹‘˜Z[Yˆ¸)«8)ãx)«ø)¬8)ãx)©H‹‘˜Yˆ¸)¥¸)®8)¨x)¯8)¯ˆ‹“›ÈX\š[™ÜÈ[ˆH™^ˆ^\Ëˆˆ¸)¡¸)¥ø)¯¸)«¸)à8)ê8)©¸)¯ø)ª8)áÈ8)¥x)âø)ª8)âÈ8)­¸)àx)ª8)¯¸)ª8)¯È8)ª8)©x)¯ø)«x)àx)¥x)ãx)©8)ª8)áø)¡ø)i‹“›È^[Y[ÈYKˆˆ¸)¥x)âø)ª8)âÈ8)ªø)¯È8)«8)¥x)áø)«ø)¯8)¯ˆ8)ª8)áø)¡ø)i‹“›İ[™ÈÙ[Y]ˆˆ¸)£ø)¥¸)ª8)¤È8)¥x)âø)ª8)âÈ8)«8)¯¸)¬8)ãx)©8)¯ˆ8)ª¸)¯¸)¨8)¯¸)ª8)âø)¬8)©8)©x)ãx)«È8)ª8)áø)¡ø)i‹‘œ›ÛHˆ¸)­¸)àx)¬8)àx)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹•Èˆ¸)­¸)áø)­ø)áø)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹[Ûİ[œÙ[ˆ¸)®8)«8)©¸)¯¸)«ø)¯8)¯ø)©8)ãx)«8)ª¸)ãx)¬8)¯¸)ª¸)ãx)©8)«8)ãx)«ø)¥x)ãx)©8)¯È‹”š[ÈØ]™Hˆˆ¸)ª¸)ãx)¬8)¯ø)ª8)ãx)§ÈÈˆ8)®8) ¸)¬8)¥x)ãx)­ø)¨È‹‘^ÜÔÕˆˆÔÕˆ8)£ø)¥x)ãx)®8)ª¸)âø)¬8)ãx)§È‹”[›š[™ÈØ\Ù\ÈHÛİ\ˆ¸)¡¸)©¸)¯¸)¬¸)©8)¡x)ª8)àx)«ø)¯¸)«ø)¯8)à8)¦¸)¬¸)«¸)¯¸)ª8)«¸)¯¸)«¸)¬¸)¯ˆ‹‘™Y\ÈYHHÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ8)¡x)ª8)àx)«ø)¯¸)«ø)¯8)à8)«8)¥x)áø)«ø)¯8)¯ˆ8)ªø)¯È‹‘™Y\ÈYH
+İÛ™\‹\š]˜]JHˆ¸)«8)¥x)áø)«ø)¯8)¯ˆ8)ªø)¯È
+8)­¸)àx)©ø)àH8)«¸)¯¸)¬¸)¯ø)¥x)áø)¬8)§8)ª8)ãx)«ÊH‹“›È›İÜÈ›Üˆ\ÙHš[\œËˆˆ¸)£ø)¡È8)ªø)¯ø)¬¸)ãx)§ø)¯¸)¬8)áÈ8)¥x)âø)ª8)âÈ8)®8)¯¸)¬8)¯È8)ª8)áø)¡ø)i‹Ûİ\\İÈ8 %X]ÚYX]\œÈˆ¸)¡¸)©¸)¯¸)¬¸)©8)áø)¬8)¥x)¯¸)¬8)ãx)«ø)©8)¯¸)¬¸)¯ø)¥x)¯ˆ8 %8)«¸)¯ø)¬¸)áÈ8)«ø)¯¸)¤ø)«ø)¯8)¯ˆ8)«¸)¯¸)«¸)¬¸)¯ˆ‹”İ\™[YHÛİ\Ø]\ÙH\İÈX]ÚYÈ[İ\ˆØ\Ù\Ëˆ™\šYHÛˆHÙ™šXÚX[\İ™Y›Ü™HÛİ\ˆˆ¸)®8)àx)ª¸)ãx)¬8)¯ø)«ˆ8)¥x)âø)¬8)ãx)§ø)áø)¬8)¥x)¯¸)¬8)ãx)«ø)©8)¯¸)¬¸)¯ø)¥x)¯¸)¬8)®8)¦x)ãx)¥ø)áÈ8)¡¸)ª¸)ª8)¯¸)¬8)«¸)¯¸)«¸)¬¸)¯¸)¬8)«¸)¯ø)¬ˆ8)©¸)áø)¥¸)¯¸)ª8)âÈ8)®x)«ø)¯8)áø)¦ø)áø)i8)¡¸)©¸)¯¸)¬¸)©8)áÈ8)«ø)¯¸)¤ø)«ø)¯8)¯¸)¬8)¡¸)¥ø)áÈ8)®8)¬8)¥x)¯¸)¬8)¯È8)©8)¯¸)¬¸)¯ø)¥x)¯¸)«ø)¯8)«ø)¯¸)¦¸)¯¸)¡È8)¥x)¬8)àx)ª8)i‹“›Èİ\™[YHÛİ\\İ[™ÜÈX]ÚYÙ^KˆYÙHÛİ\]\Èİ^H[ˆHX\Kˆˆ¸)¡¸)§8)®8)àx)ª¸)ãx)¬8)¯ø)«ˆ8)¥x)âø)¬8)ãx)§ø)áø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯¸)«ø)¯8)¥x)âø)ª8)âÈ8)«¸)¯ø)¬ˆ8)ª¸)¯¸)¤ø)«ø)¯8)¯ˆ8)«ø)¯¸)«ø)¯8)ª8)¯ø)i8)§8)§8)¡¸)©¸)¯¸)¬¸)©8)áø)¬8)©8)¯¸)¬8)¯ø)¥ˆ8)¨x)¯¸)«ø)¯8)áø)¬8)¯ø)©8)áÈ8)©¸)áø)¥¸)àx)ª8)i‹‘^HX]Ú\È™]™\ˆ]]ËX[\ˆÛÛ™š\›HÛ›HYˆ\È\È[H[İ\ˆØ\ÙKˆˆ¸)¡x)ª8)¯ø)­¸)ãx)¦¸)¯ø)©8)«¸)¯ø)¬ˆ8)©x)áø)¥x)áÈ8)®8)ãx)«8)«ø)¯8) ¸)¥x)ãx)¬8)¯ø)«ø)¯8)®8)©8)¬8)ãx)¥x)«8)¯¸)¬8)ãx)©8)¯ˆ8)«ø)¯¸)«ø)¯8)ª8)¯¸)i8)£ø)§ø)¯È8)¡¸)ª¸)ª8)¯¸)¬8)«¸)¯¸)«¸)¬¸)¯ˆ8)ª8)¯ø)­¸)ãx)¦¸)¯ø)©8)®x)¬¸)áø)¡È8)«¸)¯ø)¬¸)§ø)¯È8)¥ø)ãx)¬8)®x)¨È8)¥x)¬8)àx)ª8)i‹ÛÛ™š\›H[˜Ù\Z[ˆX]Ú\Èˆ¸)¡x)ª8)¯ø)­¸)ãx)¦¸)¯ø)©8)«¸)¯ø)¬ˆ8)«ø)¯¸)¦¸)¯¸)¡È8)¥x)¬8)àx)ª‹”Û™Hˆ¸)ªø)âø)ª‹Y™\ÜÈˆ¸)¨8)¯ø)¥x)¯¸)ª8)¯ˆ‹ÛY[\Hˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)áø)¬8)©ø)¬8)ª‹ÛÛXİ™Y™\™[˜ÙHˆ¸)ª¸)¦ø)ª8)ãx)©¸)áø)¬8)«ø)âø)¥ø)¯¸)«ø)âø)¥ø)«¸)¯¸)©ø)ãx)«ø)«ˆ‹Ø\ÙH\Hˆ¸)«¸)¯¸)«¸)¬¸)¯¸)¬8)©ø)¬8)ª‹Ø\ÙH[X™\ˆˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)ª8)«¸)ãx)«8)¬‹Ø\ÙHYX\ˆˆ¸)«¸)¯¸)«¸)¬¸)¯¸)¬8)®8)¯¸)¬ˆ‹‘\İšXİˆ¸)§8)áø)¬¸)¯ˆ‹“™^X\š[™È]Hˆ¸)ª¸)¬8)«8)¬8)ãx)©8)à8)­¸)àx)ª8)¯¸)ª8)¯ø)¬8)©8)¯¸)¬8)¯ø)¥ˆ‹’X\š[™È\œÜÙHˆ¸)­¸)àx)ª8)¯¸)ª8)¯ø)¬8)¥x)¯¸)¬8)ãx)«ø)¥x)ãx)¬8)«ˆ‹‘š[H[X™\ˆˆ¸)ªø)¯¸)¡ø)¬ˆ8)ª8)«¸)ãx)«8)¬‹‘YH]Hˆ¸)®8)«¸)«ø)¯8)®8)à8)«¸)¯ˆ‹“›İ\Èˆ¸)ª8)âø)§È‹‘^H\İˆ¸)©¸)¯ø)ª8)áø)¬8)¥x)¯¸)¬8)ãx)«ø)©8)¯¸)¬¸)¯ø)¥x)¯ˆ‹”\\ˆ[\İˆ¸)¥x)¯¸)¥ø)§8)áø)¬8)ªø)¯¸)¡ø)¬ˆ8)ª¸)ãx)¬8)®8)ãx)©8)àx)©8)¯ø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯ˆ‹ÛY[\İÜHİ[[X\Hˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)áø)¬8)«¸)¯¸)«¸)¬¸)¯¸)¬8)¡ø)©8)¯ø)®x)¯¸)®8)áø)¬8)®8)¯¸)¬8)¯¸) ¸)­ˆ‹“›İ[™È\İYÙ^Kˆˆ¸)¡¸)§8)¥x)âø)ª8)âÈ8)­¸)àx)ª8)¯¸)ª8)¯È8)©8)¯¸)¬¸)¯ø)¥x)¯¸)«x)àx)¥x)ãx)©8)ª8)áø)¡ø)i‹“›İ[™ÈÛ[Üœ›İÈY]ˆˆ¸)¡¸)¥ø)¯¸)«¸)à8)¥x)¯¸)¬¸)áø)¬8)§8)ª8)ãx)«È8)£ø)¥¸)ª8)âÈ8)¥x)¯ø)¦ø)àH8)©8)¯¸)¬¸)¯ø)¥x)¯¸)«x)àx)¥x)ãx)©8)ª8)áø)¡ø)i‹“›Èš[\ÈÈ[›ÜˆÛ[Üœ›İËˆˆ¸)¡¸)¥ø)¯¸)«¸)à8)¥x)¯¸)¬¸)áø)¬8)§8)ª8)ãx)«È8)ª¸)ãx)¬8)®8)ãx)©8)àx)©8)¥x)¬8)¯¸)¬8)ªø)¯¸)¡ø)¬ˆ8)ª8)áø)¡ø)i‹“›ÈXÙ\ÈY]ˆˆ¸)£ø)¥¸)ª8)âÈ8)¥x)âø)ª8)âÈ8)®8) ¸)¬8)¥x)ãx)­ø)¨ø)®8)ãx)©x)¬ˆ8)ª8)©x)¯ø)«x)àx)¥x)ãx)©8)ª8)áø)¡ø)i‹“›ÈØİ[Y[È™YÚ\İ\™Yˆˆ¸)¥x)âø)ª8)âÈ8)ª8)©x)¯È8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬8)áÈ8)«ø)âø)¥È8)¥x)¬8)¯ˆ8)®x)«ø)¯8)ª8)¯ø)i‹“İ™\šY]Èˆ¸)®8)¯¸)¬8)®8) ¸)¥x)ãx)­ø)áø)ªˆ‹”˜XİXÙHˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ8)ª¸)¬8)¯ø)¦¸)¯¸)¬¸)ª8)¯ˆ‹ÛY[È	ˆš[\Èˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ8)¤È8)ªø)¯¸)¡ø)¬ˆ‹Ú[X™\ˆÜÈˆ¸)¦¸)áø)«¸)ãx)«8)¯¸)¬8)ª¸)¬8)¯ø)¦¸)¯¸)¬¸)ª8)¯ˆ‹’[œÚYÚÈˆ¸)«8)¯ø)­¸)ãx)¬¸)áø)­ø)¨È‹‘X\Hˆ¸)¨x)¯¸)«ø)¯8)áø)¬8)¯È‹‘š[\Èˆ¸)ªø)¯¸)¡ø)¬ˆ‹”™[Z[™\œÈˆ¸)®8)ãx)«¸)¬8)¨ø)«8)¯¸)¬8)ãx)©8)¯ˆ‹Xİ]š]Hˆ¸)¥x)¯¸)¬8)ãx)«ø)¥x)ãx)¬8)«ˆ‹‘]™\HÛY[Ø\ÙKÛİ[œÙ[ØÚÙ\‹YH[™™^Xİ[Ûˆˆ¸)®8)«8)«¸)¥x)ãx)¥x)áø)¬‹8)«¸)¯¸)«¸)¬¸)¯‹8)©¸)¯¸)«ø)¯8)¯ø)©8)ãx)«8)ª¸)ãx)¬8)¯¸)ª¸)ãx)©8)ªø)¯¸)¡ø)¬¸)áø)¬8)®8)ãx)©x)¯¸)ª8)«8)¥x)áø)«ø)¯8)¯ˆ8)¤È8)ª¸)¬8)«8)¬8)ãx)©8)à8)¥x)¬8)¨ø)à8)«ø)¯‹“\İYÙ^KÛ[Üœ›İÈœšYYˆ[™Ü™\œÈ[›š[™Èİ]ˆ¸)¡¸)§8)¥x)áø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯‹8)¡¸)¥ø)¯¸)«¸)à8)¥x)¯¸)¬¸)áø)¬8)®8)¯¸)¬8)®8) ¸)¥x)ãx)­ø)áø)ªˆ8)¤È8)«¸)áø)«ø)¯8)¯¸)©ˆ8)­¸)áø)­È8)®x)¤ø)«ø)¯8)¯ˆ8)¡¸)©¸)áø)­ˆ‹‘^KÙYZÈ[™[ÛÛİ\X\Hˆ¸)©¸)¯ø)ª8)®8)ª¸)ãx)©8)¯¸)®H8)¤È8)«¸)¯¸)®8)áø)¬8)¡¸)©¸)¯¸)¬¸)©8)¨x)¯¸)«ø)¯8)áø)¬8)¯È‹”İ\™[YHÛİ\Ø]\ÙH\İÈ[™ÛÛ™š\›H]Y]YHˆ¸)®8)àx)ª¸)ãx)¬8)¯ø)«ˆ8)¥x)âø)¬8)ãx)§ø)áø)¬8)¥x)¯¸)¬8)ãx)«ø)©8)¯¸)¬¸)¯ø)¥x)¯ˆ8)¤È8)«ø)¯¸)¦¸)¯¸)¡ø)«ø)¯8)áø)¬8)®8)¯¸)¬8)¯È‹Ø\ÙH™YÚ\İ\ˆXÜ›ÜÜÈ[Ûİ\Ş\İ[\Èˆ¸)®8)«8)¡¸)©¸)¯¸)¬¸)©8)«8)ãx)«ø)«8)®8)ãx)©x)¯¸)¬8)«¸)¯¸)«¸)¬¸)¯ˆ8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬‹”™KYš[[™ÈX]\œÈ[™ÛÛ™›XİÚXÚÈˆ¸)©¸)¯¸)«ø)¯8)áø)¬8)áø)¬8)¡¸)¥ø)áø)¬8)«8)¯ø)­ø)«ø)¯8)¤È8)®8)ãx)«8)¯¸)¬8)ãx)©x)áø)¬8)®8) ¸)¦8)¯¸)©8)«ø)¯¸)¦¸)¯¸)¡È‹Ú[X™\ˆ\ÚÜË™]šY]È[™\ÜÚYÛ›Y[ˆ¸)¦¸)áø)«¸)ãx)«8)¯¸)¬8)áø)¬8)¥x)¯¸)§8)ª¸)¬8)ãx)«ø)¯¸)¬¸)âø)¦¸)ª8)¯ˆ8)¤È8)«8)¬8)¯¸)©¸)ãx)©ˆ‹ÛY[š[\Ë\İÜH[™˜[[˜Ù\Èˆ¸)«¸)¥x)ãx)¥x)áø)¬¸)áø)¬8)ªø)¯¸)¡ø)¬‹8)¡ø)©8)¯ø)®x)¯¸)®8)¤È8)«8)¥x)áø)«ø)¯8)¯ˆ‹”\ÚXØ[š[H™YÚ\İ\‹ØÚÙ\œÈ[™[\İˆ¸)¥x)¯¸)¥ø)§8)áø)¬8)ªø)¯¸)¡ø)¬ˆ8)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬8)¡¸)¬¸)«¸)¯¸)¬8)¯È8)¤È8)ª¸)ãx)¬8)®8)ãx)©8)àx)©8)¯ø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯ˆ‹•X[Kİ\\š\Ú[Ûˆ[™Ú[X™\ˆÙ][™ÜÈˆ¸)©¸)¬‹8)©8)©8)ãx)©8)ãx)«8)¯¸)«8)©ø)¯¸)ª8)¤È8)¦¸)áø)«¸)ãx)«8)¯¸)¬8)®8)áø)§ø)¯ø) ¸)®‹’X\š[™È[™^[Y[™[Z[™\œÈÈÙ[™ˆ¸)ª¸)¯¸)¨8)¯¸)ª8)âø)¬8)§8)ª8)ãx)«È8)­¸)àx)ª8)¯¸)ª8)¯È8)¤È8)ªø)¯È8)ª¸)¬8)¯ø)­¸)âø)©ø)áø)¬8)®8)ãx)«¸)¬8)¨ø)«8)¯¸)¬8)ãx)©8)¯ˆ‹•ÚÈYÚ]8 %ZÙHÚ\™ÙHœ›ÛHHÙÈˆ¸)¥x)áÈ8)¥x)à8)¥x)¬8)áø)¦ø)áø)ª8 %8)¬¸)¥È8)©x)áø)¥x)áÈ8)©¸)¯¸)«ø)¯8)¯ø)©8)ãx)«8)ª8)¯ø)ª‹”™YÚ\İ\œËYÚ[™ËÛÜšÛØY[™^ÜÈˆ¸)¬8)áø)§8)¯ø)®8)ãx)§ø)¯¸)¬8)«8)¥x)áø)«ø)¯8)¯¸)¬8)«8)«ø)¯8)®8)¥x)¯¸)§8)áø)¬8)¦¸)¯¸)ªˆ8)¤È8)£ø)¥x)ãx)®8)ª¸)âø)¬8)ãx)§È‹ÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ‹Ø\ÙHˆ¸)«¸)¯¸)«¸)¬¸)¯ˆ‹“™^X\š[™Èˆ¸)ª¸)¬8)«8)¬8)ãx)©8)à8)­¸)àx)ª8)¯¸)ª8)¯È‹‘š[H›Û\ˆÈØÚÙ\ˆˆ¸)ªø)âø)¬¸)ãx)¨x)¯¸)¬È8)¡¸)¬¸)«¸)¯¸)¬8)¯È‹“™^Xİ[Ûˆˆ¸)ª¸)¬8)«8)¬8)ãx)©8)à8)¥x)¬8)¨ø)à8)«ø)¯‹“›İYHˆ¸)«8)¯¸)¬8)ãx)©8)¯ˆ8)©¸)¯ø)ª‹”\Y\Èˆ¸)ª¸)¥x)ãx)­ø)®8)«¸)à¸)®H‹‘\ØÜš\[Ûˆˆ¸)«8)¯ø)«8)¬8)¨È‹[[İ[ˆ¸)ª¸)¬8)¯ø)«¸)¯¸)¨È‹‘]Hˆ¸)©8)¯¸)¬8)¯ø)¥ˆ‹’[ˆš[Hˆ¸)ªø)¯¸)¡ø)¬¸)áÈ8)¡¸)¦ø)áÈ‹•Û[Üœ›İÈˆ¸)¡¸)¥ø)¯¸)«¸)à8)¥x)¯¸)¬ˆ‹š[[™Èˆ¸)«8)¯ø)¬¸)¯ø) ˆ‹”][İ][Ûˆˆ¸)¥x)âø)§ø)áø)­¸)ª‹”][İ][ÛœÈˆ¸)¥x)âø)§ø)áø)­¸)ª‹’[›ÚXÙHˆ¸)¡ø)ª8)«x)«ø)¯8)áø)®‹’[›ÚXÙ\Èˆ¸)¡ø)ª8)«x)«ø)¯8)áø)®‹“İ]İ[™[™Èˆ¸)«8)¥x)áø)«ø)¯8)¯ˆ‹”ZYˆ¸)ª¸)¬8)¯ø)­¸)âø)©ø)¯ø)©‹’[›ÚXÙYˆ¸)¡ø)ª8)«x)«ø)¯8)áø)®8)¥x)¬8)¯ˆ‹‘™YHYÜ™YYˆ¸)®8)«¸)ãx)«¸)©8)ªø)¯È‹”\X[^[Y[ˆ¸)¡¸) ¸)­¸)¯ø)¥H8)ª¸)¬8)¯ø)­¸)âø)©È‹”™XÛÜ™\X[^[Y[ˆ¸)¡¸) ¸)­¸)¯ø)¥H8)ª¸)¬8)¯ø)­¸)âø)©È8)¬¸)¯ø)¥¸)àx)ª‹Ü™X]H][İ][Ûˆˆ¸)¥x)âø)§ø)áø)­¸)ª8)©8)â8)¬8)¯È8)¥x)¬8)àx)ª‹Ü™X]H[›ÚXÙHˆ¸)¡ø)ª8)«x)«ø)¯8)áø)®8)©8)â8)¬8)¯È8)¥x)¬8)àx)ª‹ÛÛ™\È[›ÚXÙHˆ¸)¡ø)ª8)«x)«ø)¯8)áø)®8)áÈ8)¬8)à¸)ª¸)¯¸)ª8)ãx)©8)¬8)¥x)¬8)àx)ª‹”^[Y[\İÜHˆ¸)ª¸)¬8)¯ø)­¸)âø)©ø)áø)¬8)¡ø)©8)¯ø)®x)¯¸)®‹Ø\Úˆ¸)ª8)¥ø)©ˆ‹˜[šÈˆ¸)«8)ãx)«ø)¯¸) ¸)¥H‹Ú\]YHˆ¸)¦¸)áø)¥H‹[[İ[™XÙZ]™Yˆ¸)ª¸)ãx)¬8)¯¸)ª¸)ãx)©8)ª¸)¬8)¯ø)«¸)¯¸)¨È‹•İ[ZYˆ¸)«¸)âø)§È8)ª¸)¬8)¯ø)­¸)âø)©ø)¯ø)©‹”š[[›ÚXÙHˆ¸)¡ø)ª8)«x)«ø)¯8)áø)®8)ª¸)ãx)¬8)¯ø)ª8)ãx)§È‹”š[™XÙZ\ˆ¸)¬8)®8)¯ø)©ˆ8)ª¸)ãx)¬8)¯ø)ª8)ãx)§È‹”Ù[™^[Y[™[Z[™\ˆˆ¸)ªø)¯È8)ª¸)¬8)¯ø)­¸)âø)©ø)áø)¬8)®8)ãx)«¸)¬8)¨ø)«8)¯¸)¬8)ãx)©8)¯ˆ8)ª¸)¯¸)¨8)¯¸)ª‹“X\šÈX\™ˆ¸)­¸)àx)ª8)¯¸)ª8)¯È8)®8)«¸)ãx)ª¸)ª8)ãx)ª‹”ÙX\˜Úˆ¸)¡x)ª8)àx)®8)ª8)ãx)©ø)¯¸)ª‹“™]ÈØ\ÙHˆ¸)ª8)©8)àx)ª8)«¸)¯¸)«¸)¬¸)¯ˆ‹•šY]ÈÛY[ˆ¸)«¸)¥x)ãx)¥x)áø)¬ˆ8)©¸)áø)¥¸)àx)ª‹‘^Hˆ¸)©¸)¯ø)ª‹•ÙYZÈˆ¸)®8)ª¸)ãx)©8)¯¸)®H‹“[Ûˆ¸)«¸)¯¸)®‹’X\š[™Èˆ¸)­¸)àx)ª8)¯¸)ª8)¯È‹Y›İ\›™Yˆ¸)«¸)àx)¬¸)©8)«8)¯ÈŸNÂ˜ÛÛœİS—ÓPT^ßNÓØš™Xİ™[šY\Ê“—ÓPT
+K™›Ü‘XXÚ
+
+Ù[‹—JOOÚYŠJˆ[ˆS—ÓPT
+JQS—ÓPTØ—OY[ŸJNÂ‹Êˆ^Xİ\™\İÜ™H^Y\ˆ™]™\œÙK[X\[Û™HØ[››İ[™È˜[œÛ][Ûˆ
+\XØ]Bˆ˜[™ÛH˜[Y\ÈÛÛYKŞ[X›Û™Yš^\ËØÛÛ\ÜÚ]\ËØÛİ[ÈÛ‰İ^Xİ[X]Ú
+KˆÛÈ™[Y[X™\ˆXXÚ›ÙIÜÈÜšYÚ[˜[[™Û\Ú™Y›Ü™Hš\œİ˜[œÛ][™È]ˆ
+‹Â›]S‘ÏIÙ[‰Îİ^ÓS‘Ï[ØØ[İÜ˜YÙK™Ù]][J	ÛZ[™YØ[[[™ÉÊOOOIØ›‰ÏÉØ›‰Î‰Ù[‰ßXØ]Ú
+J^ßB˜ÛÛœİÛÜšYÕ^[™]ÈÙXZÓX\
+
+KÛÜšYĞ][™]ÈÙXZÓX\
+
+NÂ›]ÛÜšYÕ]O[[Ø›•]O[[Â™[˜İ[ÛˆİÛÜ™JÛÜ™KX\
+^ÂˆYŠX\ØÛÜ™WJ\™]\›ˆX\ØÛÜ™WNÂˆËÈŞ[X›ÛÙ[[ÚšH™Yš^Z]\ˆØÜš\ˆ¼'å%[\ÈˆÈŠÈYØ\ÙHˆÈ¼'å%8)®8)©8)¬8)ãx)¥x)«8)¯¸)¬8)ãx)©8)¯ˆ‚ˆ]OXÛÜ™K›X]Ú
+×Š×—ÓWÓŸWJÊJ×××JÊIİJNÂˆYŠI‰›X\ÛVÌ—Kš[J
+WJ\™]\›ˆVÌWJÛX\ÛVÌ—Kš[J
+WNÂˆËÈ˜Z[[™ÈÛİ[È[˜İX][Ûˆ[\È
+ŠH‹Ø\ÙH™YÚ\İ\ˆ0­È›İÊÊHˆ[™Y™[İËÛÜÙNˆ‚ˆOXÛÜ™K›X]Ú
+×Š×××JÏÊJÊ—
+
+×
+_Ê×
+ßÊ–Î»ï&—_Ê–Ë¸ )—JÊIÊNÂˆYŠI‰›X\ÛVÌWKš[J
+WJ\™]\›ˆVÌWKš[J
+JÛVÌ—NÂˆËÈÛÛ\ÜÚ]HX™[Îˆ“İ™\šY]È8 .ˆİX]H‹ÛY[0­ÈÛİ[œÙ[‹H8 %ˆ‚ˆÛÛœİ\ÏXÛÜ™KœÜ]
+ÊÊ–ø .°­ø %8 $×WÊŸÊ××ÊÊKÊNÂˆYŠ\Ë›[™İŒJ^Âˆ]Ú[™ÙYY˜[ÙNÂˆÛÛœİİ]\\Ë›X\
+uã5¶‰ËkºwµçYK˜Û\ÜÓ\İœ™[[İ™J	ÜØÜ›Û[ØÚÙY	ÊNÚ[˜Û\ÜÓ\İœ™[[İ™J	ÜØÜ›Û[ØÚÙY	ÊNÂˆ›ÙKœİ[KÜIÉÎÂˆYŠÜØ]™YØÜ›ÛHO[[
+^İ^İÚ[™İËœØÜ›ÛÊÜØ]™YØÜ›ÛJ_XØ]Ú
+J^ß_BˆÜØ]™YØÜ›ÛO[[_BÚ[™İËœŞ[˜ÔØÜ›ÛØÚÏ\Ş[˜ÔØÜ›ÛØÚÎÂ‹ÊˆÜ˜\˜]Ù\ˆÜ[‹ØÛÜÙH
+Ø\ÙQ]Z[ØÛY[]Z[Ø[Ü[‘˜]Ù\ÈÛÛYHÙ]\Ü^H\™XİJH
+‹Â˜ÛÛœİÛÜ[‘˜]Ù\[Ü[‘˜]Ù\‹ØÛÜÙQ˜]Ù\XÛÜÙQ˜]Ù\Â›Ü[‘˜]Ù\Y[˜İ[ÛŠ[
+^×ÛÜ[‘˜]Ù\Š[
+NØÛÛœİYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙ˜]Ù\‰ÊNÂˆYŠŠY‹œØÜ›ÛÜLÙ[š[˜ÙPÛXÚØX›JŠNÜŞ[˜ÔØÜ›ÛØÚÊ
+_NÂ˜ÛÜÙQ˜]Ù\Y[˜İ[ÛŠ
+^×ØÛÜÙQ˜]Ù\Š
+NÜŞ[˜ÔØÜ›ÛØÚÊ
+_NÂ‹ÊˆX[ÙÜÎˆ˜]]™HÚİÓ[Ù[ØÚÜÈ[ˆ™X[œ›İÜÙ\œË]›ÙHİ[ÚZ[œÈ[ˆÛÛYNÈØÚÈ^XÚ]H
+‹Â–ÉÈÙÉË	ÈÙÌ‰×K™›Ü‘XXÚ
+Ù[OØÛÛœİYØİ[Y[œ]Y\TÙ[XİÜŠÙ[
+NÚYŠY
+\™]\›Âˆ˜Y]™[\İ[™\Š	ØÛÜÙIË
+
+OOœÙ][Y[İ]
+Ş[˜ÔØÜ›ÛØÚË
+J_JNÂ˜ÛÛœİÜÚİÓ[Ù[RSX[ÙÑ[[Y[œ›İİ\KœÚİÓ[Ù[Â’SX[ÙÑ[[Y[œ›İİ\KœÚİÓ[Ù[Y[˜İ[ÛŠ
+^×ÜÚİÓ[Ù[˜Ø[
+\ÊNÜŞ[˜ÔØÜ›ÛØÚÊ
+_NÂ˜ÛÛœİÙĞÛÜÙORSX[ÙÑ[[Y[œ›İİ\K˜ÛÜÙNÂ’SX[ÙÑ[[Y[œ›İİ\K˜ÛÜÙOY[˜İ[ÛŠ
+^×ÙĞÛÜÙK˜Ø[
+\ÊNÜÙ][Y[İ]
+Ş[˜ÔØÜ›ÛØÚË
+_NÂ‹Êˆ[]H
+ÈØÚÈ
+ÈÙÚ[ˆ\Ü^HÚ[™Ù\ÎˆØœÙ\™Hİ[H]ˆÛ›KÚX\›È^]]][Ûˆ
+‹Â›™]È]]][Û“ØœÙ\™\Š
+
+OOœŞ[˜ÔØÜ›ÛØÚÊ
+JK›ØœÙ\™JØİ[Y[˜›ÙKˆØ]šX]\ÎYK]šX]Qš[\–ÉÜİ[I×KİX™YNY_JNÂ‹Êˆ\ØØ\HÛÜÙ\È˜]Ù\ˆ
+‹Â™Øİ[Y[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆYŠKšÙ^OOOIÑ\ØØ\IÊ^ØÛÛœİÏYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙ˜]Ù\Ü˜\	ÊNÂˆYŠÉ‰™Ëœİ[K™\Ü^OOOIØ›ØÚÉÊXÛÜÙQ˜]Ù\Š
+__JNÂ‚‹ÊˆKKHÛXÚØXš[]H[š[˜Ù\ˆ›ÈXY›İÜËØØ\™ËÒÔ\ÈKKH
+‹Â™[˜İ[ÛˆXİ[Û‘›ÜŠ[
+^ÂˆÛÛœİ^J[^ÛÛ[	ÉÊKœ™\XÙJ×ÊËÙË	È	ÊKš[J
+NÂˆYŠ]^
+\™]\›ˆ[ÂˆÊˆÔHØ\™ÈHX™[
+‹ÂˆYŠ[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÚÜIÊJ^ÂˆÛÛœİX™[J[œ]Y\TÙ[XİÜŠ	ÜÜ[‰ÊOË^ÛÛ[	ÉÊKš[J
+NÂˆÛÛœİ[X™[ÓİÙ\Ø\ÙJ
+NÂˆYŠØÛY[Ë\İ
+
+I‰ˆKÙ™Y_YKË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ØÛY[ÉÊNÂˆYŠÜ[›š[™ÈØ\ÙKË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ØØ\Ù\ÉË
+
+OOÜİ]\ÕXIÔ[›š[™ÉÎØÛİ\XIØ[	ßJNÂˆYŠÙ\ÜÜÙYË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ØØ\Ù\ÉË
+
+OOÜİ]\ÕXIÑ\ÜÜÙY	ÎØÛİ\XIØ[	ßJNÂˆYŠÛX]\‹Ë\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ÛX]\œÉÊNÂˆYŠÚX\š[™ß\İYË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ÙX\IË
+
+OOÙX\S[ÙOIÙ^IÎÙX\Q]O]Ù^RTÓÊ
+_JNÂˆYŠÛÜ™\‹Ë\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	İÛÜšÉÊNÂˆYŠİÛÜšÈY_İ™\™YKË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	İÛÜšÉÊNÂˆYŠÛ™YYŠ™]KË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ÙX\IË
+
+OOÙX\S[ÙOIİÙYZÉßJNÂˆYŠØ[\Ë\İ
+
+J\™]\›Š
+OO˜[\Ù[\Š
+NÂˆYŠÙ™Y_^[Y[Y_™XÙZ]™Yİ]İ[™[™ß™]Z[™\‹Ë\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	Ü™[Z[™\œÉÊNÂˆYŠÙš[_Øİ[Y[Z\ÜÚ[™ËË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	Ùš[\ÉÊNÂˆYŠØØ\ÙKË\İ
+
+J\™]\›Š
+OO™ÛÔYÙJ	ØØ\Ù\ÉË
+
+OOÜİ]\ÕXIĞ[	ßJNÂˆ™]\›Š
+OO™ÛÔYÙJ	ØÛÛ[X[™	Ê_BˆÊˆÛ˜›Ø\™[™Èİ\È
+‹ÂˆYŠ[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	Üİ\	ÊJ^ÂˆYŠØÛY[ÚK\İ
+^
+J\™]\›Š
+OO›Ü[‘›Ü›J	ØÛY[	ÊNÂˆYŠØØ\ÙKÚK\İ
+^
+J\™]\›Š
+OO›Ü[‘›Ü›J	ØØ\ÙIÊNÂˆYŠÛØÚÙ\‹ÚK\İ
+^
+J\™]\›Š
+OO™ÛÔYÙJ	Ùš[\ÉÊNÂˆYŠÜ™[Z[™\‹ÚK\İ
+^
+J\™]\›Š
+OO™ÛÔYÙJ	Ü™[Z[™\œÉÊNÂˆ™]\›ˆ[BˆÊˆ^Xİ[]HX]Ú\ËÛ™Ù\İš\œİ
+‹ÂˆÛÛœİS[JKŠOO˜‹›[™İXK›[™İÂˆÛÛœİØ\ÙR]Q‹˜Ø\Ù\Ë›X\
+ÏO–ØØ\ÙSX™[
+ÊK×JKœÛÜ
+
+KŠOO˜S[ŠVÌK–ÌJJBˆ™š[™
+
+ÛJOO›	‰^š[˜ÛY\Ê
+JNÂˆÊˆ™\ÜÛİ[œÙ[›İÜÈÈX[HØ\™È™Y›Ü™HÛY[
+Ûİ[œÙ[˜[Y\ÈÛÛZ[ˆÛY[Z\ÚÛÜ™ÊH
+‹ÂˆÛÛœİX[R]Q‹X[K›X\
+OO›K›˜[YJKœÛÜ
+S[ŠK™š[™
+O^š[˜ÛY\ÊŠJNÂˆÛÛœİX]\’]Q‹›X]\œË›X\
+OO–ÛK]KWJKœÛÜ
+
+KŠOO˜S[ŠVÌK–ÌJJBˆ™š[™
+
+ÛJOO›	‰^š[˜ÛY\Ê
+JNÂˆÛÛœİ\ÚÒ]Q‹\ÚÜË›X\
+O–Ş]KJKœÛÜ
+
+KŠOO˜S[ŠVÌK–ÌJJBˆ™š[™
+
+ÛJOO›	‰^š[˜ÛY\Ê
+JNÂˆÛÛœİÛY[]Q‹˜ÛY[Ë›X\
+ÏO–ØË›˜[YK×JKœÛÜ
+
+KŠOO˜S[ŠVÌK–ÌJJBˆ™š[™
+
+ÛJOO›	‰^š[˜ÛY\Ê
+JNÂˆÛÛœİ›İXÙR]J‹››İXÙ\ß×JK›X\
+O›‹]JKœÛÜ
+S[ŠK™š[™
+O^š[˜ÛY\ÊŠJNÂˆYŠYÙOOOIØÚ[X™\‰É‰X[R]	‰™[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ØØ\™	ÊJ\™]\›Š
+OO›Y[X™\‘]Z[
+X[R]
+NÂˆYŠX]\’]	‰ˆXØ\ÙR]
+\™]\›Š
+OO›X]\‘]Z[
+X]\’]ÌWKšY
+NÂˆYŠ\ÚÒ]	‰ˆXØ\ÙR]
+\™]\›Š
+OO\ÚÑ]Z[
+\ÚÒ]ÌWKšY
+NÂˆYŠØ\ÙR]
+\™]\›Š
+OO˜Ø\ÙQ]Z[
+Ø\ÙR]ÌWKšY
+NÂˆYŠ›İXÙR]
+\™]\›Š
+OO››İXÙQ]Z[
+›İXÙR]
+NÂˆYŠÛY[]
+\™]\›Š
+OO˜ÛY[]Z[
+ÛY[]ÌWKšY
+NÂˆYŠX[R]
+\™]\›Š
+OO›Y[X™\‘]Z[
+X[R]
+NÂˆÊˆÛİ\˜[Y\È[ˆ™\ÜÈ
+‹ÂˆÛÛœİÛİ\]SØš™Xİ™[šY\ÊÓÕT•ÊK™š[™
+
+ËJOO^œİ\ÕÚ]
+
+JNÂˆYŠÛİ\]
+\™]\›Š
+OO™ÛÔYÙJ	ØØ\Ù\ÉË
+
+OOØÛİ\XXÛİ\]ÌNÜİ]\ÕXIÔ[›š[™ÉßJNÂˆÊˆXÙ\ËÛØÚÙ\œÈ
+‹ÂˆÛÛœİXÙR]VË‹‹›™]ÈÙ]
+‹™š[\Ë›X\
+O™‹œXÙJJWKœÛÜ
+S[ŠK™š[™
+Oœ	‰^š[˜ÛY\Ê
+JNÂˆYŠXÙR]
+\™]\›Š
+OO™ÛÔYÙJ	Ùš[\ÉÊNÂˆÊˆ˜[˜XÚÎˆ]Z[Ü\Ú]›İÈ^
+›İXÙ\ËÛY^\Ëİ]›Ş[ÛKXÚYY
+H
+‹Âˆ™]\›Š
+OO™Ù[™\šXÑ]Z[
+^œÛXÙJŒ
+K^
+_B™[˜İ[Ûˆ[š[˜ÙPÛXÚØX›J›Ûİ
+^ÂˆÛÛœİØÛÜO\›ÛİØİ[Y[œ]Y\TÙ[XİÜŠ	ÈİšY]ÉÊNÚYŠ\ØÛÜJ\™]\›ÂˆØÛÜKœ]Y\TÙ[XİÜ[
+	Ëš][K˜Ø\™‹œİ\	ÊK™›Ü‘XXÚ
+[OÂˆYŠ[™]\Ù]˜ÛXÚÑ[š[˜ÙY
+\™]\›ÂˆYŠ[˜ÛÜÙ\İ
+	ÙX[ÙÉÊJ\™]\›ÂˆYŠ[YÓ˜[YOOOIÕ‰É‰™[œ]Y\TÙ[XİÜŠ	İ	ÊJ\™]\›ÂˆYŠ[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÛÛ˜›Ø\™	ÊJ\™]\›ÂˆYŠ[œ]Y\TÙ[XİÜŠ	Ú[œ]Ù[Xİ^\™XIÊI‰ˆY[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	Ú][IÊJ\™]\›ÂˆYŠ[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ØØ\™	ÊI‰ˆY[˜Û\ÜÓ\İ˜ÛÛZ[œÊ	ÚÜIÊI‰™[œ]Y\TÙ[XİÜŠ	Ëš][K‰ÊJ\™]\›ÂˆÛÛœİ\Ò[›[™OY[š\Ğ]šX]J	ÛÛ˜ÛXÚÉÊNÂˆÛÛœİXİZ\Ò[›[™OÛ[˜Xİ[Û‘›ÜŠ[
+NÂˆYŠZ\Ò[›[™I‰ˆXXİ
+\™]\›Âˆ[™]\Ù]˜ÛXÚÑ[š[˜ÙYIÌIÎÂˆ[˜Û\ÜÓ\İ˜Y
+	ØÛXÚØX›IÊNÂˆ[œÙ]]šX]J	Ü›ÛIË	Ø]Û‰ÊNÙ[œÙ]]šX]J	İXš[™^	Ë	Ì	ÊNÂˆYŠXİ
+Y[˜Y]™[\İ[™\Š	ØÛXÚÉËOOÂˆYŠK\™Ù]˜ÛÜÙ\İ
+	Ø]Û‹K[œ]Ù[Xİ^\™XKX™[	ÊJ\™]\›ÂˆÛÛœİ[›™\YK\™Ù]˜ÛÜÙ\İ
+	Ëš][K‹˜Ø\™œİ\	ÊNÂˆYŠ[›™\‰‰š[›™\ˆOOY[
+\™]\›ÂˆXİ
+
+_JNÂˆ[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆYŠKšÙ^OOOIÑ[\‰É‰™K\™Ù]OOY[
+^ÙKœ™]™[Y˜][
+
+NÙ[˜ÛXÚÊ
+__J_J_BÚ[™İË™[š[˜ÙPÛXÚØX›OY[š[˜ÙPÛXÚØX›NÂ‹Êˆ[ˆY\ˆ]™\H™[™\ˆ
+™[™\ˆ[™XYHÜ˜\YH[™È^Y\ÈÜ˜\İ]\›[Üİ
+H
+‹Â˜ÛÛœİÜ™[™\‘š^\™[™\Âœ™[™\Y[˜İ[ÛŠ
+^×Ü™[™\‘š^
+
+NÙ[š[˜ÙPÛXÚØX›JØİ[Y[œ]Y\TÙ[XİÜŠ	ÈİšY]ÉÊJNÂˆÛÛœİYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙ˜]Ù\‰ÊNÂˆYŠ‰‰™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙ˜]Ù\Ü˜\	ÊKœİ[K™\Ü^OOOIØ›ØÚÉÊY[š[˜ÙPÛXÚØX›JŠNÂˆŞ[˜ÔØÜ›ÛØÚÊ
+_NÂ‹Êˆ˜]Ù\ˆÛÛ[[š™XİYH]\ˆÜ˜\\œÈ
+X[Ü™]Z[™\‹ØœšYYŠH8 %[š[˜ÙHÛˆÜ[ˆ[™XYNÂˆ[ÛÈ[š[˜ÙH[\ÈX[ÙÈ][\È\™H[›[™KXÛXÚØX›H[™XYH
+‹Â™[š[˜ÙPÛXÚØX›JØİ[Y[œ]Y\TÙ[XİÜŠ	ÈİšY]ÉÊJNÂœŞ[˜ÔØÜ›ÛØÚÊ
+NÂŸJJ
+NÂ‚‹ÊˆOOOOHÛY[™\]Z\™[Y[ÎˆÛİ[œÙ[^[œÙ\Ë‹ÛÜšÛØYXY[™\ËYY][™ÜË\˜Ú]™KÛY[\Ú›Ø\™
+ÙØ]]Ø^KRHİ[[X\KØ]YÛÜšY\Ë[\İÜHOOOOH
+‹ÂŠ[˜İ[ÛŠ
+^Â˜ÛÛœİÜÜÏYØİ[Y[˜Ü™X]Q[[Y[
+	Üİ[IÊNØÜÜË^ÛÛ[X‹˜Ú\ŞÙ\Ü^N™›^ÙØ\Ù›^]Ü˜\Ü˜\ÛX\™Ú[ŒMK˜Ú\È]ÛØ›Ü™\Œ\ÛÛY˜\ŠK[[™JNØ˜XÚÙÜ›İ[™˜\ŠKXØ\™
+NØÛÛÜ˜\ŠKZ[šÊNØ›Ü™\‹\˜Y]\ÎN\ÜY[™ÎÜMÙ›Û]ÙZYÚŒK˜Ú\È]Û‹›ÛØ˜XÚÙÜ›İ[™˜\ŠK]š[Û]
+NØÛÛÜˆÙ™™Ø›Ü™\‹XÛÛÜ˜\ŠK]š[Û]
+_B‹ÛÜšÛØYÙ\Ü^N™ÜšYÙÜšY][\]KXÛÛ[[œÎœ™\X]
+]]ËYš]Z[›X^
+ŒŒYœŠJNÙØ\ŒMÛX\™Ú[‹X›İÛNŒMœB˜›ÙK˜ÛY[[[ÙHÜœÙX\˜ÚÜ˜\›ÙK˜ÛY[[[ÙHÜ˜››İ
+Û[™ØŠN››İ
+İ[YXŠ^Ù\Ü^N››Û™HZ[\Ü[B˜›ÙK˜ÛY[[[ÙH›˜]‹Z][N››İ
+ÛÛ˜ÛXÚÊH˜ÛY[\Ú—JN››İ
+ÛÛ˜ÛXÚÊH›YY][™ÜÈ—J^Ù\Ü^N››Û™HZ[\Ü[B˜›ÙK˜ÛY[[[ÙH›˜]‹YÜ›İ\ZXYÙ\Ü^N››Û™HZ[\Ü[B‹™İË[Y]ÙŞÙ\Ü^N™ÜšYÙÜšY][\]KXÛÛ[[œÎœ™\X]
+ËYœŠNÙØ\ŒLÛX\™Ú[ŒLœK™İË[Y]ÙÈ]ÛØ›Ü™\Œ\ÛÛY˜\ŠK[[™JNØ˜XÚÙÜ›İ[™˜\ŠKXØ\™
+NØÛÛÜ˜\ŠKZ[šÊNØ›Ü™\‹\˜Y]\ÎŒLœÜY[™ÎŒMÙ›Û]ÙZYÚÌK™İË[Y]ÙÈ]Û‹›ÛØ›Ü™\‹XÛÛÜ˜\ŠK]š[Û]
+NØ˜XÚÙÜ›İ[™œ™Ø˜JLKÍKŒM‹ŒJ_B‹˜ZK\[™[Ø˜XÚÙÜ›İ[™›[™X\‹YÜ˜YY[
+LÍYYË™Ø˜JLKÍKŒM‹ŒJK™Ø˜JM‹N‹MKŒJJNØ›Ü™\Œ\ÛÛY˜\ŠK[[™JNØ›Ü™\‹\˜Y]\ÎŒMÜY[™ÎŒMÛX\™Ú[‹]ÜŒLœB‹š\İYš[\Ù\Ü^N™›^ÙØ\Ù›^]Ü˜\Ü˜\ÛX\™Ú[ŒLXÂ™Øİ[Y[šXY˜\[™Ú[
+ÜÜÊNÂšYŠ\[Ùˆ“—ÓPTOOIİ[™Yš[™Y	ÊSØš™Xİ˜\ÜÚYÛŠ“—ÓPTĞÛİ[œÙ[‰ø)¡¸)¡ø)ª8)§8)à8)«8)à	Ë‰ø)«¸)¯¸)ª8)«8)®8)«¸)ãx)ª¸)©‰ËXY[™\Î‰ø)®8)«¸)«ø)¯8)®8)à8)«¸)¯‰ËYY][™ÜÎ‰ø)®8)¯¸)¥x)ãx)­ø)¯¸)ã‰ËYY][™Î‰ø)®8)¯¸)¥x)ãx)­ø)¯¸)ã‰Ë^[œÙ\Î‰ø)¥¸)¬8)¦‰Ë^[œÙN‰ø)¥¸)¬8)¦‰Ë	ĞÛY[\Ú›Ø\™	Î‰ø)«¸)¥x)ãx)¥x)áø)¬ˆ8)¨x)ãx)«ø)¯¸)­¸)«8)âø)¬8)ãx)¨IË\˜Ú]™N‰ø)¡¸)¬8)ãx)¥x)¯¸)¡ø)«IË\˜Ú]™Y‰ø)¡¸)¬8)ãx)¥x)¯¸)¡ø)«x)¥x)àø)©	ËÛÜœÜ˜]N‰ø)¥x)¬8)ãx)ª¸)âø)¬8)áø)§ÉËYš\ÛÜN‰ø)ª¸)¬8)¯¸)«¸)¬8)ãx)­¸)«¸)à¸)¬¸)¥IËXİ]™N‰ø)®8)¥x)ãx)¬8)¯ø)«ø)¯	Ë	ĞRHİ[[X\IÎ‰ĞRH8)®8)¯¸)¬8)®8) ¸)¥x)ãx)­ø)áø)ª‰Ë	Ô^H›İÉÎ‰ø)£ø)¥¸)ª8)ª¸)¬8)¯ø)­¸)âø)©È8)¥x)¬8)àx)ª	Ë	Ğ[Ûİ[œÙ[	Î‰ø)®8)«8)¡¸)¡ø)ª8)§8)à8)«8)à	Ë	ĞÛİ[œÙ[ÛÜšÛØY	Î‰ø)¡¸)¡ø)ª8)§8)à8)«8)à8)¬8)¥x)¯¸)§8)áø)¬8)¦¸)¯¸)ª‰Ë][™[˜ÙN‰ø)¢x)ª¸)®8)ãx)©x)¯ø)©8)¯ÉË	ÓX]™H™\]Y\İÉÎ‰ø)¦ø)àx)§ø)¯ø)¬8)¡¸)«8)áø)©¸)ª	Ë^\›Û‰ø)«8)áø)©8)ª	Ë™\Ù[‰ø)¢x)ª¸)®8)ãx)©x)¯ø)©	ËXœÙ[‰ø)¡x)ª8)àx)ª¸)®8)ãx)©x)¯ø)©	ËX]™N‰ø)¦ø)àx)§ø)¯ÉË\ÛÛZ[™Î‰ø)¡¸)®8)ª8)ãx)ª	Ë\İÜN‰ø)¡ø)©8)¯ø)®x)¯¸)®	Ë	ÑØ]]Ø^H[[ÉÎ‰ø)¥ø)áø)§ø)¤ø)«ø)¯8)áÈ8)¨x)áø)«¸)âÉßJNÂÚ[™İË˜Ø]š[\IĞ[	ÎİÚ[™İË™š[\ÕXIØXİ]™IÎİÚ[™İË™Ûİ[œÙ[IØ[	ÎİÚ[™İË™İ]\ÏIÛÜ[‰ÎİÚ[™İËš\İš[\IØ[	ÎİÚ[™İË˜\˜Ú]™TOIÉÎİÚ[™İË™\ÚÛY[IÉÎÂ˜ÛÛœİ˜]Ó[Û™^O[O‰ø)ìÉÊÓ[X™\ŠŸ
+KÓØØ[Tİš[™Ê	Ù[‹RS‰ÊNÂ˜ÛÛœİZY\Oœ
+Ñ]K››İÊ
+JÓX]œ˜[™ÛJ
+KÔİš[™ÊÍŠKœÛXÙJ‹ŠNÂ™[˜İ[Ûˆ[œİ\™S™]Ê
+^ØÛÛœİ]Ù^RTÓÊ
+NÂˆØ[š]^™QŠ
+NÂˆYŠQ‹—ØÛY[™\TÙYYY
+^Ñ‹—ØÛY[™\TÙYYY]YNÂˆYŠQ‹˜Ø\Ù\ËœÛÛYJÏOšËšYOOIÚËXÛÜœ	ÊJQ‹˜Ø\Ù\Ëœ\Ú
+ÚY‰ÚËXÛÜœ	ËÛİ\‰ÚYÙWØÛİ\	Ë\N‰ĞÛÛ\[HÛÛ\X[˜ÙIË›Î‰ø %	ËYX\ŒŒ‹]][Û™\‰Ñ[H^[\È	Ë™\ÜÛ™[‰Ô’”ĞÈš[[™ÉËÚYN‰ĞÛÛ\[IËÛY[‰ØÌ‰Ë[œİXİY‰Ğ›Ø\™	ËÙXİ[Û‰ĞÛÛ\[šY\ÈXİ	Ë\İšXİ‰ÑZØIË™[˜Ú‰ĞÛÜœÜ˜]H\ÚÉËš[Y˜Y^\ÊLJK™^˜Y^\Ê
+K\œÜÙN‰Ğ›Ø\™\›İ˜[	Ëİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒN™YT™XÙZ]™YL[YKİÛYKÜY‰ÉËÛİ[œÙ[‰ÓİÛ™\ˆ
+Y›ØØ]JIËØÚÙ\‰ÓØÚÙ\ˆÈ0­È›Û\ˆQ‹LL	Ë™^Xİ[Û‰Ñš[H[›X[™]\›ˆY\ˆ›Ø\™ÚYÛ‹[Ù™‰ËØ]YÛÜN‰ĞÛÜœÜ˜]IËÚXÚÛ\İ–ŞÛ˜[YN‰Ğ›Ø\™™\ÛÛ][Û‰ËÛ™NY_KÛ˜[YN‰Ğ[›X[™]\›‰ËÛ™N™˜[Ù_KÛ˜[YN‰Ğ]Y]™\Ü	ËÛ™NY_W_JNÂˆYŠQ‹˜Ø\Ù\ËœÛÛYJÏOšËšYOOIÚËXY‰ÊJQ‹˜Ø\Ù\Ëœ\Ú
+ÚY‰ÚËXY‰ËÛİ\‰ÚYÙWØÛİ\	Ë\N‰ÓYØ[Ü[š[Û‰Ë›Î‰ø %	ËYX\ŒŒ‹]][Û™\‰Ó˜\Üš[ˆZİ\‰Ë™\ÜÛ™[‰Ô›Ü\H]HÜ[š[Û‰ËÚYN‰ĞÛY[	ËÛY[‰ØÌÉË[œİXİY‰ÉËÙXİ[Û‰Õ˜[œÙ™\ˆÙˆ›Ü\HXİ	Ë\İšXİ‰ÑZØIË™[˜Ú‰ĞYš\ÛÜH\ÚÉËš[Y˜Y^\ÊMŠK™^˜Y^\ÊŠK\œÜÙN‰ÓÜ[š[Ûˆ[]™\IËİ]\Î‰Ô[›š[™ÉË™YPYÜ™YYŒ™YT™XÙZ]™YŒÌ[YKİÛYKÜY‰ÉËÛİ[œÙ[‰Ò[š[Üˆ8 %[š\‰ËØÚÙ\‰ÓØÚÙ\ˆH0­È›Û\ˆQ‹LLIË™^Xİ[Û‰Ñ[]™\ˆÚYÛ™Y]HÜ[š[Û‰ËØ]YÛÜN‰ĞYš\ÛÜIËÚXÚÛ\İ–ŞÛ˜[YN‰Õ]HYYÉËÛ™NY_KÛ˜[YN‰Ó]]][ÛˆÚ]X[‰ËÛ™NY_KÛ˜[YN‰ÓÜ[š[Ûˆ˜Y	ËÛ™N™˜[Ù_W_JNÂˆYŠQ‹˜Ø\Ù\ËœÛÛYJÏOšËšYOOIÚËX\˜Ú	ÊJQ‹˜Ø\Ù\Ëœ\Ú
+ÚY‰ÚËX\˜Ú	ËÛİ\‰ÚYÙWØÛİ\	Ë\N‰Õ]HİZ]	Ë›Î‰ÍÍÉËYX\ŒŒŒ‹]][Û™\‰Ğ\šYˆ˜ZX[‰Ë™\ÜÛ™[‰ÓØØ[[š[Ûˆ\š\ÚY	ËÚYN‰ÔZ[Y™‰ËÛY[‰ØÌIË[œİXİY‰ÉËÙXİ[Û‰ĞÔÉË\İšXİ‰ÑZØIË™[˜Ú‰Ğ\ÜÚ\İ[YÙIËš[Y˜Y^\ÊMÌ
+K™^‰ÉË\œÜÙN‰ÉËİ]\Î‰Ñ\ÜÜÙY	Ë™YPYÜ™YYŒLŒ™YT™XÙZ]™YŒLŒ[™˜[ÙKİÛYKÜY‰ÉËÛİ[œÙ[‰ÓİÛ™\ˆ
+Y›ØØ]JIËØÚÙ\‰Ğ\˜Ú]™H›ÛÛH0­È›Ş	Ë™^Xİ[Û‰ĞÛÜÙY8 %\˜Ú]™Y	ËØ]YÛÜN‰Ğ\˜Ú]™IË\˜Ú]™YYKÚXÚÛ\İ–ŞÛ˜[YN‰ÒYÛY[	ËÛ™NY_KÛ˜[YN‰ÑXÜ™YIËÛ™NY_W_JNÂˆYŠQ‹™^[œÙ\Ë›[™İ
+Q‹™^[œÙ\ÏVÂˆÚY‰Ù^IËØ\ÙN‰ÚÌIËÛY[‰ØÌIËÚ[™‰ĞÛİ\™YIË[[İ[L]N˜Y^\ÊLÌ
+KN‰ĞÛ\šÈ8 %X[][‰Ë›İN‰ÕÜš]š[[™ÉßKˆÚY‰Ù^‰ËØ\ÙN‰ÚÌIËÛY[‰ØÌIËÚ[™‰ĞÛÜY\ÉË[[İ[Œ]N˜Y^\ÊMJKN‰Ò[š[Üˆ8 %[š\‰Ë›İN‰Ô\\ˆ›ÛÚÈÛÜY\ÉßKˆÚY‰Ù^ÉËØ\ÙN‰ÚÌ‰ËÛY[‰ØÌ‰ËÚ[™‰Ô›ØÙ\ÜÉË[[İ[Œ]N˜Y^\ÊLŒ
+KN‰ĞÛ\šÈ8 %X[][‰Ë›İN‰Ôİ[[[ÛœÈÙ\šXÙIßKˆÚY‰Ù^	ËØ\ÙN‰ÚÌ‰ËÛY[‰ØÌ‰ËÚ[™‰Õ˜]™[	Ë[[İ[L]N˜Y^\ÊLŠKN‰ÓİÛ™\ˆ
+Y›ØØ]JIË›İN‰ÑØ^š\\ˆÛİ\˜]™[	ßKˆÚY‰Ù^IËØ\ÙN‰ÚËXÛÜœ	ËÛY[‰ØÌ‰ËÚ[™‰ÓZ\ØÉË[[İ[ŒLŒ]N˜Y^\ÊLL
+KN‰Ò[š[Üˆ8 %[š\‰Ë›İN‰Ô’”ĞÈ™Y\ÉßWNÂˆYŠQ‹›YY][™ÜË›[™İ
+Q‹›YY][™ÜÏVÂˆÚY‰Û]IËÛY[‰ØÌIËØ\ÙN‰ÚÌIË]N˜Y^\ÊJK[YN‰ÌMŒ	ËXÙN‰ĞÚ[X™\‰Ë\œÜÙN‰ÒX\š[™È™\\˜][Û‰Ëİ]\Î‰Õ\ÛÛZ[™ÉËÚ]‰ÓİÛ™\ˆ
+Y›ØØ]JIßKˆÚY‰Û]‰ËÛY[‰ØÌ‰ËØ\ÙN‰ÚËXÛÜœ	Ë]N˜Y^\ÊÊK[YN‰ÌLNŒÌ	ËXÙN‰ĞÛY[Ù™šXÙIË\œÜÙN‰Ğ›Ø\™ÛÛ\X[˜ÙH™]šY]ÉËİ]\Î‰Õ\ÛÛZ[™ÉËÚ]‰Ò[š[Üˆ8 %[š\‰ßKˆÚY‰Û]ÉËÛY[‰ØÌÉËØ\ÙN‰ÚËXY‰Ë]N˜Y^\ÊM
+K[YN‰ÌMÎŒ	ËXÙN‰ĞÚ[X™\‰Ë\œÜÙN‰Õ]HØİ[Y[È™]šY]ÉËİ]\Î‰ÑÛ™IËÚ]‰ÓİÛ™\ˆ
+Y›ØØ]JIßWNÂˆYŠQ‹›X]™T™\]Y\İË›[™İ
+Q‹›X]™T™\]Y\İÏVÂˆÚY‰ÛŒIË˜[YN‰Ò[š[Üˆ8 %[š\‰Ëœ›ÛN˜Y^\ÊJKÎ˜Y^\ÊŠK™X\ÛÛ‰Ñ˜[Z[H›ÙÜ˜[[YIËİ]\Î‰Ô[™[™ÉßKˆÚY‰ÛŒ‰Ë˜[YN‰ĞÛ\šÈ8 %X[][‰Ëœ›ÛN˜Y^\ÊLÊKÎ˜Y^\ÊLÊK™X\ÛÛ‰ÓYYXØ[	Ëİ]\Î‰Ğ\›İ™Y	ßWNÂˆ‹™š[\Ë™›Ü‘XXÚ
+OÚYŠ‹šYOOIÙŒÉÉ‰™‹˜\˜Ú]™YOO][™Yš[™Y
+Y‹˜\˜Ú]™YY˜[Ù_JNÂˆYŠQ‹™š[\ËœÛÛYJO™‹šYOOIÙ‹X\˜Ú	ÊJQ‹™š[\Ëœ\Ú
+ÚY‰Ù‹X\˜Ú	Ë›Î‰ÓQ‹LÍÉËØ\ÙN‰ÚËX\˜Ú	ËXÙN‰Ğ\˜Ú]™H›ÛÛH0­È›Ş	Ëİ]\Î‰Ò[ˆXÙIË\˜Ú]™YYKİ]Î‰ÉËÚ[˜ÙN‰ÉßJNÂˆBˆ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOÚYŠZË˜Ø]YÛÜJZË˜Ø]YÛÜOZË˜\˜Ú]™YÉĞ\˜Ú]™IÎŠË˜ÛY[OOIØÌ‰ÏÉĞÛÜœÜ˜]IÎ‰ĞXİ]™IÊNÚYŠË˜\˜Ú]™YOO][™Yš[™Y
+ZË˜\˜Ú]™YZË˜Ø]YÛÜOOOIĞ\˜Ú]™IßJNÂˆ‹™š[\Ë™›Ü‘XXÚ
+OÚYŠ‹˜\˜Ú]™YOO][™Yš[™Y
+Y‹˜\˜Ú]™YY˜[Ù_JNÂˆ‹™ØÜË™›Ü‘XXÚ
+OÚYŠ˜\˜Ú]™YOO][™Yš[™Y
+Y˜\˜Ú]™YY˜[Ù_JNÂˆYŠQ‹œİY™‹›[™İ
+^ØÛÛœİØ[^ÉÓİÛ™\ˆ
+Y›ØØ]JIÎŒ	Ò[š[Üˆ8 %[š\‰ÎL	ĞÛ\šÈ8 %X[][‰ÎŒNÂˆ‹œİY™J‹X[_×JK›X\
+OOŠÛ˜[YN›K›˜[YK›ÛN›Kœ›ÛKØ[\NœØ[ÛK›˜[YW_ÌÛ™N‰ÉË›Ú[™Y‰ÉËİ]\Î‰ĞXİ]™IßJJNÂˆ‹œİY™‹œ\Ú
+Û˜[YN‰Ğ\ÜÛØÚX]H8 %šY˜]	Ë›ÛN‰Ğ\ÜÛØÚX]IËØ[\NŒÎÛ™N‰ÌMÌIË›Ú[™Y˜Y^\ÊNL
+Kİ]\Î‰ĞXİ]™IßJ_BˆYŠQ‹˜][™[˜ÙVİJ^Ñ‹˜][™[˜ÙVİO^ßNÑ‹œİY™‹™›Ü‘XXÚ
+
+ËJOO‘‹˜][™[˜ÙVİVÜË›˜[YWOZOOOLÏÉÓX]™IÎ‰Ô™\Ù[	Ê__BÚ[™İË™[œİ\™S™]ÏY[œİ\™S™]ÎÂ˜ÛÛœİÙ[œİ\™S™]Ğ˜\ÙOY[œİ\™Q]NÙ[œİ\™Q]OY[˜İ[ÛŠ
+^×Ù[œİ\™S™]Ğ˜\ÙJ
+NÙ[œİ\™S™]Ê
+_NÂ‹ÊˆYÙ\È
+È˜]ˆ
+‹Â–ÖÉÙXY[™\ÉË	ø£ì	Ë	ÑXY[™\É×KÉÛYY][™ÜÉË	ü'é'IË	ÓYY][™ÜÉ×KÉÚ‰Ë	ü'äiIË	Ò‰×KÉØÛY[\Ú	Ë	ü'éäIË	ĞÛY[\Ú›Ø\™	×WK™›Ü‘XXÚ
+OÚYŠTQÑTËœÛÛYJOÌOOO\ÌJJTQÑTËœ\Ú
+
+_JNÂ˜ÛÛœİYÑÜ›İ\JÚYY
+OOØÛÛœİÏSU—ÑÔ“ÕTË™š[™
+OÌOOOYÚY
+NÚYŠÉ‰ˆYÖÌ—Kš[˜ÛY\ÊY
+JYÖÌ—Kœ\Ú
+Y
+_NÂ˜YÑÜ›İ\
+	Ûİ™\šY]ÉË	ÙXY[™\ÉÊNØYÑÜ›İ\
+	Ûİ™\šY]ÉË	ÛYY][™ÜÉÊNØYÑÜ›İ\
+	ØÚ[X™\‹[ÜÉË	Ú‰ÊNØYÑÜ›İ\
+	ØÛY[ËYš[\ÉË	ØÛY[\Ú	ÊNÂ“Øš™Xİ˜\ÜÚYÛŠQÑWÔÕP‹ÙXY[™\Î‰Ñ]™\HXY[™H[ˆHÚ[X™\ˆ8 %Ûİ[œÙ[İ]\Ë\ØØ[][Û‰ËYY][™ÜÎ‰ĞÛY[YY][™È\Ú[Y[È[™™[Z[™\œÉË‰ÔİY™‹][™[˜ÙKX]™H[™^\›Û	ËÛY[\Ú‰ĞÛY[ÙÚ[ˆ8 %İÛˆØ\Ù\ËX\š[™ÜËØİ[Y[È[™^[Y[ÉßJNÂ‹ÊˆØ]YÛÜHÚ\È
+‹Â˜ÛÛœİĞUÏVÉĞ[	Ë	ĞXİ]™IË	Ğ\˜Ú]™IË	ĞÛÜœÜ˜]IË	ĞYš\ÛÜI×NÂÚ[™İËœÙ]Ø]XÏOØØ]š[\XÎÜ™[™\Š
+_NÂ˜ÛÛœİØ]Ú\ÏJ
+OO˜]ˆÛ\ÜÏH˜Ú\Èˆ›ÛOHX›\İˆ\šXK[X™[HØ\ÙHØ]YÛÜH‰ĞĞUË›X\
+ÏO˜]ÛˆÛ\ÜÏH‰ØØ]š[\OOXÏÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏHœÙ]Ø]
+	ÉØßIÊH‰ØßH
+	ØÏOOIĞ[	ÏÑ‹˜Ø\Ù\Ë›[™İ‘‹˜Ø\Ù\Ë™š[\ŠÏOŠË˜Ø]YÛÜ_	ĞXİ]™IÊOOOXÊK›[™İJOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]˜Â˜ÛÛœİØÛYØ]U’QUÔË˜ÛÛ[X[™Õ’QUÔË˜ÛÛ[X[™Y[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÜ™]\›ˆØ]Ú\Ê
+J×ØÛYØ]
+
+_NÂ˜ÛÛœİØØ\Ù\ĞØ]U’QUÔË˜Ø\Ù\ÎÕ’QUÔË˜Ø\Ù\ÏY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÂˆYŠØ]š[\ˆOOIĞ[	Ê^ØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOŠË˜Ø]YÛÜ_	ĞXİ]™IÊOOOXØ]š[\‰‰›X]ÚJØ\ÙSX™[
+ÊJÉÈ	ÊÚËœ]][Û™\ŠÉÈ	ÊÚËœ™\ÜÛ™[
+ÉÈ	ÊØÛY[˜[YJË˜ÛY[
+JJNÂˆ™]\›ˆØ]Ú\Ê
+JØ‰Ù\ØÊØ]š[\Š_HØ\Ù\È
+	ÚÜË›[™İJOÚ˜
+ÊÜË›[™İØX›OØ\ÙOİÛİ\È™[˜ÚİÛY[İ“™^]Oİ”İ]\Ïİİİ‰ÚÜË›X\
+Ø\ÙT›İÊKš›Ú[Š	ÉÊ_OİX›O˜‰Ï]ˆÛ\ÜÏH™[\H“›È	ÊÙ\ØÊØ]š[\ŠJÉÈØ\Ù\ËÙ]‰Ê_Bˆ™]\›ˆØ]Ú\Ê
+J×ØØ\Ù\ĞØ]
+
+_NÂ‹Êˆ^[œÙ\È
+‹Â˜ÛÛœİ^›ÜØ\ÙOZYO‘‹™^[œÙ\Ë™š[\ŠOO™K˜Ø\ÙOOOZY
+K^›ÜÛY[ZYO‘‹™^[œÙ\Ë™š[\ŠOO™K˜ÛY[OOZY
+NÂ˜ÛÛœİ^İ[[\İO›\İœ™YXÙJ
+ËJOOœÊÊ
+ÙK˜[[İ[
+K
+NÂ™[˜İ[Ûˆ^[œÙS\İ
+\İ
+^Ü™]\›ˆ\İ›[™İØ]ˆÛ\ÜÏH›\İ‰Û\İœÛXÙJ
+Kœ™]™\œÙJ
+K›X\
+OO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÙK˜Ø\Ù_IÊH]‰Ù\ØÊKšÚ[™
+_OØˆ0­È	Ü˜]Ó[Û™^JK˜[[İ[
+_O]ˆÛ\ÜÏH›]]‰Ù›]
+K™]J_H0­ÈH	Ù\ØÊK˜_	ø %	Ê_IÙK››İOÉÈ0­È	ÊÙ\ØÊK››İJN‰ÉßH0­È	Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJJ_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜‰Ï]ˆÛ\ÜÏH™[\H“›È^[œÙ\È™XÛÜ™YÙ]‰ßBÚ[™İË™^[œÙQ›Ü›OY[˜İ[ÛŠØ\ÙRYÛY[Y
+^Ù[œİ\™S™]Ê
+NØÛÛœİÏXØ\ÙRYØØ\ÙPRY
+Ø\ÙRY
+N›[ÂˆÛÛœİÚYXÛY[Y
+ÏÚË˜ÛY[‰ÉÊNÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SXY^[œÙOÚÛ\ÜÏH›]]‰ÚÏÙ\ØÊØ\ÙSX™[
+ÊJJÉÈ0­È	Î‰ÉßIÙ\ØÊÛY[˜[YJÚY
+J_OÜ‚ˆ›Ü›HYH™^›Ü›Hˆİ[OHœY[™ÎŒ‚ˆ	ÚÏÉÉÎ˜X™[Û\ÜÏH™[Ø\ÙOÙ[XİYH™^XØ\ÙH‰Ñ‹˜Ø\Ù\Ë™š[\ŠO˜ÛY[OOXÚY
+K›X\
+O˜Ü[Ûˆ˜[YOH‰ŞšYH‰Ù\ØÊØ\ÙSX™[
+
+J_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[˜BˆX™[‘^[œÙH\OÙ[XİYH™^ZÚ[™Ü[ÛÛİ\™YOÛÜ[ÛÜ[Û”›ØÙ\ÜÏÛÜ[ÛÜ[Û•˜]™[ÛÜ[ÛÜ[ÛÛÜY\ÏÛÜ[ÛÜ[Û“Z\ØÏÛÜ[ÛÜÙ[XİÛX™[‚ˆX™[[[İ[
+8)ìÊO[œ]YH™^X[[İ[ˆ\OH›[X™\ˆˆZ[HŒHˆ™\]Z\™YÛX™[‚ˆX™[‘]O[œ]YH™^Y]Hˆ\OH™]Hˆ˜[YOH‰İÙ^RTÓÊ
+_HÛX™[‚ˆX™[”ZYOÙ[XİYH™^XH‰Ñ‹œİY™‹›X\
+ÏO˜Ü[Û‰Ù\ØÊË›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[Û\ÜÏH™[“›İO[œ]YH™^[›İHˆXÙZÛ\H•Ú]Ø\È\È›ÜÈÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û]ÛˆÛ\ÜÏH˜ˆ”Ø]™H^[œÙOØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÙ^›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NØÛÛœİ[[İ[JÉ
+	ÈÙ^X[[İ[	ÊK˜[YNÚYŠJ[[İ[Œ
+J^İØ\İ
+	Ñ[\ˆ[[İ[	ÊNÜ™]\›ŸBˆÛÛœİØ\ÙRYZÏÚËšY‰
+	ÈÙ^XØ\ÙIÊK˜[YNØÛÛœİÚÏXØ\ÙPRY
+Ø\ÙRYŠNÂˆ‹™^[œÙ\Ëœ\Ú
+ÚYZY
+	Ù^	ÊKØ\ÙN˜Ø\ÙRY‹ÛY[šÚÏÚÚË˜ÛY[˜ÚYÚ[™‰
+	ÈÙ^ZÚ[™	ÊK˜[YK[[İ[]N‰
+	ÈÙ^Y]IÊK˜[Y_Ù^RTÓÊ
+KN‰
+	ÈÙ^XIÊK˜[YK›İN‰
+	ÈÙ^[›İIÊK˜[YKš[J
+_JNÂˆÙĞXİ]š]J	Ô™XÛÜ™Y^[œÙH	ÊÉ
+	ÈÙ^ZÚ[™	ÊK˜[YJÉÈ	ÊÜ˜]Ó[Û™^J[[İ[
+KØ\ÙRY‹ÚÏÚÚË˜ÛY[˜ÚY
+NÂˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜ™[™\Š
+NÚYŠÊXØ\ÙQ]Z[
+ËšY
+NÙ[ÙHYŠÚY
+XÛY[]Z[
+ÚY
+NİØ\İ
+	Ñ^[œÙH™XÛÜ™Y	Ê_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂ™[˜İ[ÛˆØ\ÙQ^[œÙTÙXİ[ÛŠÊ^ØÛÛœİ\İY^›ÜØ\ÙJËšY
+NÂˆ™]\›ˆ]ˆYH˜Ø\ÙKY^[œÙ\ÈÏ‘^[œÙ\È8 %\ÈØ\ÙOÚÏ‚ˆÛ\ÜÏH›]]•İ[^[œÙ\È‰Ü˜]Ó[Û™^J^İ[
+\İ
+J_OØ‰ØØ[‘™Y\Ê
+OÉÈ0­È™YHYÜ™YY	ÊÛ[Û™^JË™™YPYÜ™YY
+JÉÈ0­È^[œÙ\È\™HÙ\\˜]Hœ›ÛH›Ù™\ÜÚ[Û˜[™YIÎ‰ÉßOÜ‚ˆ	Ù^[œÙS\İ
+\İ
+_O]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏH™^[œÙQ›Ü›J	ÉÚËšYIÊHŠÈY^[œÙOØ]ÛÙ]˜B™[˜İ[ÛˆÛY[^[œÙTÙXİ[ÛŠÊ^ØÛÛœİ\İY^›ÜÛY[
+ËšY
+NØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+NÂˆÛÛœİ™Y\ÏZÜËœ™YXÙJ
+ËÊOOœÊÊË™™YPYÜ™YY
+K
+KZYZÜËœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+NÂˆ™]\›ˆ]ˆYH˜ÛY[Y^[œÙ\ÈÏ‘^[œÙ\È8 %\ˆÛY[ÚÏ‚ˆÛ\ÜÏH›]]•İ[^[œÙ\È‰Ü˜]Ó[Û™^J^İ[
+\İ
+J_OØ‰ØØ[‘™Y\Ê
+OÉÈ0­È™Y\ÈYÜ™YY	ÊÛ[Û™^J™Y\ÊJÉÈ0­È^[Y[YH	ÊÛ[Û™^JZY
+N‰ÉßOÜ‚ˆ	Ù^[œÙS\İ
+\İ
+_O]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏH™^[œÙQ›Ü›J	ÉË	ÉØËšYIÊHŠÈY^[œÙOØ]ÛÙ]˜B‹ÊˆRHİ[[X\H
+‹ÂÚ[™İË˜ZTİ[[X\OY[˜İ[ÛŠY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›Ù[œİ\™S™]Ê
+NÂˆÛÛœİXİÏQ‹˜Xİ]š]K™š[\ŠOO˜K˜Ø\ÙOOOZY
+KœÛXÙJ
+Kœ™]™\œÙJ
+NÂˆÛÛœİÛ™OJË˜ÚXÚÛ\İ×JK™š[\ŠO™™Û™JKZ\ÜÚ[™ÏJË˜ÚXÚÛ\İ×JK™š[\ŠOˆY™Û™JNÂˆÛÛœİ\ÚÜÏQ‹\ÚÜË™š[\ŠO˜Ø\ÙOOOZY	‰œİ]\ÈOOIÑÛ™IÊNÂˆÛÛœİÏJË™XY[™\ß×JK™š[\ŠOˆY™Û™JNÂˆÛÛœİÜ™\œÏQ‹›Ü™\œË™š[\ŠÏO›Ë˜Ø\ÙOOOZY
+NÂˆÛÛœİš\ÚÜÏVË‹‹›Z\ÜÚ[™Ë›X\
+O‰ÓZ\ÜÚ[™ÈØİ[Y[ˆ	ÊÙ›˜[YJK‹‹ŠZË›™^	‰šËœİ]\ÏOOIÔ[›š[™ÉÏÖÉÓ›È™^X\š[™È]Hš^Y	×N–×JKˆ‹‹™Ë™š[\ŠO™™]OÙ^RTÓÊ
+JK›X\
+O‰Óİ™\™YHXY[™Nˆ	ÊÙ›X™[
+Kˆ‹‹›Ü™\œË™š[\ŠÏO›Ë™^\™\ÏXY^\ÊÙ^RTÓÊ
+KÊJK›X\
+ÏO‰ÓÜ™\ˆ^\š[™È	ÊÙ›]
+Ë™^\™\ÊJÉÎˆ	ÊÛË\JKˆ‹‹ŠØ[‘™Y\Ê
+I‰˜Ø\ÙQYJÊOŒÖÉÔ^[Y[YH	ÊÛ[Û™^JØ\ÙQYJÊJWN–×JWNÂˆÛÛœİ[X]ˆÛ\ÜÏH˜ZK\[™[ˆYH˜ZK\İ[[X\K\[™[Ï¼'é%ˆRHİ[[X\OÚÏ‚ˆÛ\ÜÏH›]]RK\İ[Hİ[[X\Hœ›ÛHÚ[X™\ˆ™XÛÜ™È8 %™\šYHYØZ[œİHØ\ÙHš[H™Y›Ü™HÛİ\Ü‚ˆİ\œ™[İ]\ÎØˆ	Ù\ØÊËœİ]\Ê_H0­È	Ù\ØÊË˜Ø]YÛÜ_	ĞXİ]™IÊ_H0­È	Ù\ØÊÓÕT•ÖÚË˜Ûİ\_	ÉÊ_H	Ù\ØÊË˜™[˜Ú	ÉÊ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­È™^	ÚË›™^Ù›]
+Ë›™^
+JÉÈ
+	ÊÙ\ØÊËœ\œÜÙ_	ÉÊJÉÊIÎ‰Û›İš^Y	ßKÜ‚ˆ•Ú]ÛÜšÈØ\ÈÛ™NØˆ	ØXİË›[™İØXİËœÛXÙJJK›X\
+OO™\ØÊK˜Xİ[ÛŠJÉÈ
+	ÊÙ›]
+K˜]
+JÉÊIÊKš›Ú[Š	ÎÈ	ÊN‰Ó›ÈXİ]š]HÙÙÙYY]	ßKˆØİ[Y[È[ˆš[Nˆ	ÙÛ™K›X\
+O™\ØÊ›˜[YJJKš›Ú[Š	Ë	Ê_	Û›Û™IßKÜ‚ˆ“™^İ\ÎØˆ	Ù\ØÊË›™^Xİ[ÛŸ	Ô™]šY]Èš[IÊ_Iİ\ÚÜË›[™İÉÎÈÜ[ˆ\ÚÜÎˆ	Êİ\ÚÜË›X\
+O™\ØÊ]JJÉÈ
+	ÊÙ\ØÊ˜\ÜÚYÛ™YJJÉËYH	ÊÙ›]
+™YJJÉÊIÊKš›Ú[Š	ÎÈ	ÊN‰ÉßIÙË›[™İÉÎÈXY[™\Îˆ	ÊÙË›X\
+O™\ØÊ›X™[
+JÉÈ	ÊÙ›]
+™]JJKš›Ú[Š	ÎÈ	ÊN‰ÉßKÜ‚ˆ”š\ÚÜÈÈ][[ÛØˆ	Üš\ÚÜË›[™İÜš\ÚÜË›X\
+\ØÊKš›Ú[Š	ÎÈ	ÊN‰Ó›ÈXZ›Üˆš\ÚÈ›YÙÙYœ›ÛH™XÛÜ™Ë‰ßOÜÙ]˜ÂˆÛÛœİÜİYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈØZK\İ[[X\KZÜİ	ÊNÚYŠÜİ
+ZÜİš[›™\’SZ[Ü™]\›ˆ[NÂ‹Êˆ\˜Ú]™H
+‹ÂÚ[™İËÙÙÛP\˜Ú]™PØ\ÙOY[˜İ[ÛŠY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›Ù[œİ\™S™]Ê
+NÂˆË˜\˜Ú]™YHZË˜\˜Ú]™YÚYŠË˜\˜Ú]™Y
+^ÚË—Ü™]Ø]YÛÜOZË˜Ø]YÛÜNÚË˜Ø]YÛÜOIĞ\˜Ú]™IßY[ÙHË˜Ø]YÛÜOZË—Ü™]Ø]YÛÜ_	ĞXİ]™IÎÂˆ‹™š[\Ë™š[\ŠO™‹˜Ø\ÙOOOZY
+K™›Ü‘XXÚ
+O™‹˜\˜Ú]™YZË˜\˜Ú]™Y
+NÂˆÙĞXİ]š]J
+Ë˜\˜Ú]™YÉĞ\˜Ú]™YØ\ÙH	Î‰Õ[˜\˜Ú]™YØ\ÙH	ÊJØØ\ÙSX™[
+ÊKYË˜ÛY[
+NÂˆØ]™J
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+Y
+NİØ\İ
+Ë˜\˜Ú]™YÉĞØ\ÙH\˜Ú]™Y	Î‰ĞØ\ÙH[˜\˜Ú]™Y	Ê_NÂÚ[™İËÙÙÛP\˜Ú]™Qš[OY[˜İ[ÛŠY
+^ØÛÛœİQ‹™š[\Ë™š[™
+OšYOOZY
+NÚYŠYŠ\™]\›Ù[œİ\™S™]Ê
+NÂˆ‹˜\˜Ú]™YHY‹˜\˜Ú]™YØÛÛœİÏXØ\ÙPRY
+‹˜Ø\ÙJNÂˆÙĞXİ]š]J
+‹˜\˜Ú]™YÉĞ\˜Ú]™Yš[H	Î‰Õ[˜\˜Ú]™Yš[H	ÊJÙ‹››Ë‹˜Ø\ÙKÏÚË˜ÛY[‰ÉÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+‹˜\˜Ú]™YÉÑš[H\˜Ú]™Y	Î‰Ñš[H[˜\˜Ú]™Y	Ê_NÂ‹ÊˆØ\ÙH˜]Ù\ˆ\[™ˆØ]YÛÜKRK^[œÙ\Ë\˜Ú]™H
+‹Â˜ÛÛœİØØ\ÙQ]Z[™]ÏXØ\ÙQ]Z[Â˜Ø\ÙQ]Z[Y[˜İ[ÛŠY
+^×ØØ\ÙQ]Z[™]ÊY
+NØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›Ù[œİ\™S™]Ê
+NÂˆÛÛœİI
+	ÈÙ˜]Ù\‰ÊNÚYŠYœ]Y\TÙ[XİÜŠ	ÈØØ\ÙKY^[œÙ\ÉÊJ\™]\›ÂˆÛÛœİÜ˜\YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÂˆÜ˜\š[›™\’SX]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹]ÜŒMÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊË˜Ø]YÛÜ_	ĞXİ]™IÊ_OÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜ZTİ[[X\J	ÉÚËšYIÊH¼'é%ˆRHİ[[X\OØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏHÙÙÛP\˜Ú]™PØ\ÙJ	ÉÚËšYIÊH‰ÚË˜\˜Ú]™YÉÕ[˜\˜Ú]™HØ\ÙIÎ‰Ğ\˜Ú]™HØ\ÙIßOØ]ÛÙ]‚ˆ]ˆYH˜ZK\İ[[X\KZÜİÙ]˜
+ØØ\ÙQ^[œÙTÙXİ[ÛŠÊNÂˆ˜\[™Ú[
+Ü˜\
+_NÂ‹ÊˆÛY[˜]Ù\ˆ\[™ˆ^[œÙ\ËYY][™ÜË[\İÜH
+‹Â™[˜İ[ÛˆÛY[\İÜQ]™[ÊÊ^Ù[œİ\™S™]Ê
+NØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+NØÛÛœİ]V×NÂˆÜË™›Ü‘XXÚ
+ÏOÙ]‹œ\Ú
+Ø]šË™š[YÚ[™‰ØØ\Ù\ÉË^‰ĞØ\ÙHš[Yˆ	ÊØØ\ÙSX™[
+ÊJÉÈ
+	ÊÊË˜Ø]YÛÜ_	ĞXİ]™IÊJÉÊIËØ\ÙNšËšYJNÂˆYŠË›™^
+Y]‹œ\Ú
+Ø]šË›™^Ú[™‰ØØ\Ù\ÉË^‰ÒX\š[™Îˆ	ÊØØ\ÙSX™[
+ÊJÉÈ8 %	ÊÊËœ\œÜÙ_	ÉÊKØ\ÙNšËšYJNÂˆ[œİ\™Pš[[™ĞØ\ÙJÊNÊËœ^[Y[ß×JK™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]œ™]KÚ[™‰Ü^[Y[ÉË^‰Ô^[Y[	ÊÜ˜]Ó[Û™^J˜[[İ[
+JÉÈšXH	ÊÜ›Y]Ù
+ÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙNšËšYJJNÂˆ
+Ëš[›ÚXÙ\ß×JK™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]šK™]KÚ[™‰Ü^[Y[ÉË^‰Ò[›ÚXÙH	ÊÚK›[X™\ŠÉÈ	ÊÜ˜]Ó[Û™^JK˜[[İ[
+JÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙNšËšYJJ_JNÂˆ^›ÜÛY[
+ËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]™K™]KÚ[™‰Ù^[œÙ\ÉË^‰Ñ^[œÙH	ÊÙKšÚ[™
+ÉÈ	ÊÜ˜]Ó[Û™^JK˜[[İ[
+JÉÈ8 %	ÊØØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJKØ\ÙN™K˜Ø\Ù_JJNÂˆ‹›YY][™ÜË™š[\ŠOO›K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]›K™]KÚ[™‰ÛYY][™ÜÉË^‰ÓYY][™È	ÊÛK[YJÉÈ]	ÊÛKœXÙJÉÎˆ	ÊÛKœ\œÜÙJÉÈ
+	ÊÛKœİ]\ÊÉÊIËØ\ÙN›K˜Ø\Ù_JJNÂˆ‹››İYšXØ][ÛœË™š[\ŠO›‹˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]›‹˜]Ú[™‰Û›İYšXØ][ÛœÉË^›‹˜Ú[›™[
+ÉÈÙ[ˆ	ÊÛ‹[\]KØ\ÙN›‹˜Ø\Ù_JJNÂˆ‹™ØÜË™š[\ŠO˜ÛY[OOXËšYÜËœÛÛYJÏOšËšYOO^˜Ø\ÙJJK™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]™]KÚ[™‰ÙØİ[Y[ÉË^‰ÑØİ[Y[ˆ	ÊŞ]JÉÈ
+	ÊŞ\JÉÊIËØ\ÙN˜Ø\Ù_JJNÂˆ‹˜Xİ]š]K™š[\ŠOO˜K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]˜K˜]Ú[™‰ØXİ]š]IË^˜K˜XİÜŠÉÎˆ	ÊØK˜Xİ[Û‹Ø\ÙN˜K˜Ø\Ù_JJNÂˆ‹›X]\œË™š[\ŠOO›K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]›K›Ü[™YÚ[™‰ØØ\Ù\ÉË^‰ÓX]\ˆÜ[™Yˆ	ÊÛK]JÉÈ
+	ÊÛKœİ]\ÊÉÊIËØ\ÙN‰ÉßJJNÂˆ™]\›ˆ]‹œÛÜ
+
+KŠOOŠ‹˜]	ÉÊK›ØØ[PÛÛ\\™JK˜]	ÉÊJ_BÚ[™İËœÙ]\İš[\YOÚ\İš[\YØÛÛœİY]Ú[™İË—Ú\İÛY[ÚYŠY
+XÛY[]Z[
+Y
+_NÂ™[˜İ[ÛˆÛY[\İÜTÙXİ[ÛŠÊ^İÚ[™İË—Ú\İÛY[XËšYÂˆÛÛœİ]XÛY[\İÜQ]™[ÊÊK™š[\ŠOOš\İš[\OOIØ[	ßKšÚ[™OOZ\İš[\ŠNÂˆÛÛœİš[\œÏVÖÉØ[	Ë	Ğ[	×KÉØØ\Ù\ÉË	ĞØ\Ù\É×KÉÜ^[Y[ÉË	Ô^[Y[É×KÉÙ^[œÙ\ÉË	Ñ^[œÙ\É×KÉÛYY][™ÜÉË	ÓYY][™ÜÉ×KÉÛ›İYšXØ][ÛœÉË	Ó›İYšXØ][ÛœÉ×KÉÙØİ[Y[ÉË	ÑØİ[Y[É×KÉØXİ]š]IË	ĞXİ]š]I×WNÂˆ™]\›ˆ]ˆYH˜ÛY[Y[Z\İÜHÏÛY[\İÜH8 %[]Z[ÏÚÏ‚ˆ]ˆÛ\ÜÏHš\İYš[\ˆ‰Ùš[\œË›X\
+
+İ‹JOO˜]ÛˆÛ\ÜÏH˜ˆ	Ú\İš[\OO]ÉÜÛX[	Î‰ÙÚÜİÛX[	ßHˆÛ˜ÛXÚÏHœÙ]\İš[\Š	ÉİŸIÊH‰ÛOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆ]ˆÛ\ÜÏH›\İ‰Ù]‹›X\
+OO˜]ˆÛ\ÜÏHš][H	ÙK˜Ø\ÙOÉØÛXÚØX›IÎ‰ÉßHˆ	ÙK˜Ø\ÙOØÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÙK˜Ø\Ù_IÊH˜‰ÉßOÜ[ˆÛ\ÜÏHœ[Ü™^H‰Ù\ØÊKšÚ[™
+_OÜÜ[]‰Ù›]
+K˜]
+_OØˆ8 %	Ù\ØÊK^
+_OÙ]Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\İÜH›Üˆ\Èš[\‹Ù]‰ßOÙ]Ù]˜B˜ÛÛœİØÛY[]Z[™]ÏXÛY[]Z[Â˜ÛY[]Z[Y[˜İ[ÛŠY
+^×ØÛY[]Z[™]ÊY
+NØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NÚYŠXÊ\™]\›Ù[œİ\™S™]Ê
+NÂˆÛÛœİI
+	ÈÙ˜]Ù\‰ÊNÚYŠYœ]Y\TÙ[XİÜŠ	ÈØÛY[Y^[œÙ\ÉÊJ\™]\›ÂˆÛÛœİÜ˜\YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNÂˆÛÛœİ\ÏQ‹›YY][™ÜË™š[\ŠOO›K˜ÛY[OOZY
+KœÛÜ
+
+KŠOO˜K™]K›ØØ[PÛÛ\\™J‹™]JJNÂˆÜ˜\š[›™\’SXÛY[^[œÙTÙXİ[ÛŠÊJØ]ˆYH˜ÛY[[YY][™ÜÈÏ“YY][™È\Ú[Y[ÏÚÏ‚ˆ]ˆÛ\ÜÏH›\İ‰Û\Ë›X\
+OO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH›YY][™Ñ]Z[
+	ÉÛKšYIÊH]‰Ù›]
+K™]J_H	Ù\ØÊK[YJ_OØˆ0­È	Ù\ØÊKœ\œÜÙJ_O]ˆÛ\ÜÏH›]]‰Ù\ØÊKœXÙJ_H0­ÈÚ]	Ù\ØÊKÚ]	ø %	Ê_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÛKœİ]\ÏOOIÕ\ÛÛZ[™ÉÏÉİØ\›‰Î‰ÙÜ™^IßH‰Ù\ØÊKœİ]\Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈYY][™ÜÈY]Ù]‰ßOÙ]‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆİ[OH›X\™Ú[‹]ÜŒLˆÛ˜ÛXÚÏH›YY][™Ñ›Ü›J	ÉØËšYIÊHŠÈØÚY[HYY][™ÏØ]ÛÙ]˜ˆ
+ØÛY[\İÜTÙXİ[ÛŠÊNÂˆ˜\[™Ú[
+Ü˜\
+_NÂ‹ÊˆÛÜšÛØYˆÚÈ\ÈÚ][™[™È
+‹Â™[˜İ[Ûˆ[™[™Ñ›ÜŠ˜[YJ^ØÛÛœİ]Ù^RTÓÊ
+NÂˆÛÛœİ\ÚÜÏQ‹\ÚÜË™š[\ŠO˜\ÜÚYÛ™YOOO[˜[YI‰œİ]\ÈOOIÑÛ™IÊNÂˆÛÛœİØ\Ù\ÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšËš[™\OO[˜[YI‰šËœİ]\ÏOOIÔ[›š[™ÉÉ‰ˆZË˜\˜Ú]™Y
+NÂˆÛÛœİÏXØ\Ù\Ë™›]X\
+ÏOŠË™XY[™\ß×JK™š[\ŠOˆY™Û™JK›X\
+OŠÚËJJJNÂˆ™]\›İ\ÚÜËØ\Ù\ËËİ™\™YN\ÚÜË™š[\ŠO™YO
+K›[™İ
+ÙË™š[\ŠO™™]O
+K›[™İ_BÚ[™İËœ\œÛÛ‘]Z[Y[˜İ[ÛŠ˜[YJ^Ù[œİ\™S™]Ê
+NØÛÛœİ\[™[™Ñ›ÜŠ˜[YJNØÛÛœİÏQ‹œİY™‹™š[™
+O›˜[YOOO[˜[YJNÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊÏÜËœ›ÛN‰ÕX[IÊ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ‰Ù\ØÊ˜[YJ_OÚÛ\ÜÏH›]]”[™[™ÈÛÜšÎˆ‰Ü\ÚÜË›[™İH\ÚÜÏØˆ0­È	Ü˜Ø\Ù\Ë›[™İH[›š[™ÈØ\Ù\È0­È	Ü™Ë›[™İHXY[™\È0­È‰Ü›İ™\™Y_Hİ™\™YOØÜ‚ˆÏ”[™[™È\ÚÜÏÚÏ]ˆÛ\ÜÏH›\İ‰Ü\ÚÜË›X\
+O˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH‰Ş˜Ø\ÙOØØ\ÙQ]Z[
+	ÉŞ˜Ø\Ù_IÊX˜\ÚÑ]Z[
+	ÉŞšYIÊXH]‰Ù\ØÊ]J_OØ]ˆÛ\ÜÏH›]]‘YH	Ù›]
+™YJ_H0­È	Ù\ØÊœİ]\Ê_IŞ˜Ø\ÙOÉÈ0­È	ÊÙ\ØÊØ\ÙSX™[
+Ø\ÙPRY
+˜Ø\ÙJJJN‰ÉßOÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	Ş™YOÙ^RTÓÊ
+OÉØ˜Y	Î‰İØ\›‰ßH‰Ş™YOÙ^RTÓÊ
+OÉÓİ™\™YIÎ‰Ô[™[™ÉßOÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È[™[™È\ÚÜËˆ<'ã¢OÙ]‰ßOÙ]‚ˆÏØ\Ù\È\ÈÛİ[œÙ[ÚÏ]ˆÛ\ÜÏH›\İ‰Ü˜Ø\Ù\Ë›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­È™^	ÚË›™^Ù›]
+Ë›™^
+N‰Û™YYÈ]IßH0­È	Ù\ØÊË›™^Xİ[ÛŸ	ÉÊ_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È[›š[™ÈØ\Ù\ËÙ]‰ßOÙ]‚ˆÏ‘XY[™\ÏÚÏ]ˆÛ\ÜÏH›\İ‰Ü™Ë›X\
+
+ÚËJOO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊ›X™[
+_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H0­È	Ù›]
+™]J_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÙXY[™QÛ™J	ÉÚËšYIË	ÉÙšYIÊNÜ\œÛÛ‘]Z[
+	ÉÙ\ØÊ˜[YJ_IÊH“X\šÈÛ™OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈÜ[ˆXY[™\ËÙ]‰ßOÙ]˜
+_NÂ™[˜İ[ÛˆÛÜšÛØY›Ø\™
+
+^Ù[œİ\™S™]Ê
+NÂˆÛÛœİ˜[Y\ÏVË‹‹›™]ÈÙ]
+Ë‹‹‘‹œİY™‹›X\
+ÏOœË›˜[YJK‹‹‘‹X[K›X\
+OO›K›˜[YJK‹‹‘‹˜Ø\Ù\Ë›X\
+ÏOšËš[™\ŠK™š[\Š›ÛÛX[ŠWJWNÂˆ™]\›ˆ•ÚÈ\ÈÚ]ÛÜšÈ[™[™ÏÚ]ˆÛ\ÜÏHÛÜšÛØY‰Û˜[Y\Ë›X\
+OØÛÛœİ\[™[™Ñ›ÜŠŠNÂˆ™]\›ˆ]ˆÛ\ÜÏH˜Ø\™ÛXÚØX›HˆÛ˜ÛXÚÏHœ\œÛÛ‘]Z[
+	ÉÙ\ØÊŠ_IÊHÏ‰Ù\ØÊŠ_OÚÏ‚ˆÛ\ÜÏH›]]ˆİ[OH›X\™Ú[‰Ü\ÚÜË›[™İH[™[™È\ÚÜÈ0­È	Ü˜Ø\Ù\Ë›[™İHØ\Ù\È0­È	Ü™Ë›[™İHXY[™\ÏÜ‚ˆÜ[ˆÛ\ÜÏHœ[	Ü›İ™\™YOÉØ˜Y	Î‰ÛÚÉßH‰Ü›İ™\™YOÜ›İ™\™YJÉÈİ™\™YIÎ‰Ó›İ[™Èİ™\™YIßOÜÜ[Ù]˜JKš›Ú[Š	ÉÊ_OÙ]˜B˜ÛÛœİİÛÜšÓ™]ÏU’QUÔËÛÜšÎÕ’QUÔËÛÜšÏY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÜ™]\›ˆÛÜšÛØY›Ø\™
+
+J×İÛÜšÓ™]Ê
+_NÂ˜ÛÛœİØÚ[X™\“™]ÏU’QUÔË˜Ú[X™\Õ’QUÔË˜Ú[X™\Y[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÜ™]\›ˆÛÜšÛØY›Ø\™
+
+J×ØÚ[X™\“™]Ê
+_NÂ‹ÊˆXY[™\ÈYÙH
+‹Â•’QUÔË™XY[™\ÏY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NØÛÛœİ]Ù^RTÓÊ
+NÂˆ]][\ÏQ‹˜Ø\Ù\Ë™›]X\
+ÏOŠË™XY[™\ß×JK›X\
+OŠÚËJJJNÂˆYŠÛİ[œÙ[OOIØ[	ÊZ][\ÏZ][\Ë™š[\ŠOšËš[™\OOYÛİ[œÙ[
+NÂˆYŠİ]\ÏOOIÛÜ[‰ÊZ][\ÏZ][\Ë™š[\ŠOˆ^™™Û™JNÂˆYŠİ]\ÏOOIÛİ™\™YIÊZ][\ÏZ][\Ë™š[\ŠOˆ^™™Û™I‰™™]O
+NÂˆYŠİ]\ÏOOIÙÛ™IÊZ][\ÏZ][\Ë™š[\ŠO™™Û™JNÂˆ][\ÏZ][\Ë™š[\ŠO›X]ÚJ™›X™[
+ÉÈ	ÊØØ\ÙSX™[
+šÊJÉÈ	ÊØÛY[˜[YJšË˜ÛY[
+JÉÈ	ÊÊšËš[™\Ÿ	ÉÊJJBˆœÛÜ
+
+KŠOOŠK™™Û™KX‹™™Û™J_K™™]K›ØØ[PÛÛ\\™J‹™™]JJNÂˆÛÛœİÛİ[œÙ[VË‹‹›™]ÈÙ]
+‹˜Ø\Ù\Ë›X\
+ÏOšËš[™\ŠK™š[\Š›ÛÛX[ŠJWNÂˆÛÛœİ›YO™™Û™OÖÉÑÛ™IË	ÛÚÉ×N™™]OÖÉÓİ™\™YIË	Ø˜Y	×N™™]OXY^\ÊŠOÖÉĞÜš]XØ[	Ë	Ø˜Y	×N™™]OXY^\ÊÊOÖÉÕØ\›‰Ë	İØ\›‰×N–ÉÓÒÉË	ÛÚÉ×NÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ‘XY[™\È›Üˆ[ÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆÙ[Xİİ[OH™›^ŒHŒˆÛ˜Ú[™ÙOH™Ûİ[œÙ[]\Ë˜[YNÜ™[™\Š
+HÜ[Ûˆ˜[YOH˜[[Ûİ[œÙ[ÛÜ[Û‰ØÛİ[œÙ[›X\
+O˜Ü[Ûˆ	ÙÛİ[œÙ[OO[ÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊŠ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆÙ[Xİİ[OH™›^ŒHMÌˆÛ˜Ú[™ÙOH™İ]\Ï]\Ë˜[YNÜ™[™\Š
+H‰ÖÖÉÛÜ[‰Ë	ÓÜ[‰×KÉÛİ™\™YIË	Óİ™\™YI×KÉÙÛ™IË	ÑÛ™I×KÉØ[	Ë	Ğ[	×WK›X\
+
+İ‹JOO˜Ü[Ûˆ˜[YOH‰İŸHˆ	Ùİ]\ÏOO]ÉÜÙ[XİY	Î‰ÉßO‰ÛOÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[Xİ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™XY[™Q›Ü›J
+HŠÈYXY[™OØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH™ÜšYˆİ[OH›X\™Ú[‹]ÜŒMœ‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HˆÛ˜ÛXÚÏH™İ]\ÏIÛÜ[‰ÎÜ™[™\Š
+H‰Ñ‹˜Ø\Ù\Ë™›]X\
+ÏOŠË™XY[™\ß×JK™š[\ŠOˆY™Û™JJK›[™İOØÜ[“Ü[ˆXY[™\ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HˆÛ˜ÛXÚÏH™İ]\ÏIÛİ™\™YIÎÜ™[™\Š
+H‰Ñ‹˜Ø\Ù\Ë™›]X\
+ÏOŠË™XY[™\ß×JK™š[\ŠOˆY™Û™I‰™™]O
+JK›[™İOØÜ[“İ™\™YOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HˆÛ˜ÛXÚÏH™İ]\ÏIÙÛ™IÎÜ™[™\Š
+H‰Ñ‹˜Ø\Ù\Ë™›]X\
+ÏOŠË™XY[™\ß×JK™š[\ŠO™™Û™JJK›[™İOØÜ[‘Û™OÜÜ[Ù]Ù]‚ˆ]ˆÛ\ÜÏH›\İ‰Ú][\Ë›X\
+
+ÚËJOOØÛÛœİÛÛ×O[›
+
+NÜ™]\›ˆ]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH‚ˆÜ[ˆÛ\ÜÏHœ[	ØÛßH‰ÛH0­È	Ù›]
+™]J_OÜÜ[]‰Ù\ØÊ›X™[
+_OØ‚ˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H0­È	Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[‰Ù™Û™OÉÉÎ˜]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÙXY[™QÛ™J	ÉÚËšYIË	ÉÙšYIÊH“X\šÈÛ™OØ]Û˜OÙ]˜JKš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈXY[™\È›Üˆ\ÙHš[\œËÙ]‰ßOÙ]˜NÂÚ[™İË™XY[™Q›Ü›OY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SXYXY[™OÚ›Ü›HYH™›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[Û\ÜÏH™[Ø\ÙOÙ[XİYH™‹XØ\ÙH‰Ñ‹˜Ø\Ù\Ë™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ÚËšYH‰Ù\ØÊØ\ÙSX™[
+ÊJ_H8 %	Ù\ØÊÛY[˜[YJË˜ÛY[
+J_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[Û\ÜÏH™[‘XY[™HX™[[œ]YH™‹[X™[ˆ™\]Z\™YXÙZÛ\H“[Z]][ÛˆÈš[[™ÈÈÛÛ\X[˜ÙHÛX™[‚ˆX™[‘]O[œ]YH™‹Y]Hˆ\OH™]Hˆ˜[YOH‰ØY^\ÊÙ^RTÓÊ
+KÊ_HÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û]ÛˆÛ\ÜÏH˜ˆ”Ø]™HXY[™OØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÙ›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NØÛÛœİÏXØ\ÙPRY
+	
+	ÈÙ‹XØ\ÙIÊK˜[YJNÚYŠZÊ\™]\›ÂˆË™XY[™\ÏZË™XY[™\ß×NÚË™XY[™\Ëœ\Ú
+ÚYZY
+	Ù	ÊKX™[‰
+	ÈÙ‹[X™[	ÊK˜[YKš[J
+K]N‰
+	ÈÙ‹Y]IÊK˜[YKÛ™N™˜[Ù_JNÂˆÙĞXİ]š]J	ĞYYXY[™H	ÊÉ
+	ÈÙ‹[X™[	ÊK˜[YKš[J
+JÉÈ	ÊÙ›]
+	
+	ÈÙ‹Y]IÊK˜[YJKËšYË˜ÛY[
+NÂˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜ™[™\Š
+NİØ\İ
+	ÑXY[™HYY	Ê_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂ‹ÊˆYY][™ÜÈ
+‹ÂÚ[™İË›YY][™Ñ›Ü›OY[˜İ[ÛŠÛY[Y
+^Ù[œİ\™S™]Ê
+NÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX”ØÚY[HYY][™È\Ú[Y[Ú›Ü›HYH›]›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[ÛY[Ù[XİYH›]XÛY[‰Ñ‹˜ÛY[Ë›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ØËšYHˆ	ØËšYOOXÛY[YÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊË›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[•Ú]Ù[XİYH›]]Ú]‰Ñ‹œİY™‹›X\
+ÏO˜Ü[Û‰Ù\ØÊË›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[‘]O[œ]YH›]Y]Hˆ\OH™]Hˆ˜[YOH‰ØY^\ÊÙ^RTÓÊ
+KJ_HÛX™[‚ˆX™[•[YO[œ]YH›]][YHˆ\OH[YHˆ˜[YOHŒMŒÛX™[‚ˆX™[”XÙO[œ]YH›]\XÙHˆ˜[YOHÚ[X™\ˆÛX™[‚ˆX™[Ø\ÙH
+Ü[Û˜[
+OÙ[XİYH›]XØ\ÙHÜ[Ûˆ˜[YOHˆ¸ %ÛÜ[Û‰Ñ‹˜Ø\Ù\Ë›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ÚËšYH‰Ù\ØÊØ\ÙSX™[
+ÊJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[Û\ÜÏH™[”\œÜÙO[œ]YH›]\\œÜÙHˆ™\]Z\™YXÙZÛ\H’X\š[™È™\\˜][ÛˆÈØİ[Y[™]šY]ÈÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û]ÛˆÛ\ÜÏH˜ˆ”ØÚY[HYY][™ÏØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÛ]›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NÂˆÛÛœİO^ÚYZY
+	Û]	ÊKÛY[‰
+	ÈÛ]XÛY[	ÊK˜[YKØ\ÙN‰
+	ÈÛ]XØ\ÙIÊK˜[YK]N‰
+	ÈÛ]Y]IÊK˜[YK[YN‰
+	ÈÛ]][YIÊK˜[YKXÙN‰
+	ÈÛ]\XÙIÊK˜[YKš[J
+K\œÜÙN‰
+	ÈÛ]\\œÜÙIÊK˜[YKš[J
+Kİ]\Î‰Õ\ÛÛZ[™ÉËÚ]‰
+	ÈÛ]]Ú]	ÊK˜[Y_NÂˆ‹›YY][™ÜËœ\Ú
+JNÛÙĞXİ]š]J	ÔØÚY[YYY][™È	ÊÙ›]
+K™]JJÉÈ	ÊÛK[YJÉÈ8 %	ÊÛKœ\œÜÙKK˜Ø\ÙKK˜ÛY[
+NÂˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜYÙOIÛYY][™ÜÉÎÜ™[™\Š
+NİØ\İ
+	ÓYY][™ÈØÚY[Y	Ê_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂÚ[™İË›YY][™Ñ]Z[Y[˜İ[ÛŠY
+^ØÛÛœİOQ‹›YY][™ÜË™š[™
+OšYOOZY
+NÚYŠ[J\™]\›Ù[œİ\™S™]Ê
+NÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[	ÛKœİ]\ÏOOIÕ\ÛÛZ[™ÉÏÉİØ\›‰Î‰ÙÜ™^IßH‰Ù\ØÊKœİ]\Ê_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ“YY][™È8 %	Ù\ØÊÛY[˜[YJK˜ÛY[
+J_OÚ‚ˆÛ\ÜÏHšİˆ•Ú[Ù‰Ù›]
+K™]J_H]	Ù\ØÊK[YJ_OÙ”XÙOÙ‰Ù\ØÊKœXÙJ_OÙ‚ˆ•Ú]Ù‰Ù\ØÊKÚ]	ø %	Ê_OÙ”\œÜÙOÙ‰Ù\ØÊKœ\œÜÙJ_OÙ‚ˆØ\ÙOÙ‰ÛK˜Ø\ÙOÙ\ØÊØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJJN‰ø %	ßOÙÙ‚ˆ]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›YY][™Ó›İYJ	ÉÛKšYIÊH¼'å%›İYHÛY[
+Ú]Ğ\
+OØ]Û‚ˆ	ÛKœİ]\ÏOOIÕ\ÛÛZ[™ÉÏØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›YY][™Ôİ]\Ê	ÉÛKšYIË	ÑÛ™IÊH“X\šÈÛ™OØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›YY][™Ôİ]\Ê	ÉÛKšYIË	ĞØ[˜Ù[Y	ÊHØ[˜Ù[YY][™ÏØ]Û˜‰ÉßBˆ	ÛK˜Ø\ÙOØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÛK˜Ø\Ù_IÊH“Ü[ˆØ\ÙOØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛY[]Z[
+	ÉÛK˜ÛY[IÊH•šY]ÈÛY[Ø]ÛÙ]˜
+_NÂÚ[™İË›YY][™Ôİ]\ÏY[˜İ[ÛŠYÊ^ØÛÛœİOQ‹›YY][™ÜË™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÛKœİ]\Ï\ÎÂˆÙĞXİ]š]J	ÓYY][™È	ÊÜËÓİÙ\Ø\ÙJ
+JÉÎˆ	ÊÛKœ\œÜÙJÉÈ	ÊÙ›]
+K™]JKK˜Ø\ÙKK˜ÛY[
+NÜØ]™J
+NÜ™[™\Š
+NÛYY][™Ñ]Z[
+Y
+NİØ\İ
+	ÓYY][™È	ÊÜÊ_NÂÚ[™İË›YY][™Ó›İYOY[˜İ[ÛŠY
+^ØÛÛœİOQ‹›YY][™ÜË™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÂˆÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOO[K˜ÛY[
+NØÛÛœİ^IĞ\ÜØ[[]H[ZZİ[H	ÊØÛY[˜[YJK˜ÛY[
+JÉË™[Z[™\ˆYY][™ÈÛˆ	ÊÙ›]
+K™]JJÉÈ]	ÊÛK[YJÉÈ]	ÊÛKœXÙJÉÈ™YØ\™[™È	ÊÛKœ\œÜÙJÉËˆ8 %Z[™Ô“HYØ[Ú[X™\‰ÎÂˆ‹››İYšXØ][ÛœËœ\Ú
+ÚYZY
+	Û‰ÊK]Ù^RTÓÊ
+KÚ[›™[‰ÕÚ]Ğ\	ËÎ˜ÛY[˜[YJK˜ÛY[
+K[\]N‰ÓYY][™È\Ú[Y[	ËØ\ÙN›K˜Ø\Ù_	ÉËÛY[›K˜ÛY[^JNÂˆÙĞXİ]š]J	ÔÙ[Ú]Ğ\YY][™È™[Z[™\ˆÈ	ÊØÛY[˜[YJK˜ÛY[
+KK˜Ø\ÙKK˜ÛY[
+NÜØ]™J
+NÂˆÛÛœİÛ™OJÉ‰˜ËœÛ™_	ÉÊKœ™\XÙJ×ÙË	ÉÊNØÛÛœİ[\Û™Kœİ\ÕÚ]
+	Î	ÊOÜÛ™N‰Î	ÊÜÛ™Kœ™\XÙJ×ŒË	ÉÊNÂˆ^İÚ[™İË›Ü[Š	ÚÎ‹ËİØK›YKÉÊÚ[
+ÉÏİ^IÊÙ[˜ÛÙUT’PÛÛ\Û™[
+^
+K	×Ø›[šÉÊ_XØ]Ú
+J^ßBˆØ\İ
+	ÕÚ]Ğ\YY][™È™[Z[™\ˆÜ[™Y8 %ÙÙÙY	Ê_NÂ•’QUÔË›YY][™ÜÏY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NØÛÛœİ]Ù^RTÓÊ
+NÂˆÛÛœİ\Q‹›YY][™ÜË™š[\ŠOO›Kœİ]\ÏOOIÕ\ÛÛZ[™ÉÉ‰›X]ÚJKœ\œÜÙJÉÈ	ÊØÛY[˜[YJK˜ÛY[
+JJKœÛÜ
+
+KŠOOŠK™]JØK[YJK›ØØ[PÛÛ\\™J‹™]JØ‹[YJJNÂˆÛÛœİ\İQ‹›YY][™ÜË™š[\ŠOO›Kœİ]\ÈOOIÕ\ÛÛZ[™ÉÊKœÛÜ
+
+KŠOO˜‹™]K›ØØ[PÛÛ\\™JK™]JJNÂˆÛÛœİ›İÏ[OO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH›YY][™Ñ]Z[
+	ÉÛKšYIÊHÜ[ˆÛ\ÜÏHœ[	ÛK™]OOO]ÉØ˜Y	Î›Kœİ]\ÏOOIÕ\ÛÛZ[™ÉÏÉİØ\›‰Î‰ÙÜ™^IßH‰Ù›]
+K™]J_H	Ù\ØÊK[YJ_OÜÜ[‚ˆ]‰Ù\ØÊÛY[˜[YJK˜ÛY[
+J_OØˆ0­È	Ù\ØÊKœ\œÜÙJ_O]ˆÛ\ÜÏH›]]‰Ù\ØÊKœXÙJ_H0­ÈÚ]	Ù\ØÊKÚ]	ø %	Ê_IÛK˜Ø\ÙOÉÈ0­È	ÊÙ\ØÊØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJJN‰ÉßOÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[Ü™^H‰Ù\ØÊKœİ]\Ê_OÜÜ[‚ˆ	ÛKœİ]\ÏOOIÕ\ÛÛZ[™ÉÏØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛYY][™Ó›İYJ	ÉÛKšYIÊH“›İYHÛY[Ø]Û˜‰ÉßOÙ]˜Âˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ“YY][™È\Ú[Y[ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›YY][™Ñ›Ü›J	ÉÊHŠÈØÚY[HYY][™ÏØ]ÛÙ]‚ˆ•\ÛÛZ[™È
+	İ\›[™İJOÚ]ˆÛ\ÜÏH›\İ‰İ\›X\
+›İÊKš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\ÛÛZ[™ÈYY][™ÜËÙ]‰ßOÙ]‚ˆ”\İÈØ[˜Ù[YÚ]ˆÛ\ÜÏH›\İ‰Ü\İ›X\
+›İÊKš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\İYY][™ÜËÙ]‰ßOÙ]˜NÂ‹Êˆˆ
+‹ÂÚ[™İË›X\šĞ][™[˜ÙOY[˜İ[ÛŠ˜[YKİ]\Ê^Ù[œİ\™S™]Ê
+NØÛÛœİ]Ù^RTÓÊ
+NÂˆ‹˜][™[˜ÙVİOQ‹˜][™[˜ÙVİ_ßNÑ‹˜][™[˜ÙVİVÛ˜[YWO\İ]\ÎÂˆÙĞXİ]š]J	Ğ][™[˜ÙH	ÊÜİ]\ÊÉÎˆ	ÊÛ˜[YK	ÉË	ÉÊNÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+˜[YJÉÈX\šÙY	ÊÜİ]\Ê_NÂÚ[™İË›X]™QXÚ\Ú[ÛY[˜İ[ÛŠYÊ^ØÛÛœİQ‹›X]™T™\]Y\İË™š[™
+OšYOOZY
+NÚYŠ[
+\™]\›Ûœİ]\Ï\ÎÂˆÙĞXİ]š]J	ÓX]™H	ÊÜËÓİÙ\Ø\ÙJ
+JÉÎˆ	ÊÛ›˜[YJÉÈ	ÊÙ›]
+™œ›ÛJJÉø $ÉÊÙ›]
+ÊK	ÉË	ÉÊNÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÓX]™H	ÊÜÊ_NÂÚ[™İË›X]™Q›Ü›OY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX“X]™H™\]Y\İÚ›Ü›HYH›™›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[”İY™Ù[XİYH›‹[˜[YH‰Ñ‹œİY™‹›X\
+ÏO˜Ü[Û‰Ù\ØÊË›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[”™X\ÛÛ[œ]YH›‹\™X\ÛÛˆˆ™\]Z\™YÛX™[‚ˆX™[‘œ›ÛO[œ]YH›‹Yœ›ÛHˆ\OH™]Hˆ˜[YOH‰ØY^\ÊÙ^RTÓÊ
+KJ_HÛX™[‚ˆX™[•Ï[œ]YH›‹]Èˆ\OH™]Hˆ˜[YOH‰ØY^\ÊÙ^RTÓÊ
+KJ_HÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û]ÛˆÛ\ÜÏH˜ˆ”İX›Z]™\]Y\İØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÛ™›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NÂˆ‹›X]™T™\]Y\İËœ\Ú
+ÚYZY
+	Û‰ÊK˜[YN‰
+	ÈÛ‹[˜[YIÊK˜[YKœ›ÛN‰
+	ÈÛ‹Yœ›ÛIÊK˜[YKÎ‰
+	ÈÛ‹]ÉÊK˜[YK™X\ÛÛ‰
+	ÈÛ‹\™X\ÛÛ‰ÊK˜[YKš[J
+Kİ]\Î‰Ô[™[™ÉßJNÂˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜ™[™\Š
+NİØ\İ
+	ÓX]™H™\]Y\İİX›Z]Y	Ê_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂÚ[™İËœİY™‘]Z[Y[˜İ[ÛŠ˜[YJ^Ù[œİ\™S™]Ê
+NØÛÛœİÏQ‹œİY™‹™š[™
+O›˜[YOOO[˜[YJNÚYŠ\Ê\™]\›ØÛÛœİ\[™[™Ñ›ÜŠ˜[YJNÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊËœ›ÛJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ‰Ù\ØÊË›˜[YJ_OÚÛ\ÜÏHšİˆ”›ÛOÙ‰Ù\ØÊËœ›ÛJ_OÙ”Û™OÙ‰Ù\ØÊËœÛ™_	ø %	Ê_OÙ‚ˆ’›Ú[™YÙ‰ÜËš›Ú[™YÙ›]
+Ëš›Ú[™Y
+N‰ø %	ßOÙ][™[˜ÙHÙ^OÙ‰Ù\ØÊ
+‹˜][™[˜ÙVİÙ^RTÓÊ
+W_ßJVÛ˜[YW_	Ó›İX\šÙY	Ê_OÙ‚ˆ	ØØ[‘™Y\Ê
+OØ“[ÛHØ[\OÙ‰Û[Û™^JËœØ[\J_OÙ˜‰ÉßBˆ”[™[™ÈÛÜšÏÙ‰Ü\ÚÜË›[™İH\ÚÜÈ0­È	Ü˜Ø\Ù\Ë›[™İHØ\Ù\È0­È	Ü›İ™\™Y_Hİ™\™YOÙÙ‚ˆ]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏHœ\œÛÛ‘]Z[
+	ÉÙ\ØÊ˜[YJ_IÊH•šY]È[™[™ÈÛÜšÏØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›X\šĞ][™[˜ÙJ	ÉÙ\ØÊ˜[YJ_IË	Ô™\Ù[	ÊH”™\Ù[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›X\šĞ][™[˜ÙJ	ÉÙ\ØÊ˜[YJ_IË	ĞXœÙ[	ÊHXœÙ[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›X\šĞ][™[˜ÙJ	ÉÙ\ØÊ˜[YJ_IË	ÓX]™IÊH“X]™OØ]ÛÙ]˜
+_NÂ•’QUÔËšY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NØÛÛœİ]Ù^RTÓÊ
+NØÛÛœİ]Q‹˜][™[˜ÙVİ_ßNÂˆÛÛœİ™\Ù[Q‹œİY™‹™š[\ŠÏO˜]ÜË›˜[YWOOOIÔ™\Ù[	ÊK›[™İÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ’ˆ8 %İY™‹][™[˜ÙKX]™K^\›ÛÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›X]™Q›Ü›J
+HŠÈX]™H™\]Y\İØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH™ÜšYˆİ[OH›X\™Ú[‹]ÜŒMœ‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HˆÛ˜ÛXÚÏHœYÙOIÚ‰ÎÜ™[™\Š
+H‰Ñ‹œİY™‹›[™İOØÜ[”İY™ÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ü™\Ù[KÉÑ‹œİY™‹›[™İOØÜ[”™\Ù[Ù^OÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹›X]™T™\]Y\İË™š[\ŠO›œİ]\ÏOOIÔ[™[™ÉÊK›[™İOØÜ[“X]™H[™[™ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰ØØ[‘™Y\Ê
+OÛ[Û™^J‹œİY™‹œ™YXÙJ
+Ë
+OOœÊÊœØ[\_
+K
+JN‰ø (¸ (¸ (‰ßOØÜ[“[ÛH^\›Û
+İÛ™\‹\š]˜]JOÜÜ[Ù]Ù]‚ˆ”İY™ˆ	˜[\È][™[˜ÙHÙ^H8 %	Ù›]
+
+_OÚ]ˆÛ\ÜÏH›\İ‚ˆ	Ñ‹œİY™‹›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏHœİY™‘]Z[
+	ÉÙ\ØÊË›˜[YJ_IÊH]‰Ù\ØÊË›˜[YJ_OØ‚ˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ›ÛJ_IØØ[‘™Y\Ê
+OÉÈ0­ÈØ[\H	ÊÛ[Û™^JËœØ[\JN‰ÉßH0­È	Ü[™[™Ñ›ÜŠË›˜[YJK\ÚÜË›[™İH[™[™È\ÚÜÏÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	Ø]ÜË›˜[YWOOOIÔ™\Ù[	ÏÉÛÚÉÎ˜]ÜË›˜[YWOOOIĞXœÙ[	ÏÉØ˜Y	Î‰İØ\›‰ßH‰Ù\ØÊ]ÜË›˜[YW_	Ó›İX\šÙY	Ê_OÜÜ[‚ˆ	ÖÉÔ™\Ù[	Ë	ĞXœÙ[	Ë	ÓX]™I×K›X\
+O˜]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛX\šĞ][™[˜ÙJ	ÉÙ\ØÊË›˜[YJ_IË	ÉŞIÊH‰ŞOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆ“X]™H™\]Y\İÏÚ]ˆÛ\ÜÏH›\İ‚ˆ	Ñ‹›X]™T™\]Y\İËœÛXÙJ
+Kœ™]™\œÙJ
+K›X\
+O˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏHœİY™‘]Z[
+	ÉÙ\ØÊ›˜[YJ_IÊH]‰Ù\ØÊ›˜[YJ_OØ‚ˆ]ˆÛ\ÜÏH›]]‰Ù›]
+™œ›ÛJ_H8 $È	Ù›]
+Ê_H0­È	Ù\ØÊœ™X\ÛÛŠ_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆÜ[ˆÛ\ÜÏHœ[	Ûœİ]\ÏOOIĞ\›İ™Y	ÏÉÛÚÉÎ›œİ]\ÏOOIÔ™Z™XİY	ÏÉØ˜Y	Î‰İØ\›‰ßH‰Ù\ØÊœİ]\Ê_OÜÜ[‚ˆ	Ûœİ]\ÏOOIÔ[™[™ÉÏØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛX]™QXÚ\Ú[ÛŠ	ÉÛšYIË	Ğ\›İ™Y	ÊH\›İ™OØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛX]™QXÚ\Ú[ÛŠ	ÉÛšYIË	Ô™Z™XİY	ÊH”™Z™XİØ]Û˜‰ÉßOÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈX]™H™\]Y\İËÙ]‰ßOÙ]‚ˆ”^\›Ûİ[[X\OÚ‰ØØ[‘™Y\Ê
+OØ]ˆÛ\ÜÏH›\İ‰Ñ‹œİY™‹›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏHœİY™‘]Z[
+	ÉÙ\ØÊË›˜[YJ_IÊH‰Ù\ØÊË›˜[YJ_OØÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊËœ›ÛJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‰Û[Û™^JËœØ[\J_OØÙ]˜
+Kš›Ú[Š	ÉÊ_Bˆ]ˆÛ\ÜÏHš][H•İ[[ÛH^\›ÛØÜ[ˆÛ\ÜÏHœÜÜÜ[‰Û[Û™^J‹œİY™‹œ™YXÙJ
+Ë
+OOœÊÊœØ[\_
+K
+J_OØÙ]Ù]˜ˆ‰Ï]ˆÛ\ÜÏH™[\H”^\›Û\Èš\ÚX›HÈHİÛ™\ˆÛ›KÙ]‰ßXNÂ‹Êˆ\˜Ú]™HXˆÛˆš[\È
+‹Â˜ÛÛœİÙš[\Ó™]ÏU’QUÔË™š[\ÎÂ•’QUÔË™š[\ÏY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÂˆÛÛœİXœÏX]ˆÛ\ÜÏH˜Ú\È]ÛˆÛ\ÜÏH‰Ùš[\ÕXOOIØXİ]™IÏÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏH™š[\ÕXIØXİ]™IÎÜ™[™\Š
+HXİ]™Hš[\ÏØ]Û‚ˆ]ÛˆÛ\ÜÏH‰Ùš[\ÕXOOIØ\˜Ú]™IÏÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏH™š[\ÕXIØ\˜Ú]™IÎÜ™[™\Š
+H\˜Ú]™H
+	Ñ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜\˜Ú]™Y
+K›[™İ
+Ñ‹™š[\Ë™š[\ŠO™‹˜\˜Ú]™Y
+K›[™İJOØ]ÛÙ]˜ÂˆYŠš[\ÕXˆOOIØ\˜Ú]™IÊ\™]\›ˆXœÊ×Ùš[\Ó™]Ê
+NÂˆÛÛœİOX\˜Ú]™TKÓİÙ\Ø\ÙJ
+NÂˆÛÛœİXÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜\˜Ú]™Y	‰Š\_
+Ø\ÙSX™[
+ÊJÉÈ	ÊØÛY[˜[YJË˜ÛY[
+JKÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJJNÂˆÛÛœİYQ‹™š[\Ë™š[\ŠO™‹˜\˜Ú]™Y	‰Š\_
+‹››ÊÉÈ	ÊÙ‹œXÙJÉÈ	ÊØØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJKÓİÙ\Ø\ÙJ
+Kš[˜ÛY\ÊJJJNÂˆ™]\›ˆXœÊØ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ\˜Ú]™H8 %š[\È	˜[\ÈØ\Ù\ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ[œ]XÙZÛ\H”ÙX\˜Ú\˜Ú]™x )ˆˆ˜[YOH‰Ù\ØÊ\˜Ú]™TJ_Hˆİ[OH™›^ŒHŒˆÛš[œ]H˜\˜Ú]™TO]\Ë˜[YNÜ™[™\Š
+HÙ]‚ˆ\˜Ú]™YØ\Ù\È
+	ØXË›[™İJOÚ]ˆÛ\ÜÏH›\İ‰ØXË›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ‚ˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊÛY[˜[YJË˜ÛY[
+J_H0­È	Ù\ØÊËœİ]\Ê_H0­È	Ù\ØÊË›ØÚÙ\Ÿ	ÉÊ_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆÜ[ˆÛ\ÜÏHœ[Ü™^H\˜Ú]™OÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NİÙÙÛP\˜Ú]™PØ\ÙJ	ÉÚËšYIÊH•[˜\˜Ú]™OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\˜Ú]™YØ\Ù\ÈX]ÚÙ]‰ßOÙ]‚ˆ\˜Ú]™Yš[\È
+	ØY‹›[™İJOÚ]ˆÛ\ÜÏH›\İ‰ØY‹›X\
+O˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÙ‹˜Ø\Ù_IÊH‰Ù\ØÊ‹››Ê_OØ‚ˆÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_H0­È	Ù\ØÊ‹œİ]\Ê_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NİÙÙÛP\˜Ú]™Qš[J	ÉÙ‹šYIÊH•[˜\˜Ú]™Hš[OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\˜Ú]™Yš[\ÈX]ÚÙ]‰ßOÙ]‚ˆXİ]™Hš[\È8 %\˜Ú]™Hœ›ÛH\™OÚ]ˆÛ\ÜÏH›\İ‰Ñ‹™š[\Ë™š[\ŠOˆY‹˜\˜Ú]™Y
+K›X\
+O˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÙ‹˜Ø\Ù_IÊH‰Ù\ØÊ‹››Ê_OØ‚ˆÜ[‰Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+‹˜Ø\ÙJJJ_OÜÜ[Ü[ˆÛ\ÜÏH›]]‰Ù\ØÊ‹œXÙJ_OÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NİÙÙÛP\˜Ú]™Qš[J	ÉÙ‹šYIÊH\˜Ú]™Hš[OØ]ÛÙ]˜
+Kš›Ú[Š	ÉÊ_OÙ]˜NÂ‹Êˆ™\ÜÎˆÛY[^[œÙ\ÈÚ[™
+‹Â˜ÛÛœİÜ™\Ü]S™]Ï\™\Ü]NÂœ™\Ü]OY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÂˆYŠ™\\OOOIÙ^[œÙ\ÉÊ^ØÛÛœİ›İÜÏQ‹™^[œÙ\Ë™š[\ŠOO™K™]O\™\œ›ÛI‰™K™]O\™\ÊBˆœÛÜ
+
+KŠOO˜‹™]K›ØØ[PÛÛ\\™JK™]JJBˆ›X\
+OO–ØÛY[˜[YJK˜ÛY[
+KØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJKKšÚ[™›]
+K™]JKK˜_	ø %	Ë˜]Ó[Û™^JK˜[[İ[
+KK››İ_	É×JNÂˆ™]\›İ]N‰ĞÛY[^[œÙ\ÉËÛÛÎ–ÉĞÛY[	Ë	ĞØ\ÙIË	Ñ^[œÙH\IË	Ñ]IË	ÔZYIË	Ğ[[İ[	Ë	Ó›İI×K›İÜß_Bˆ™]\›ˆÜ™\Ü]S™]Ê
+_NÂ˜ÛÛœİÜ™\ÜÓ™]ÏU’QUÔËœ™\ÜÎÂ•’QUÔËœ™\ÜÏY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÛ][WÜ™\ÜÓ™]Ê
+NÂˆ[Z[œ™\XÙJ	ÏÜ[Ûˆ˜[YOH›[ÛH‰Ë	ÏÜ[Ûˆ˜[YOH™^[œÙ\Èˆ	ÊÊ™\\OOOIÙ^[œÙ\ÉÏÉÜÙ[XİY	Î‰ÉÊJÉÏÛY[^[œÙ\ÏÛÜ[ÛÜ[Ûˆ˜[YOH›[ÛH‰ÊNÂˆYŠ™\\OOOIÙ^[œÙ\ÉÊZ[Z[œ™\XÙJÏÜ[Ûˆ˜[YOHœ™YÚ\İ\ˆˆÙ[XİY‹Ë	ÏÜ[Ûˆ˜[YOHœ™YÚ\İ\ˆ‰ÊNÂˆ™]\›ˆ[NÂ‹ÊˆÛY[\Ú›Ø\™
+ÈØ]]Ø^H
+‹Â™[˜İ[Ûˆ\ÚÛY[Y
+
+^ÚYŠÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	É‰”ÑTÔÒSÓ‹˜ÛY[Y
+\™]\›ˆÑTÔÒSÓ‹˜ÛY[YÂˆ™]\›ˆ\ÚÛY[
+‹˜ÛY[ÖÌI‰‘‹˜ÛY[ÖÌKšY
+_	ÉßBÚ[™İËœÙ]\ÚÛY[ZYOÙ\ÚÛY[ZYÜ™[™\Š
+_NÂ•’QUÔË˜ÛY[\ÚY[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NØÛÛœİÚYY\ÚÛY[Y
+
+NØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOXÚY
+NÂˆYŠXÊ\™]\›ˆ	Ï]ˆÛ\ÜÏH™[\H“›ÈÛY[Ù[XİYÙ]‰ÎÂˆÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXÚY
+NÚÜË™›Ü‘XXÚ
+[œİ\™Pš[[™ĞØ\ÙJNÂˆÛÛœİYOZÜËœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+K^Y^İ[
+^›ÜÛY[
+ÚY
+JNÂˆÛÛœİ\ÛÛZ[™ÏZÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰šË›™^
+KœÛÜ
+
+KŠOO˜K›™^›ØØ[PÛÛ\\™J‹›™^
+JNÂˆÛÛœİYY][™ÜÏQ‹›YY][™ÜË™š[\ŠOO›K˜ÛY[OOXÚY	‰›Kœİ]\ÏOOIÕ\ÛÛZ[™ÉÊKœÛÜ
+
+KŠOO˜K™]K›ØØ[PÛÛ\\™J‹™]JJNÂˆÛÛœİ\İXÛY[\İÜQ]™[ÊÊKœÛXÙJLŠNÂˆ™]\›ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÛY[\Ú›Ø\™8 %	Ù\ØÊË›˜[YJ_OÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ	ÔÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	ÏÉÏÜ[ˆÛ\ÜÏHœ[ÚÈ”ÚYÛ™Y[ˆ\ÈÛY[ÜÜ[‰Î‚ˆX™[İ[OH™›^ŒH”™]šY]È\ÈÛY[Ù[XİÛ˜Ú[™ÙOHœÙ]\ÚÛY[
+\Ë˜[YJH‰Ñ‹˜ÛY[Ë›X\
+O˜Ü[Ûˆ˜[YOH‰ŞšYHˆ	ŞšYOOXÚYÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊ›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[˜OÙ]‚ˆ]ˆÛ\ÜÏH™ÜšYˆİ[OH›X\™Ú[‹]ÜŒMœ‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HˆÛ˜ÛXÚÏHœYÙOIØÛY[\Ú	ÎÜ™[™\Š
+H‰ÚÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÊK›[™İOØÜ[“^H[›š[™ÈØ\Ù\ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰İ\ÛÛZ[™Ë›[™İÙ›]
+\ÛÛZ[™ÖÌK›™^
+N‰ø %	ßOØÜ[“™^X\š[™ÏÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ü˜]Ó[Û™^JYJ_OØÜ[”^[Y[YOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ü˜]Ó[Û™^J^
+_OØÜ[Ø\ÙH^[œÙ\ÏÜÜ[Ù]Ù]‚ˆ	ÙYOŒØ]ˆÛ\ÜÏH˜Ø\™ˆİ[OH›X\™Ú[‹X›İÛNŒMœ]ˆÛ\ÜÏHœ›İÈ]Èİ[OH›X\™Ú[Œ”^[Y[YH	Ü˜]Ó[Û™^JYJ_OÚÏ‚ˆ]ˆÛ\ÜÏH›]]”^HÛ›[™HH’Ø\ÚØ\™Üˆ˜[šËˆÜ[ˆÛ\ÜÏHœ[Ø\›ˆ‘Ø]]Ø^H[[ÏÜÜ[Ù]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏH™Ø]]Ø^T^J	ÉØÚYIÊH”^H›İÏØ]ÛÙ]Ù]˜ˆ‰Ï]ˆÛ\ÜÏH˜Ø\™ˆİ[OH›X\™Ú[‹X›İÛNŒMœ“›È^[Y[YKØˆÜ[ˆÛ\ÜÏH›]]•[šÈ[İH8 %[İ\ˆXØÛİ[\ÈÛX\‹ÜÜ[Ù]‰ßBˆ“^HØ\Ù\ÏÚ]ˆÛ\ÜÏH›\İ‰ÚÜË›X\
+ÏOØÛÛœİZ\ÜÏJË˜ÚXÚÛ\İ×JK™š[\ŠOˆY™Û™JNÂˆ™]\›ˆ]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊH]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØˆÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊË˜Ø]YÛÜ_	ĞXİ]™IÊ_OÜÜ[‚ˆ]ˆÛ\ÜÏH›]]Ûİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_H0­È™^X\š[™È	ÚË›™^Ù›]
+Ë›™^
+JÉÈ
+	ÊÙ\ØÊËœ\œÜÙ_	ÉÊJÉÊIÎ‰İÈ™Hš^Y	ßH0­ÈØİ[Y[È	ÛZ\ÜË›[™İÛZ\ÜË›[™İ
+ÉÈ™YYYˆ	ÊÛZ\ÜË›X\
+O™\ØÊ›˜[YJJKš›Ú[Š	Ë	ÊN‰ØÛÛ\]H8§$ÉßH0­ÈYH	Ü˜]Ó[Û™^JØ\ÙQYJÊJ_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[‰ØØ\ÙQYJÊOŒØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÙØ]]Ø^T^J	ÉØÚYIË	ÉÚËšYIÊH”^H›İÏØ]Û˜‰ÉßOÙ]˜JKš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈØ\Ù\ÈY]Ù]‰ßOÙ]‚ˆ•\ÛÛZ[™ÈX\š[™ÜÈ	˜[\ÈYY][™ÜÏÚ]ˆÛ\ÜÏH›\İ‚ˆ	İ\ÛÛZ[™Ë›X\
+ÏO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÚËšYIÊHÜ[ˆÛ\ÜÏHœ[Ø\›ˆ‰Ù›]
+Ë›™^
+_OÜÜ[]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­È	Ù\ØÊË˜™[˜Ú	ÉÊ_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_Bˆ	ÛYY][™ÜË›X\
+OO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH›YY][™Ñ]Z[
+	ÉÛKšYIÊHÜ[ˆÛ\ÜÏHœ[‰Ù›]
+K™]J_H	Ù\ØÊK[YJ_OÜÜ[]“YY][™ÏØˆ0­È	Ù\ØÊKœ\œÜÙJ_O]ˆÛ\ÜÏH›]]‰Ù\ØÊKœXÙJ_H0­ÈÚ]	Ù\ØÊKÚ]	ø %	Ê_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_Bˆ	Ê]\ÛÛZ[™Ë›[™İ	‰ˆ[YY][™ÜË›[™İ
+OÉÏ]ˆÛ\ÜÏH™[\H“›İ[™È\ÛÛZ[™ËÙ]‰Î‰ÉßOÙ]‚ˆ“^H\İÜOÚ]ˆÛ\ÜÏH›\İ‰Ú\İ›X\
+OO˜]ˆÛ\ÜÏHš][H	ÙK˜Ø\ÙOÉØÛXÚØX›IÎ‰ÉßHˆ	ÙK˜Ø\ÙOØÛ˜ÛXÚÏH˜Ø\ÙQ]Z[
+	ÉÙK˜Ø\Ù_IÊH˜‰ÉßOÜ[ˆÛ\ÜÏHœ[Ü™^H‰Ù\ØÊKšÚ[™
+_OÜÜ[]‰Ù›]
+K˜]
+_OØˆ8 %	Ù\ØÊK^
+_OÙ]Ù]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\İÜHY]Ù]‰ßOÙ]˜NÂ›]İÓY]ÙIØ’Ø\Ú	ÎÂÚ[™İË™İÔXÚÏY[˜İ[ÛŠKŠ^ÙİÓY]Ù[NÙØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë™İË[Y]ÙÈ]Û‰ÊK™›Ü‘XXÚ
+O˜‹˜Û\ÜÓ\İÙÙÛJ	ÛÛ‰ËOOXŠJ_NÂÚ[™İË™Ø]]Ø^T^OY[˜İ[ÛŠÛY[YØ\ÙRY
+^Ù[œİ\™S™]Ê
+NÂˆÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXÛY[Y	‰ŠXØ\ÙRYËšYOOXØ\ÙRY
+I‰˜Ø\ÙQYJÊOŒ
+NÂˆYŠZÜË›[™İ
+^İØ\İ
+	Ó›È^[Y[YIÊNÜ™]\›ŸBˆÛÛœİÏZÜÖÌKYOXØ\ÙQYJÊNÙİÓY]ÙIØ’Ø\Ú	ÎÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX“Û›[™H^[Y[Ú‚ˆÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H0­È	Ù\ØÊÛY[˜[YJÛY[Y
+J_H0­Èİ]İ[™[™È‰Ü˜]Ó[Û™^JYJ_OØÜ‚ˆÜ[ˆÛ\ÜÏHœ[Ø\›ˆ‘Ø]]Ø^H[[ÏÜÜ[ˆÜ[ˆÛ\ÜÏH›]]ÚXÚÛİ]›İÈ™]šY]È8 %]™HØ]]Ø^H
+’Ø\ÚÈØ\™È˜[šÊHÛÛ›™XİÈ]\Ş[Y[ˆ›È™X[[Û™^H[İ™\È[ˆ\È[[ËÜÜ[Ü‚ˆ]ˆÛ\ÜÏH™İË[Y]ÙÈ‚ˆ]ÛˆÛ\ÜÏH›ÛˆˆÛ˜ÛXÚÏH™İÔXÚÊ	Ø’Ø\Ú	Ë\ÊH¼'äìH’Ø\ÚØ]Û‚ˆ]ÛˆÛ˜ÛXÚÏH™İÔXÚÊ	ØØ\™	Ë\ÊH¼'ä¬ÈØ\™Ø]Û‚ˆ]ÛˆÛ˜ÛXÚÏH™İÔXÚÊ	Ø˜[šÉË\ÊH¼'ãéˆ˜[šÏØ]ÛÙ]‚ˆ›Ü›HYH™İÙ›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[Û\ÜÏH™[[[İ[
+8)ìÊO[œ]YH™İËX[[İ[ˆ\OH›[X™\ˆˆZ[HŒHˆX^H‰ÙY_Hˆ˜[YOH‰ÙY_Hˆ™\]Z\™YÛX™[‚ˆX™[Û\ÜÏH™[“[Øš[HÈØ\™ÈXØÛİ[™Y™\™[˜ÙO[œ]YH™İË\™YˆˆXÙZÛ\HŒVÜˆ\İYÚ]ÈÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÛÛ™š\›H^[Y[
+[[ÊOØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÙİÙ›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NØÛÛœİ[[İ[JÉ
+	ÈÙİËX[[İ[	ÊK˜[YNÂˆYŠJ[[İ[Œ
+J^İØ\İ
+	Ñ[\ˆ[[İ[	ÊNÜ™]\›ŸBˆYŠ[[İ[™YJ^İØ\İ
+	Ğ[[İ[^ÙYYÈİ]İ[™[™È	ÊÜ˜]Ó[Û™^JYJJNÜ™]\›ŸBˆ[œİ\™Pš[[™ĞØ\ÙJÊNÂˆÛÛœİ[JËš[›ÚXÙ\ß×JK™š[™
+Oš[›ÚXÙTZY
+ËšY
+O˜[[İ[
+NÂˆÛÛœİ^O^ÚYZY
+	Ü^IÊK]NÙ^RTÓÊ
+K[[İ[Y]Ù‰ÙØ]]Ø^KIÊÙİÓY]ÙÓİÙ\Ø\ÙJ
+K™YŠ	
+	ÈÙİË\™Y‰ÊK˜[YKš[J
+_	ÑØ]]Ø^H[[ÉÊJÉÈ0­ÈÕËIÊÑ]K››İÊ
+KÔİš[™ÊÍŠKÕ\\Ø\ÙJ
+K[›ÚXÙRYš[Ú[‹šY‰ÉßNÂˆËœ^[Y[Ëœ\Ú
+^JNÚË™™YT™XÙZ]™YXš[İ[ÊÊKœZYÂˆ‹œ^[Y[™\]Y\İËœ\Ú
+ÚYZY
+	Ü‰ÊKÛY[˜ÛY[YØ\ÙNšËšY[[İ[Y]Ù™İÓY]Ùİ]\Î‰ÔZY
+Ø]]Ø^H[[ÊIË]Ù^RTÓÊ
+K™Yœ^Kœ™YŸJNÂˆÙĞXİ]š]J	ĞÛY[ZYÛ›[™H
+	ÊÙİÓY]Ù
+ÉËØ]]Ø^H[[ÊH	ÊÜ˜]Ó[Û™^J[[İ[
+KËšYÛY[Y
+NÂˆØ]™J
+NÜ™[™\Š
+NÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX¸§!H^[Y[™XÛÜ™Y
+Ø]]Ø^H[[ÊOÚ‚ˆ‰Ü˜]Ó[Û™^J[[İ[
+_HšXH	Ù\ØÊİÓY]Ù
+_H›Üˆ	Ù\ØÊØ\ÙSX™[
+ÊJ_Kœ‚ˆ™Y™\™[˜ÙNˆ	Ù\ØÊ^Kœ™YŠ_Oœ”™[XZ[š[™ÈYNˆ‰Ü˜]Ó[Û™^JØ\ÙQYJÊJ_OØÜ‚ˆÛ\ÜÏH›]]‘[[ÈÚXÚÛİ]8 %›È™X[[Û™^H[İ™Yˆ]™HØ]]Ø^H™XÙZ\Ú[™H\ÜİYY\™HY\ˆ[YÜ˜][Û‹Ü‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OHš\İYKXÛÛ[™›^Y[™]ÛˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏHœš[™XÙZ\
+	ÉÚËšYIË	ÉÜ^KšYIÊH”š[™XÙZ\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+H‘Û™OØ]ÛÙ]˜ÂˆØ\İ
+	Ô^[Y[™XÛÜ™Y
+Ø]]Ø^H[[ÊIÊ_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂ‹ÊˆÛY[ÙÚ[ˆ›ÛH
+‹Â˜ÛÛœİÚ\ÏYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ›ÛXÚ\ÉÊNÂšYŠÚ\É‰ˆXÚ\Ëœ]Y\TÙ[XİÜŠ	ÖÙ]K\›ÛOHÛY[—IÊJ^ÂˆÛÛœİYØİ[Y[˜Ü™X]Q[[Y[
+	Ø]Û‰ÊNØ‹™]\Ù]œ›ÛOIĞÛY[	ÎØ‹^ÛÛ[IĞÛY[	ÎÂˆ‹›Û˜ÛXÚÏJ
+OOœXÚÔ›ÛJŠNØÚ\Ë˜\[™Ú[
+ŠNÂˆÛÛœİÙ[YØİ[Y[˜Ü™X]Q[[Y[
+	ÛX™[	ÊNÜÙ[šYIÛÙÚ[˜ÛY[]Ü˜\	ÎÜÙ[œİ[K™\Ü^OIÛ›Û™IÎÂˆÙ[š[›™\’SIÔÙ[XİÛY[Ù[XİYH›ÙÚ[˜ÛY[ÜÙ[Xİ‰ÎÂˆÚ\Ë˜Y\ŠÙ[
+_B™[˜İ[Ûˆš[ÙÚ[ÛY[Ê
+^ØÛÛœİÏI
+	ÈÛÙÚ[˜ÛY[	ÊNÚYŠ\Ê\™]\›Ù[œİ\™S™]Ê
+NÂˆËš[›™\’SQ‹˜ÛY[Ë›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ØËšYH‰Ù\ØÊË›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_B™š[ÙÚ[ÛY[Ê
+NÂ˜ÛÛœİÜXÚÔ›ÛS™]Ï\XÚÔ›ÛNÂœXÚÔ›ÛOY[˜İ[ÛŠŠ^×ÜXÚÔ›ÛS™]ÊŠNØÛÛœİX‹™]\Ù]œ›ÛNÂˆÛÛœİÜ˜\I
+	ÈÛÙÚ[˜ÛY[]Ü˜\	ÊNÚYŠÜ˜\
+]Ü˜\œİ[K™\Ü^O\OOIĞÛY[	ÏÉÙÜšY	Î‰Û›Û™IÎÂˆYŠOOIĞÛY[	Ê^Ùš[ÙÚ[ÛY[Ê
+NÉ
+	ÈÛÙÚ[™[XZ[	ÊK˜[YOIØÛY[Ú[X™\‹™^[\Iß_NÂ˜ÛÛœİÙÓÙÚ[“™]ÏYÓÙÚ[Â™ÓÙÚ[Y[˜İ[ÛŠ
+^ØÛÛœİ›ÛOYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ›ÛXÚ\È]Û‹›Û‰ÊOË™]\Ù]œ›ÛNÂˆÙÓÙÚ[“™]Ê
+NÚYŠTÑTÔÒSÓŠ\™]\›ÂˆYŠ›ÛOOOIĞÛY[	Ê^Ù[œİ\™S™]Ê
+NØÛÛœİÚYJ	
+	ÈÛÙÚ[˜ÛY[	Ê_ßJK˜[Y_
+‹˜ÛY[ÖÌ_ßJKšYÂˆÑTÔÒSÓ‹˜ÛY[YXÚYÔÑTÔÒSÓ‹›˜[YOXÛY[˜[YJÚY
+JÉÈ
+ÛY[
+IÎÂˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[\Ù\ÜÚ[Û‰Ë”ÓÓ‹œİš[™ÚYJÑTÔÒSÓŠJNÂˆYÙOIØÛY[\Ú	ÎØ\TÙ\ÜÚ[ÛŠ
+NÜ™[™\Š
+NİØ\İ
+	ÕÙ[ÛÛYK	ÊØÛY[˜[YJÚY
+J__NÂ˜ÛÛœİØ\TÙ\ÜÚ[Û“™]ÏX\TÙ\ÜÚ[ÛÂ˜\TÙ\ÜÚ[ÛY[˜İ[ÛŠ
+^×Ø\TÙ\ÜÚ[Û“™]Ê
+NÂˆØİ[Y[˜›ÙK˜Û\ÜÓ\İÙÙÛJ	ØÛY[[[ÙIËHJÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	ÊJ_NÂ‹Êˆ™[™\ˆ[œİ\™H
+ÈÛY[™\İšXİ[Ûˆ
+ÈØ]YÛÜHÓHš[\ˆ
+‹Â˜ÛÛœİÜ™[™\“™]Ï\™[™\Âœ™[™\Y[˜İ[ÛŠ
+^Ù[œİ\™S™]Ê
+NÂˆYŠÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	É‰ˆVÉØÛY[\Ú	Ë	ÛYY][™ÜÉ×Kš[˜ÛY\ÊYÙJJ\YÙOIØÛY[\Ú	ÎÂˆÜ™[™\“™]Ê
+NÂˆYŠ
+YÙOOOIØÛÛ[X[™	ÊI‰˜Ø]š[\ˆOOIĞ[	Ê^ÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈİšY]ÈX›H‹˜ÛXÚØX›IÊK™›Ü‘XXÚ
+OÂˆÛÛœİOJ‹™Ù]]šX]J	ÛÛ˜ÛXÚÉÊ_	ÉÊK›X]Ú
+ØØ\ÙQ]Z[
+	Ê×‰×JÊI×
+KÊNÂˆYŠJ^ØÛÛœİÏXØ\ÙPRY
+VÌWJNÚYŠÉ‰ŠË˜Ø]YÛÜ_	ĞXİ]™IÊHOOXØ]š[\Š]‹œİ[K™\Ü^OIÛ›Û™Iß_J_Bˆ\TÙ\ÜÚ[ÛŠ
+_NÂ™[œİ\™S™]Ê
+NÂŸJJ
+NÂ‚‹ÊˆÚYÛ‹Z[ˆ]\İ[Ø^\ÈÛÜšÎˆ[\ˆÙ^HİX›Z]ÎÈH™[™\ˆ˜Z[\™Hœ›ÛHYØXŞBˆØ]™Y]H\ÈØ]YÚ]HØ[š]^™Y
+È™]šYY[™[H™[XZ[š[™È\œ›Üˆ\ÂˆÚİÛˆÛˆHÙÚ[ˆØ\™[œİXYÙˆÚ[[HÚ[™È›İ[™Ëˆ
+‹ÂŠ[˜İ[ÛŠ
+^ÂˆÛÛœİÛÙÚ[YÓÙÚ[ÂˆÓÙÚ[Y[˜İ[ÛŠ
+^ÂˆÛÛœİ\œI
+	ÈÛÙÚ[™\œ‰ÊNÚYŠ\œŠY\œ‹^ÛÛ[IÉÎÂˆ^×ÛÙÚ[Š
+_XØ]Ú
+J^Âˆ^ÜØ[š]^™QŠ
+NÚYŠÑTÔÒSÓŠ^Ø\TÙ\ÜÚ[ÛŠ
+NÜ™[™\Š
+NİØ\İ
+	ÕÙ[ÛÛYK	ÊÔÑTÔÒSÓ‹›˜[YJNÜ™]\›Ÿ_XØ]Ú
+LŠ^ßBˆYŠÑTÔÒSÓŠ^Ø\TÙ\ÜÚ[ÛŠ
+NÂˆÛÛœİI
+	ÈİšY]ÉÊNÚYŠŠ]‹š[›™\’SIÏ]ˆÛ\ÜÏH˜Ø\™•ÛÜšÜÜXÙH]H™YYÈ™\Z\ÚÛ\ÜÏH›]]”ÚYÛ™Y[‹]Ø]™YÛÜšÜÜXÙH]HÛİ[›İ™H\Ü^YYˆ™\Ù]Èİ\[™È]HÈÛÛ[YH8 %^ÜH˜XÚİ\š\œİYˆ[İHØ[‹Ü]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏHœ™\Ù]]J
+H”™\Ù]ÛÜšÜÜXÙOØ]ÛÙ]‰ÎÂˆØ\İ
+	ÔÚYÛ™Y[ˆ8 %ÛÜšÜÜXÙH]H™YYÈ™\Z\‰ÊNÜ™]\›ŸBˆYŠ\œŠY\œ‹^ÛÛ[IÔÚYÛ‹Z[ˆ˜Z[Yˆ	ÊÊ
+I‰™K›Y\ÜØYÙJ_JJÉÈ8 %H™\Ù]ÛÜšÜÜXÙHÜˆÛX\ˆÚ]H]K‰ß_NÂˆÉÈÛÙÚ[™[XZ[	Ë	ÈÛÙÚ[œ\ÜÉË	ÈÛÙÚ[˜ÛY[	×K™›Ü‘XXÚ
+Ù[OÂˆÛÛœİ[I
+Ù[
+NÚYŠ[
+Y[˜Y]™[\İ[™\Š	ÚÙ^YİÛ‰ËOOÂˆYŠKšÙ^OOOIÑ[\‰Ê^ÙKœ™]™[Y˜][
+
+NÙÓÙÚ[Š
+__J_JNÂŸJJ
+NÂ‚˜\U[YJ
+NÂ‚˜\TÙ\ÜÚ[ÛŠ
+NÂ^Ü™[™\Š
+_XØ]Ú
+J^İ^ÜØ[š]^™QŠ
+NÜ™[™\Š
+_XØ]Ú
+LŠ^ÂˆÛÛœİ\œI
+	ÈÛÙÚ[™\œ‰ÊNÚYŠ\œ‰‰ˆTÑTÔÒSÓŠY\œ‹^ÛÛ[IÕÛÜšÜÜXÙH]HÛİ[›İØY8 %ÚYÛˆ[ˆÈ™\Z\‹ÜˆÛX\ˆÚ]H]K‰ß_BÂ‹ÊˆOOOOHY[X™\œÈ	ˆXØÙ\ÜÈ8 %[PÈOOOOBˆİÛ™\‹ĞYZ[ˆYÈY[X™\œÈœ›ÛHH\Ú›Ø\™[™ÚÛÜÙ\È\‹[[Ù[BˆšY]ËØÜ™X]KÙY]Ù[]H
+ÈÜXÚX[\›Z\ÜÚ[ÛœÈ\ˆY[X™\‹ˆ›ÛH™\Ù]Âˆš[HX]š^È]™\HY[X™\ˆØ[ˆ™Hİ\İÛZ^™Yˆ[™›Ü˜Ù[Y[ˆ˜]ˆ
+ÂˆYÙHİX\™™Y\ÈX\ÚÚ[™ËXZ›ÜˆXİ[Ûˆ]ÛœÈ\ØX›Yˆ
+‹ÂŠ[˜İ[ÛŠ
+^Â˜ÛÛœİP×ÓSÑSTÏVÖÉÛÛ™]šY]ÉË	ÓÛ™HšY]É×KÉØØ\Ù\ÉË	ĞØ\Ù\É×KÉÙX\IË	ÑX\I×KÉØÛY[ÉË	ĞÛY[É×KˆÉÙš[\ÉË	Ñš[\É×KÉØš[[™ÉË	Ğš[[™É×KÉÙ^[œÙ\ÉË	Ñ^[œÙ\É×KÉÚ‰Ë	Ò‰×KÉÛYY][™ÜÉË	ÓYY][™ÜÉ×KˆÉÙXY[™\ÉË	ÑXY[™\É×KÉÜ™\ÜÉË	Ô™\ÜÉ×KÉÜ™[Z[™\œÉË	Ô™[Z[™\œÉ×KÉØ\˜Ú]™IË	Ğ\˜Ú]™I×KˆÉÜÙ][™ÜÉË	ÔÙ][™ÜÈÈY[X™\œÉ×WNÂ˜ÛÛœİP×ĞPÕSÓ”ÏVÉİšY]ÉË	ØÜ™X]IË	ÙY]	Ë	Ù[]I×NÂ˜ÛÛœİP×ÔÔPÒPSVÖÉÙ™Y\ÉË	ÔÙYH™Y\È	ˆš[[™È[[İ[É×KÉÜ^\›Û	Ë	ÔÙYH^\›ÛÈØ[\šY\É×KˆÉÙ^Ü	Ë	Ñ^ÜÈš[™\ÜÉ×KÉÛ›İYIË	Ó›İYHÛY[É×KÉØ\›İ™SX]™IË	Ğ\›İ™HX]™I×WNÂ˜ÛÛœİP×Ô“ÓTÏVÉÓİÛ™\‰Ë	ĞYZ[‰Ë	ĞÛİ[œÙ[	Ë	Ò[š[Ü‰Ë	ĞÛ\šÉË	ĞXØÛİ[[	Ë	ÕšY]Ù\‰Ë	ĞÛY[	×NÂ˜ÛÛœİQÑWÓSÑSO^ØÛÛ[X[™‰ÛÛ™]šY]ÉËÙ^N‰ÛÛ™]šY]ÉËXİ]š]N‰ÛÛ™]šY]ÉËX\N‰ÙX\IËÛİ\\İÎ‰ÙX\IËˆØ\Ù\Î‰ØØ\Ù\ÉËX]\œÎ‰ØØ\Ù\ÉËÛÜšÎ‰ØØ\Ù\ÉËÛY[Î‰ØÛY[ÉËÛY[\Ú‰ØÛY[ÉËš[\Î‰Ùš[\ÉËˆÚ[X™\‰ÜÙ][™ÜÉË™[Z[™\œÎ‰Ü™[Z[™\œÉË™\ÜÎ‰Ü™\ÜÉËXY[™\Î‰ÙXY[™\ÉËYY][™ÜÎ‰ÛYY][™ÜÉËˆ‰Ú‰ËY[X™\œÎ‰ÜÙ][™ÜÉßNÂ˜ÛÛœİ›[šÔ\›\ÏJ
+OOØÛÛœİ^ÜÜXÚX[ß_NÔP×ÓSÑSTË™›Ü‘XXÚ
+
+ÛWJOOœÛWO^İšY]Î™˜[ÙKÜ™X]N™˜[ÙKY]™˜[ÙK[]N™˜[Ù_JNÂˆP×ÔÔPÒPS™›Ü‘XXÚ
+
+Ü×JOOœœÜXÚX[Ü×OY˜[ÙJNÜ™]\›ˆNÂ™[˜İ[Ûˆ™\Ù]\›\Ê›ÛJ^ØÛÛœİX›[šÔ\›\Ê
+NÂˆÛÛœİÙ]J[ÙËXİÊOO›[ÙË™›Ü‘XXÚ
+OO˜XİË™›Ü‘XXÚ
+OOÚYŠÛWJ\ÛWVØWO]Y_JJNÂˆÛÛœİÜXÏ[\İO›\İ™›Ü‘XXÚ
+ÏOœœÜXÚX[Ü×O]YJNÂˆYŠ›ÛOOOIÓİÛ™\‰ß›ÛOOOIĞYZ[‰Ê^ÔP×ÓSÑSTË™›Ü‘XXÚ
+
+ÛWJOO”P×ĞPÕSÓ”Ë™›Ü‘XXÚ
+OOœÛWVØWO]YJJNÂˆP×ÔÔPÒPS™›Ü‘XXÚ
+
+Ü×JOOœœÜXÚX[Ü×O]YJNÜ™]\›ˆBˆYŠ›ÛOOOIĞÛİ[œÙ[	Ê^ÜÙ]
+ÉÛÛ™]šY]ÉË	ØØ\Ù\ÉË	ÙX\IË	ØÛY[ÉË	Ùš[\ÉË	ÛYY][™ÜÉË	ÙXY[™\ÉË	Ü™[Z[™\œÉË	Ü™\ÜÉË	Ø\˜Ú]™I×KÉİšY]ÉË	ØÜ™X]IË	ÙY]	×JNÂˆÙ]
+ÉØš[[™ÉË	Ù^[œÙ\ÉË	Ú‰×KÉİšY]É×JNÜÜXÊÉÙ^Ü	Ë	Û›İYI×J_Bˆ[ÙHYŠ›ÛOOOIÒ[š[Ü‰Ê^ÜÙ]
+ÉÛÛ™]šY]ÉË	ØØ\Ù\ÉË	ÙX\IË	ØÛY[ÉË	Ùš[\ÉË	ÙXY[™\ÉË	ÛYY][™ÜÉË	Ü™[Z[™\œÉ×KÉİšY]ÉË	ØÜ™X]IË	ÙY]	×JNÂˆÙ]
+ÉØ\˜Ú]™I×KÉİšY]É×JNÜÜXÊÉÛ›İYI×J_Bˆ[ÙHYŠ›ÛOOOIĞÛ\šÉÊ^ÜÙ]
+ÉÛÛ™]šY]ÉË	ÙX\IË	ØØ\Ù\ÉË	ØÛY[ÉË	Ùš[\ÉË	ÙXY[™\ÉË	Ü™[Z[™\œÉË	Ø\˜Ú]™I×KÉİšY]ÉË	ØÜ™X]IË	ÙY]	×JNÂˆÜXÊÉÛ›İYI×J_Bˆ[ÙHYŠ›ÛOOOIĞXØÛİ[[	Ê^ÜÙ]
+ÉÛÛ™]šY]ÉË	ØÛY[ÉË	Øš[[™ÉË	Ù^[œÙ\ÉË	Ü™\ÜÉË	Ü™[Z[™\œÉ×KÉİšY]ÉË	ØÜ™X]IË	ÙY]	×JNÂˆÙ]
+ÉØØ\Ù\É×KÉİšY]É×JNÜÜXÊÉÙ™Y\ÉË	Ù^Ü	Ë	Û›İYI×J_Bˆ[ÙHYŠ›ÛOOOIÕšY]Ù\‰Ê^ÜÙ]
+ÉÛÛ™]šY]ÉË	ØØ\Ù\ÉË	ÙX\IË	ØÛY[ÉË	Ùš[\ÉË	Ü™\ÜÉË	ÙXY[™\ÉË	ÛYY][™ÜÉ×KÉİšY]É×J_Bˆ[ÙHYŠ›ÛOOOIĞÛY[	Ê^ÜÙ]
+ÉØÛY[ÉË	ÛYY][™ÜÉ×KÉİšY]É×JNÜÜXÊÉÙ™Y\É×J_Bˆ™]\›ˆB™[˜İ[Ûˆ›Ü›X[^™T\›\Ê˜]Ë›ÛJ^ØÛÛœİ˜\ÙO\™\Ù]\›\Ê›Û_	ÕšY]Ù\‰ÊNÂˆYŠ\˜]ß\[Ùˆ˜]ÈOOIÛØš™Xİ	Ê\™]\›ˆ˜\ÙNÂˆP×ÓSÑSTË™›Ü‘XXÚ
+
+ÛWJOOÚYŠ˜]ÖÛWI‰\[Ùˆ˜]ÖÛWOOOIÛØš™Xİ	ÊBˆP×ĞPÕSÓ”Ë™›Ü‘XXÚ
+OOÚYŠ\[Ùˆ˜]ÖÛWVØWOOOIØ›ÛÛX[‰ÊX˜\ÙVÛWVØWO\˜]ÖÛWVØW_J_JNÂˆYŠ˜]ËœÜXÚX[	‰\[Ùˆ˜]ËœÜXÚX[OOIÛØš™Xİ	ÊBˆP×ÔÔPÒPS™›Ü‘XXÚ
+
+Ü×JOOÚYŠ\[Ùˆ˜]ËœÜXÚX[Ü×OOOIØ›ÛÛX[‰ÊX˜\ÙKœÜXÚX[Ü×O\˜]ËœÜXÚX[Ü×_JNÂˆ™]\›ˆ˜\Ù_B˜ÛÛœİ\Ğİ\İÛO[OO’”ÓÓ‹œİš[™ÚYJ›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJJHOOR”ÓÓ‹œİš[™ÚYJ™\Ù]\›\ÊKœ›ÛJJNÂ™[˜İ[ÛˆÙYYY[X™\œÊ
+^ØÛÛœİ]Ù^RTÓÊ
+NØÛÛœİZÏJY˜[YK[XZ[›ÛK^˜JOO“Øš™Xİ˜\ÜÚYÛŠˆÚY˜[YK[XZ[›ÛKİ]\Î‰ĞXİ]™IË\›\Îœ™\Ù]\›\Ê›ÛJK\İXİ]™N˜Y^\ÊLJK[š]UÚÙ[‰ÉßK^˜_ßJNÂˆÛÛœİÛİ[œÙ[[ZÊ	ÛX‹XÛİ[œÙ[	Ë	ĞÛİ[œÙ[8 %Ù[š[Ü‰Ë	ØÛİ[œÙ[Ú[X™\‹™^[\IË	ĞÛİ[œÙ[	ÊNÂˆÛİ[œÙ[œ\›\ËœÜXÚX[™™Y\Ï]YNÈÊˆİ\İÛZ^™YˆÙ[š[ÜˆÛİ[œÙ[ÙY\È™Y\È
+‹ÂˆÛÛœİXØİ[ZÊ	ÛX‹XXØİ	Ë	ĞXØÛİ[[8 %˜\š[˜IË	ØXØÛİ[ĞÚ[X™\‹™^[\IË	ĞXØÛİ[[	ÊNÂˆ™]\›ˆÛZÊ	ÛX‹[İÛ™\‰Ë	ÓİÛ™\ˆ
+Y›ØØ]JIË	ÛİÛ™\Ú[X™\‹™^[\IË	ÓİÛ™\‰ËÛ\İXİ]™NJKˆÛİ[œÙ[ˆZÊ	ÛX‹Z[š[Ü‰Ë	Ò[š[Üˆ8 %[š\‰Ë	Ú[š[ÜÚ[X™\‹™^[\IË	Ò[š[Ü‰ÊKˆZÊ	ÛX‹XÛ\šÉË	ĞÛ\šÈ8 %X[][‰Ë	ØÛ\šĞÚ[X™\‹™^[\IË	ĞÛ\šÉÊKˆXØİˆZÊ	ÛX‹]šY]Ù\‰Ë	ÕšY]Ù\ˆ8 %[\›‰Ë	İšY]Ù\Ú[X™\‹™^[\IË	ÕšY]Ù\‰ËÛ\İXİ]™N˜Y^\ÊM
+_JKˆZÊ	ÛX‹XÛY[	Ë	Ğ\šYˆ˜ZX[ˆ
+ÛY[
+IË	ØÛY[Ú[X™\‹™^[\IË	ĞÛY[	ËØÛY[Y‰ØÌIßJKˆZÊ	ÛX‹[Û	Ë	Ñ›Ü›Y\ˆÛ\šÈ8 %İ[[Û‰Ë	Üİ[[ÛÚ[X™\‹™^[\IË	ĞÛ\šÉËÜİ]\Î‰ÑXXİ]˜]Y	Ë\İXİ]™N˜Y^\ÊM
+_JW_B™[˜İ[Ûˆ[œİ\™SY[X™\œÊ
+^ÂˆYŠP\œ˜^Kš\Ğ\œ˜^J‹›Y[X™\œÊ_Q‹›Y[X™\œË›[™İ
+Q‹›Y[X™\œÏ\ÙYYY[X™\œÊ
+NÂˆ‹›Y[X™\œÏQ‹›Y[X™\œË™š[\ŠOO›I‰\[ÙˆOOOIÛØš™Xİ	ÊNÂˆ‹›Y[X™\œË™›Ü‘XXÚ
+
+KJOOÛKšYTİš[™ÊKšY
+	ÛX‹IÊÚJJNÛK›˜[YO[K›˜[Y_	ÓY[X™\‰ÎÂˆK™[XZ[JK™[XZ[	ÉÊKÓİÙ\Ø\ÙJ
+NÛKœ›ÛOTP×Ô“ÓTËš[˜ÛY\ÊKœ›ÛJOÛKœ›ÛN‰ÕšY]Ù\‰ÎÂˆKœİ]\Ï[Kœİ]\ÏOOIÑXXİ]˜]Y	ÏÉÑXXİ]˜]Y	Î‰ĞXİ]™IÎÂˆKœ\›\Ï[›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJNÛK›\İXİ]™O[K›\İXİ]™_	ÉßJNÂˆYŠQ‹›Y[X™\œËœÛÛYJOO›Kœ›ÛOOOIÓİÛ™\‰É‰›Kœİ]\ÏOOIĞXİ]™IÊJBˆ‹›Y[X™\œË[œÚY
+ÙYYY[X™\œÊ
+VÌJNÂˆ™]\›ˆ‹›Y[X™\œßBÚ[™İË™[œİ\™SY[X™\œÏY[œİ\™SY[X™\œÎÂ˜ÛÛœİY[X™\Q[XZ[Y[XZ[O™[œİ\™SY[X™\œÊ
+K™š[™
+OO›K™[XZ[OOTİš[™Ê[XZ[	ÉÊKš[J
+KÓİÙ\Ø\ÙJ
+JNÂ˜ÛÛœİİ\œ™[Y[X™\J
+OO”ÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹›Y[X™\’YÙ[œİ\™SY[X™\œÊ
+K™š[™
+OO›KšYOOTÑTÔÒSÓ‹›Y[X™\’Y
+N›[Â™[˜İ[Ûˆİ\œ™[\›\Ê
+^ÂˆYŠTÑTÔÒSÓŠ\™]\›ˆ™\Ù]\›\Ê	ÓİÛ™\‰ÊNÂˆÛÛœİOXİ\œ™[Y[X™\Š
+NÂˆYŠJ\™]\›ˆ›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJNÂˆYŠÑTÔÒSÓ‹œ›ÛOOOIÓİÛ™\‰Ê\™]\›ˆ™\Ù]\›\Ê	ÓİÛ™\‰ÊNÂˆYŠÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	Ê\™]\›ˆ™\Ù]\›\Ê	ĞÛY[	ÊNÂˆ™]\›ˆ™\Ù]\›\ÊÑTÔÒSÓ‹œ›ÛJ_BÚ[™İË˜İ\œ™[\›\ÏXİ\œ™[\›\ÎÂ˜ÛÛœİØ[J[ÙXİ
+OOØÛÛœİXİ\œ™[\›\Ê
+NÜ™]\›ˆHJÛ[ÙI‰œÛ[ÙVØXİ	İšY]É×J_NÂ˜ÛÛœİØ[”ÜXÚX[\ÏOˆHXİ\œ™[\›\Ê
+KœÜXÚX[Ü×NÂÚ[™İËœ˜˜XĞØ[XØ[İÚ[™İËœ˜˜XĞØ[”ÜXÚX[XØ[”ÜXÚX[Â˜ÛÛœİ\ÓİÛ™\“ZÙOJ
+OOØÛÛœİOXİ\œ™[Y[X™\Š
+NÂˆ™]\›ˆTÑTÔÒSÓŸÑTÔÒSÓ‹œ›ÛOOOIÓİÛ™\‰É‰Š[_Kœ›ÛOOOIÓİÛ™\‰ßKœ›ÛOOOIĞYZ[‰Ê_Ø[Š	ÜÙ][™ÜÉË	İšY]ÉÊ_NÂ‚‹ÊˆYÙH
+È˜]ˆ™YÚ\İ˜][Ûˆ
+‹ÂšYŠTQÑTËœÛÛYJOœÌOOOIÛY[X™\œÉÊJTQÑTËœ\Ú
+ÉÛY[X™\œÉË	ü'å$	Ë	ÓY[X™\œÈ	ˆXØÙ\ÜÉ×JNÂ˜ÛÛœİÙÏSU—ÑÔ“ÕTË™š[™
+OÌOOOIØÚ[X™\‹[ÜÉÊNÂšYŠÙÉ‰ˆWÙÖÌ—Kš[˜ÛY\Ê	ÛY[X™\œÉÊJWÙÖÌ—Kœ\Ú
+	ÛY[X™\œÉÊNÂ”QÑWÔÕP‹›Y[X™\œÏIĞYY[X™\œÈ[™ÚÛÜÙH^XİHÚ]XØÙ\ÜÈXXÚ\œÛÛˆÙ]ÉÎÂšYŠ\[Ùˆ“—ÓPTOOIİ[™Yš[™Y	ÊSØš™Xİ˜\ÜÚYÛŠ“—ÓPTÂˆ	ÓY[X™\œÈ	ˆXØÙ\ÜÉÎ‰ø)®8)©¸)®8)ãx)«È8)¤È8)ª¸)ãx)¬8)«8)áø)­¸)¯¸)©ø)¯ø)¥x)¯¸)¬	Ë	ĞYY[X™\‰Î‰ø)®8)©¸)®8)ãx)«È8)«ø)âø)¥È8)¥x)¬8)àx)ª	Ë	Ô\›Z\ÜÚ[ÛœÉÎ‰ø)¡x)ª8)àx)«¸)©8)¯ÉËˆ	Ô\›Z\ÜÚ[ÛˆX]š^	Î‰ø)¡x)ª8)àx)«¸)©8)¯ø)¬8)©8)¯¸)¬¸)¯ø)¥x)¯‰Ë	Ô›ÛIÎ‰ø)«x)à¸)«¸)¯ø)¥x)¯‰Ë	ÓY[X™\‰Î‰ø)®8)©¸)®8)ãx)«ÉË	ÓY[X™\œÉÎ‰ø)®8)©¸)®8)ãx)«ÉËˆ	ĞXİ]™HY[X™\œÉÎ‰ø)®8)¥x)ãx)¬8)¯ø)«ø)¯8)®8)©¸)®8)ãx)«ÉË	ÑXXİ]˜]Y	Î‰ø)ª8)¯ø)­ø)ãx)¥x)ãx)¬8)¯ø)«ø)¯	Ë	ÑXXİ]˜]IÎ‰ø)ª8)¯ø)­ø)ãx)¥x)ãx)¬8)¯ø)«ø)¯8)¥x)¬8)àx)ª	Ëˆ	ĞXİ]˜]IÎ‰ø)®8)¥x)ãx)¬8)¯ø)«ø)¯8)¥x)¬8)àx)ª	Ë	Ô™[[İ™HY[X™\‰Î‰ø)®8)©¸)®8)ãx)«È8)®8)¬8)¯¸)ª	Ë	Ò[š]H[šÉÎ‰ø)¡¸)«¸)ª8)ãx)©8)ãx)¬8)¨È8)¬¸)¯ø) ¸)¥IËˆ	ĞÛÜH[š]H[šÉÎ‰ø)¡¸)«¸)ª8)ãx)©8)ãx)¬8)¨È8)¬¸)¯ø) ¸)¥H8)¥x)ª¸)¯È8)¥x)¬8)àx)ª	Ë	Ó\İXİ]™IÎ‰ø)­¸)áø)­È8)®8)¥x)ãx)¬8)¯ø)«ø)¯	Ë	Ğİ\İÛHXØÙ\ÜÉÎ‰ø)¥x)¯¸)®8)ãx)§ø)«ˆ8)ª¸)ãx)¬8)«8)áø)­¸)¯¸)©ø)¯ø)¥x)¯¸)¬	Ëˆ	Ô›ÛH™\Ù]	Î‰ø)«x)à¸)«¸)¯ø)¥x)¯¸)¬8)ª¸)ãx)¬8)¯ø)®8)áø)§ÉË	ÕšY]ÉÎ‰ø)©¸)áø)¥¸)àx)ª	Ë	ĞÜ™X]IÎ‰ø)©8)â8)¬8)¯È8)¥x)¬8)àx)ª	Ë	Ñ[]IÎ‰ø)«¸)àx)¦ø)àx)ª	Ëˆ	ÔÙYH™Y\È	ˆš[[™È[[İ[ÉÎ‰ø)ªø)¯È8)¤È8)«8)¯ø)¬¸)¯ø) ¸)«ø)¯8)áø)¬8)ª¸)¬8)¯ø)«¸)¯¸)¨È8)©¸)áø)¥¸)àx)ª	Ë	ÔÙYH^\›ÛÈØ[\šY\ÉÎ‰ø)«8)áø)©8)ª8)áø)¬8)©8)©x)ãx)«È8)©¸)áø)¥¸)àx)ª	Ëˆ	Ñ^ÜÈš[™\ÜÉÎ‰ø)ª¸)ãx)¬8)©8)¯ø)«8)áø)©¸)ª8)£ø)¥x)ãx)®8)ª¸)âø)¬8)ãx)§ÈÈ8)ª¸)ãx)¬8)¯ø)ª8)ãx)§ÉË	Ó›İYHÛY[ÉÎ‰ø)«¸)¥x)ãx)¥x)áø)¬¸)¥x)áÈ8)«8)¯¸)¬8)ãx)©8)¯ˆ8)©¸)¯ø)ª	Ëˆ	Ğ\›İ™HX]™IÎ‰ø)¦ø)àx)§ø)¯È8)¡x)ª8)àx)«¸)âø)©¸)ª8)¥x)¬8)àx)ª	Ë	ÔÙ][™ÜÈÈY[X™\œÉÎ‰ø)®8)áø)§ø)¯ø) ¸)®È8)®8)©¸)®8)ãx)«ÉËˆ	ÔÚYÛˆ[ˆ\ÈY[X™\‰Î‰ø)®8)©¸)®8)ãx)«È8)®x)¯ø)®8)áø)«8)áÈ8)®8)¯¸)¡ø)ª8)¡ø)ª8)¥x)¬8)àx)ª	Ë	ĞXØÛİ[[	Î‰ø)®x)¯ø)®8)¯¸)«8)¬8)¥x)ãx)­ø)¥IË	ÕšY]Ù\‰Î‰ø)©¸)¬8)ãx)­¸)¥IËˆ	ĞYZ[‰Î‰ø)¡x)ãx)«ø)¯¸)¨x)«¸)¯ø)ª	Ë	ĞÛY[	Î‰ø)«¸)¥x)ãx)¥x)áø)¬‰Ë	ÔØ]™HY[X™\‰Î‰ø)®8)©¸)®8)ãx)«È8)®8) ¸)¬8)¥x)ãx)­ø)¨È8)¥x)¬8)àx)ª	Ë	ÑY]Y[X™\‰Î‰ø)®8)©¸)®8)ãx)«È8)®8)«¸)ãx)ª¸)¯¸)©¸)ª8)¯ˆ8)¥x)¬8)àx)ª	ßJNÂ‚‚‹ÊˆXÛ]\ˆ[\œÎˆÜ›İ\YX]š^
+ÈÛÛ\XİXØÙ\ÜÈÚ\È
+‹Â˜ÛÛœİP×ÑÔ“ÕTÏVÂˆÉÔ˜XİXÙIËÖÉÛÛ™]šY]ÉË	ÓÛ™HšY]É×KÉØØ\Ù\ÉË	ĞØ\Ù\É×KÉÙX\IË	ÑX\I×KÉØÛY[ÉË	ĞÛY[É×KÉÙš[\ÉË	Ñš[\É×WWKˆÉÓÜ\˜][ÛœÉËÖÉÛYY][™ÜÉË	ÓYY][™ÜÉ×KÉÙXY[™\ÉË	ÑXY[™\É×KÉÜ™[Z[™\œÉË	Ô™[Z[™\œÉ×KÉØ\˜Ú]™IË	Ğ\˜Ú]™I×WWKˆÉÑš[˜[˜ÙH	ˆYZ[‰ËÖÉØš[[™ÉË	Ğš[[™É×KÉÙ^[œÙ\ÉË	Ñ^[œÙ\É×KÉÚ‰Ë	Ò‰×KÉÜ™\ÜÉË	Ô™\ÜÉ×KÉÜÙ][™ÜÉË	ÔÙ][™ÜÈÈY[X™\œÉ×WWWNÂ˜ÛÛœİY[X™\’[š]X[Ï[˜[YOO”İš[™Ê˜[Y_	ÓIÊKœ™\XÙJ×
+Š×
+KÙË	ÉÊKœÜ]
+Ö×ø %WJËÊK™š[\Š›ÛÛX[ŠKœÛXÙJŠK›X\
+OÌKÕ\\Ø\ÙJ
+JKš›Ú[Š	ÉÊ_	ÓIÎÂ™[˜İ[ÛˆXØÙ\ÜĞÚ\ÊJ^ØÛÛœİ[›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJNÂˆÛÛœİ[ÙÏTP×ÓSÑSTË™š[\Š
+Û[ÙJOOœÛ[ÙKšY]ÊK›X\
+
+ËJOO›
+NÂˆÛÛœİÜTP×ÔÔPÒPS™š[\Š
+ÜÜJOOœœÜXÚX[ÜÜJK›X\
+
+ËJOO›œÜ]
+	ÈÉÊVÌKœ™\XÙJ	ÔÙYH	Ë	ÉÊJNÂˆÛÛœİ[VË‹‹›[ÙË‹‹œÜNÚYŠX[›[™İ
+\™]\›ˆ	ÏÜ[ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\]]YXÚ\“›È[Ù[HXØÙ\ÜÏÜÜ[‰ÎÂˆÛÛœİÚİÛX[œÛXÙJ
+K^˜OX[›[™İ\ÚİÛ‹›[™İÂˆ™]\›ˆÚİÛ‹›X\
+O˜Ü[ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\‰Ù\ØÊ
+_OÜÜ[˜
+Kš›Ú[Š	ÉÊJÊ^˜OØÜ[ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\[Ü™KXÚ\ˆ]OH‰Ù\ØÊ[œÛXÙJ
+Kš›Ú[Š	Ë	ÊJ_HŠÉÙ^˜_H[Ü™OÜÜ[˜‰ÉÊ_B™[˜İ[ÛˆÜ›İ\YX]š^S
+\›\ËY]X›J^Âˆ™]\›ˆ]ˆÛ\ÜÏHœ˜˜XËYÜ›İ\È‰ÔP×ÑÔ“ÕTË›X\
+
+ÙÛ˜[YK[Ù×KÚJOOÂˆÛÛœİÛ[[ÙËœ™YXÙJ
+‹Û[ÙJOO›ŠÔP×ĞPÕSÓ”Ë™š[\ŠOOœ\›\ÖÛ[ÙVØWJK›[™İ
+NÂˆ™]\›ˆ]Z[ÈÛ\ÜÏHœ˜˜XËYÜ›İ\ˆ	ÙÚOOOLÉÛÜ[‰Î‰ÉßO‚ˆİ[[X\OÜ[‰ÙÛ˜[Y_OÜÜ[Ü[ˆÛ\ÜÏHœ˜˜XËYÜ›İ\XÛİ[‰ÛÛŸHÛÜÜ[Üİ[[X\O‚ˆ]ˆÛ\ÜÏHœ˜˜XË[X]š^]Ü˜\X›HÛ\ÜÏHœ˜˜XË[X]š^ˆ	ÙY]X›I‰™ÚOOOLÉÚYH›X‹[X]š^‰Î‰ÉßO‚ˆXY“[Ù[Oİ‰ÔP×ĞPÕSÓ”Ë›X\
+OO˜‰ØVÌKÕ\\Ø\ÙJ
+JØKœÛXÙJJ_Oİ˜
+Kš›Ú[Š	ÉÊ_OİİXY‚ˆ›ÙO‰Û[ÙË›X\
+
+Û[ÙX™[JOO˜‰ÛX™[Oİ‰ÔP×ĞPÕSÓ”Ë›X\
+OO™Y]X›BˆØ[œ]\OH˜ÚXÚØ›Şˆ]K\\›OH‰Û[ÙN‰Ø_Hˆ	Ü\›\ÖÛ[ÙVØWOÉØÚXÚÙY	Î‰ÉßH\šXK[X™[H‰ÛX™[H	Ø_Hİ˜ˆ˜Û\ÜÏH‰Ü\›\ÖÛ[ÙVØWOÉÜ\›K^Y\ÉÎ‰Ü\›K[›ÉßH‰Ü\›\ÖÛ[ÙVØWOÉø§$ÉÎ‰ø %	ßOİ˜
+Kš›Ú[Š	ÉÊ_Oİ˜
+Kš›Ú[Š	ÉÊ_Oİ›ÙO‚ˆİX›OÙ]Ù]Z[Ï˜JKš›Ú[Š	ÉÊ_OÙ]˜B‚‹ÊˆY[X™\œÈYÙH
+‹Â˜ÛÛœİ\›Tİ[[X\O[OOØÛÛœİ[›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJNÂˆÛÛœİ[ÙÏTP×ÓSÑSTË™š[\Š
+Û[ÙJOOœÛ[ÙKšY]ÊK›X\
+
+ËJOO›
+NÂˆÛÛœİÜTP×ÔÔPÒPS™š[\Š
+Ü×JOOœœÜXÚX[Ü×JK›X\
+
+ËJOO›œÜ]
+	ÈÉÊVÌKœ™\XÙJ	ÔÙYH	Ë	ÉÊJNÂˆ™]\›ˆ
+[ÙË›[™İÛ[ÙËš›Ú[Š	Ë	ÊN‰Ó›È[Ù[HXØÙ\ÜÉÊJÊÜ›[™İÉÈ0­È	ÊÜÜš›Ú[Š	Ë	ÊN‰ÉÊ_NÂ•’QUÔË›Y[X™\œÏY[˜İ[ÛŠ
+^Ù[œİ\™SY[X™\œÊ
+NÂˆYŠXØ[Š	ÜÙ][™ÜÉË	İšY]ÉÊJ\™]\›ˆ]ˆÛ\ÜÏH™[\H¼'å$Y[X™\œÈ	˜[\ÈXØÙ\ÜÈ\ÈİÛ™\‹[Û›K‚ˆ\ÚÈHÚ[X™\ˆİÛ™\‹ĞYZ[ˆÈÚ[™ÙH[İ\ˆXØÙ\ÜËÙ]˜ÂˆÛÛœİ\ÏQ‹›Y[X™\œË™š[\ŠOO›X]ÚJK›˜[YJÉÈ	ÊÛK™[XZ[
+ÉÈ	ÊÛKœ›ÛJJNÂˆ™]\›ˆ]ˆÛ\ÜÏH›Y[X™\œË\YÙH‚ˆ]ˆÛ\ÜÏH›Y[X™\œË]ÛÛ˜\ˆ‚ˆÛ\ÜÏH›Y[X™\œËZ[›ÈY[İ\ˆY[X™\œÈ[™ÚÛÜÙHÚÛH[İHÚ]™HÚ]XØÙ\ÜÈ8 %\ˆ[Ù[K\ˆ\œÛÛ‹Ü‚ˆ]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏH›Y[X™\‘›Ü›J
+HŠÈYY[X™\Ø]Û‚ˆÙ]‚ˆ]ˆÛ\ÜÏH™ÜšYY[X™\œËZÜ\È‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹›Y[X™\œË›[™İOØÜ[“Y[X™\œÏÜÜ[ÛX[”[ÜH[ˆ\ÈÛÜšÜÜXÙOÜÛX[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹›Y[X™\œË™š[\ŠOO›Kœİ]\ÏOOIĞXİ]™IÊK›[™İOØÜ[Xİ]™HY[X™\œÏÜÜ[ÛX[Ø[ˆÚYÛˆ[ˆ›İÏÜÛX[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Û™]ÈÙ]
+‹›Y[X™\œË›X\
+OO›Kœ›ÛJJKœÚ^™_OØÜ[”›Û\È[ˆ\ÙOÜÜ[ÛX[”›ÛH™\Ù]È\ÜÚYÛ™YÜÛX[Ù]‚ˆ]ˆÛ\ÜÏH˜Ø\™ÜH‰Ñ‹›Y[X™\œË™š[\Š\Ğİ\İÛJK›[™İOØÜ[İ\İÛHXØÙ\ÜÏÜÜ[ÛX[Y\İY™^[Û™™\Ù]ÜÛX[Ù]‚ˆÙ]‚ˆ]ˆÛ\ÜÏH›Y[X™\‹YÜšY‰Û\Ë›X\
+OO˜\XÛHÛ\ÜÏH›Y[X™\‹XØ\™ÛXÚØX›H	ÛKœİ]\ÈOOIĞXİ]™IÏÉÚ\Ë[Ù™‰Î‰ÉßHˆÛ˜ÛXÚÏH›Y[X™\‘]Z[
+	ÉÛKšYIÊH‚ˆ]ˆÛ\ÜÏH›Y[X™\‹XØ\™ZXY‚ˆÜ[ˆÛ\ÜÏH›Y[X™\‹X]˜]\ˆˆ\šXKZY[HYH‰Ù\ØÊY[X™\’[š]X[ÊK›˜[YJJ_OÜÜ[‚ˆ]ˆÛ\ÜÏH›Y[X™\‹ZY[‚ˆ]ˆÛ\ÜÏH›Y[X™\‹[˜[YK\›İÈ‰Ù\ØÊK›˜[YJ_OØÜ[ˆÛ\ÜÏHœ[	ÛKœ›ÛOOOIÓİÛ™\‰ÏÉÛÚÉÎ‰ÉßH‰Ù\ØÊKœ›ÛJ_OÜÜ[‰Ú\Ğİ\İÛJJOÉÏÜ[ˆÛ\ÜÏHœ[Ø\›ˆİ\İÛOÜÜ[‰Î‰ÉßOÙ]‚ˆ]ˆÛ\ÜÏH›Y[X™\‹[Y]H‰Ù\ØÊK™[XZ[
+_OÙ]‚ˆ]ˆÛ\ÜÏH›Y[X™\‹[Y]H“\İXİ]™H	ÛK›\İXİ]™OÙ›]
+K›\İXİ]™JN‰Û™]™\‰ßOÙ]‚ˆÙ]‚ˆÜ[ˆÛ\ÜÏHœ[	ÛKœİ]\ÏOOIĞXİ]™IÏÉÛÚÉÎ‰Ø˜Y	ßHY[X™\‹\İ]\È‰Ù\ØÊKœİ]\Ê_OÜÜ[‚ˆÙ]‚ˆ]ˆÛ\ÜÏH›Y[X™\‹XXØÙ\ÜÈÜ[ˆÛ\ÜÏH›Y[X™\‹XXØÙ\ÜË[X™[XØÙ\ÜÏÜÜ[]ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\È‰ØXØÙ\ÜĞÚ\ÊJ_OÙ]Ù]‚ˆ]ˆÛ\ÜÏH›Y[X™\‹XXİ[ÛœÈ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛY[X™\‘›Ü›J	ÉÛKšYIÊH‘Y]Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛY[X™\’[š]J	ÉÛKšYIÊH’[š]OØ]Û‚ˆ	ÛKœİ]\ÏOOIĞXİ]™IÂˆØ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛY[X™\•ÙÙÛJ	ÉÛKšYIÊH‘XXİ]˜]OØ]Û˜ˆ˜]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛY[X™\•ÙÙÛJ	ÉÛKšYIÊHXİ]˜]OØ]Û˜Bˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[[™Ù\‹XˆˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÛY[X™\”™[[İ™J	ÉÛKšYIÊH”™[[İ™OØ]Û‚ˆÙ]‚ˆØ\XÛO˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈY[X™\œÈX]ÚÙ]‰ßOÙ]‚ˆÛ\ÜÏH›]]Y[X™\œËY›Ûİ›İH“Y[X™\œÈÚYÛˆ[ˆœ›ÛHHÙÚ[ˆØÜ™Y[ˆHÚÛÜÚ[™ÈZ\ˆ˜[YKÙ[XZ[‚ˆXØÙ\ÜÈÚ[™Ù\È\H]Z\ˆ™^ÚYÛ‹Z[ˆ[™[[YYX][HÈYÙHİX\™ËÜÙ]˜NÂÚ[™İË›Y[X™\‘]Z[Y[˜İ[ÛŠY
+^ØÛÛœİOY[œİ\™SY[X™\œÊ
+K™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÂˆÛÛœİ[›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJNÂˆÜ[‘˜]Ù\Š]ˆÛ\ÜÏH™˜]Ù\‹\ÙXİ[ÛˆY[X™\‹Y˜]Ù\‹ZXY‚ˆ]ˆÛ\ÜÏHœ›İÈÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊKœ›ÛJ_OÜÜ[‚ˆÜ[ˆÛ\ÜÏHœ[	ÛKœİ]\ÏOOIĞXİ]™IÏÉÛÚÉÎ‰Ø˜Y	ßH‰Ù\ØÊKœİ]\Ê_OÜÜ[‚ˆ	Ú\Ğİ\İÛJJOÉÏÜ[ˆÛ\ÜÏHœ[Ø\›ˆİ\İÛHXØÙ\ÜÏÜÜ[‰Î‰ÉßBˆÜ[ˆÛ\ÜÏHœÜÜÜ[]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÛÜÙQ˜]Ù\Š
+H¸§%HÛÜÙOØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH›Y[X™\‹Y˜]Ù\‹ZY[Ü[ˆÛ\ÜÏH›Y[X™\‹X]˜]\ˆ\™ÙHˆ\šXKZY[HYH‰Ù\ØÊY[X™\’[š]X[ÊK›˜[YJJ_OÜÜ[‚ˆ]‰Ù\ØÊK›˜[YJ_OÚ]ˆÛ\ÜÏH›]]‰Ù\ØÊK™[XZ[
+_OÙ]Ù]Ù]Ù]‚ˆ]ˆÛ\ÜÏH™˜]Ù\‹\ÙXİ[ÛˆÏ‘]Z[ÏÚÏ‚ˆÛ\ÜÏHšİˆ‘[XZ[Ù‰Ù\ØÊK™[XZ[
+_OÙ”›ÛOÙ‰Ù\ØÊKœ›ÛJ_IÚ\Ğİ\İÛJJOÉÈ
+İ\İÛHXØÙ\ÜÊIÎ‰È
+›ÛH™\Ù]
+IßOÙ‚ˆ“\İXİ]™OÙ‰ÛK›\İXİ]™OÙ›]
+K›\İXİ]™JN‰Û™]™\‰ßOÙÙÙ]‚ˆ]ˆÛ\ÜÏH™˜]Ù\‹\ÙXİ[ÛˆÏ”ÜXÚX[\›Z\ÜÚ[ÛœÏÚÏ‚ˆ]ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\È‰ÔP×ÔÔPÒPS™š[\Š
+ÜÜJOOœœÜXÚX[ÜÜJK›X\
+
+ËJOO˜Ü[ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\‰Ù\ØÊ
+_OÜÜ[˜
+Kš›Ú[Š	ÉÊ_	ÏÜ[ˆÛ\ÜÏH˜XØÙ\ÜËXÚ\]]YXÚ\“›Û™OÜÜ[‰ßOÙ]Ù]‚ˆ]ˆÛ\ÜÏH™˜]Ù\‹\ÙXİ[ÛˆÏ”\›Z\ÜÚ[ÛˆX]š^ÚÏ‰ÙÜ›İ\YX]š^S
+˜[ÙJ_OÙ]‚ˆ]ˆÛ\ÜÏH™˜]Ù\‹\ÙXİ[ÛˆY[X™\‹Y˜]Ù\‹XXİ[ÛœÈ‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH›Y[X™\‘›Ü›J	ÉÛKšYIÊH‘Y]XØÙ\ÜÏØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›Y[X™\’[š]J	ÉÛKšYIÊHÛÜH[š]H[šÏØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH›Y[X™\•ÙÙÛJ	ÉÛKšYIÊNÛY[X™\‘]Z[
+	ÉÛKšYIÊH‰ÛKœİ]\ÏOOIĞXİ]™IÏÉÑXXİ]˜]IÎ‰ĞXİ]˜]IßOØ]Û‚ˆÙ]˜
+_NÂ‚‹ÊˆYÈY]Y[X™\ˆÚ]X]š^
+‹Â™[˜İ[ÛˆX]š^S
+\›\Ê^Ü™]\›ˆ]ˆYH›X‹[X]š^\›Ûİ‰ÙÜ›İ\YX]š^S
+\›\ËYJ_BˆÙXİ[ÛˆÛ\ÜÏHœ˜˜XË\ÜXÚX[XØ\™Ï”ÜXÚX[\›Z\ÜÚ[ÛœÏÚÏ‚ˆÛ\ÜÏH›]]”Ù[œÚ]]™HXØÙ\ÜËÜ˜[YÙ\\˜][Hœ›ÛH[Ù[H\›Z\ÜÚ[ÛœËÜ‚ˆ]ˆÛ\ÜÏHœ˜˜XË\ÜXÚX[‚ˆ	ÔP×ÔÔPÒPS›X\
+
+ÜÜX™[JOO˜X™[Û\ÜÏHœ˜˜XËXÚXÚÈ[œ]\OH˜ÚXÚØ›Şˆ]K\ÜXÚX[H‰ÜÜHˆ	Ü\›\ËœÜXÚX[ÜÜOÉØÚXÚÙY	Î‰ÉßOˆÜ[‰ÛX™[OÜÜ[ÛX™[˜
+Kš›Ú[Š	ÉÊ_BˆÙ]ÜÙXİ[ÛÙ]˜BÚ[™İË›Y[X™\”™\Ù]š[Y[˜İ[ÛŠ›ÛJ^ÂˆÛÛœİ\™\Ù]\›\Ê›ÛJNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛX‹[X]š^\›ÛİÙ]K\\›WIÊK™›Ü‘XXÚ
+ØOÂˆÛÛœİÛ[ÙXİOXØ‹™]\Ù]œ\›KœÜ]
+	Î‰ÊNØØ‹˜ÚXÚÙYHH\Û[ÙVØXİ_JNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÖÙ]K\ÜXÚX[IÊK™›Ü‘XXÚ
+ØOØØ‹˜ÚXÚÙYHH\œÜXÚX[ØØ‹™]\Ù]œÜXÚX[_JNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ëœ›ÛK\™\Ù]XÚ\	ÊK™›Ü‘XXÚ
+ÚO˜Ú˜Û\ÜÓ\İÙÙÛJ	ÛÛ‰ËÚ™]\Ù]œ›ÛOOO\›ÛJJNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛX‹[X]š^\›Ûİœ˜˜XËYÜ›İ\	ÊK™›Ü‘XXÚ
+
+ËÚJOOØÛÛœİ[ÙÏTP×ÑÔ“ÕTÖÙÚWVÌWNÂˆÛÛœİÛ[[ÙËœ™YXÙJ
+‹Û[ÙJOO›ŠÔP×ĞPÕSÓ”Ë™š[\ŠOOœÛ[ÙVØWJK›[™İ
+NÂˆÛÛœİÏYËœ]Y\TÙ[XİÜŠ	Ëœ˜˜XËYÜ›İ\XÛİ[	ÊNÚYŠÊXË^ÛÛ[[ÛŠÉÈÛ‰ßJNÂˆÛÛœİİÏI
+	ÈÛX‹XÛY[]Ü˜\	ÊNÚYŠİÊXİËœİ[K™\Ü^O\›ÛOOOIĞÛY[	ÏÉÙÜšY	Î‰Û›Û™IßNÂÚ[™İË›Y[X™\”›ÛPÚ\Y[˜İ[ÛŠ›ÛJ^ØÛÛœİÙ[I
+	ÈÛX‹\›ÛIÊNÚYŠÙ[
+\Ù[˜[YO\›ÛNÛY[X™\”™\Ù]š[
+›ÛJ_NÂÚ[™İË›Y[X™\‘›Ü›OY[˜İ[ÛŠY
+^Ù[œİ\™SY[X™\œÊ
+NÂˆYŠXØ[Š	ÜÙ][™ÜÉË	ÙY]	ÊI‰ˆXØ[Š	ÜÙ][™ÜÉË	ØÜ™X]IÊJ^İØ\İ
+	ÓY[X™\œÈ	ˆXØÙ\ÜÈ\ÈİÛ™\‹[Û›IÊNÜ™]\›ŸBˆÛÛœİOZYÑ‹›Y[X™\œË™š[™
+OšYOOZY
+N›[ÂˆÛÛœİ›ÛO[OÛKœ›ÛN‰ĞÛİ[œÙ[	Ë\›\Ï[OÛ›Ü›X[^™T\›\ÊKœ\›\ËKœ›ÛJNœ™\Ù]\›\Ê›ÛJNÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX]ˆÛ\ÜÏH›Y[X™\‹Y›Ü›KZXY‰ÛOÉÑY]Y[X™\‰Î‰ĞYY[X™\‰ßOÚ‚ˆÛ\ÜÏH›]]”İ\œ›ÛHH›ÛH™\Ù][ˆš[™K][™H^XİHÚ]\È\œÛÛˆX^HšY]ËÜ™X]KY][™[]KÜÙ]‚ˆ›Ü›HYH›X™›Ü›HˆÛ\ÜÏH›Y[X™\‹Y›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[‘[˜[YO[œ]YH›X‹[˜[YHˆ™\]Z\™Y˜[YOH‰Ù\ØÊOÛK›˜[YN‰ÉÊ_HˆXÙZÛ\H™K™ËˆÛİ[œÙ[8 %˜ZX[ˆÛX™[‚ˆX™[‘[XZ[[œ]YH›X‹Y[XZ[ˆ\OH™[XZ[ˆ™\]Z\™Y˜[YOH‰Ù\ØÊOÛK™[XZ[‰ÉÊ_HˆXÙZÛ\H›˜[YPÚ[X™\‹™^[\HÛX™[‚ˆ]ˆÛ\ÜÏH™[›ÛK\™\Ù]YšY[Ü[ˆÛ\ÜÏH™šY[[X™[”›ÛH™\Ù]ÜÜ[‚ˆ]ˆÛ\ÜÏHœ›ÛK\™\Ù]XÚ\È‰ÔP×Ô“ÓTË›X\
+O˜]Ûˆ\OH˜]ÛˆˆÛ\ÜÏHœ›ÛK\™\Ù]XÚ\	ÜOO\›ÛOÉÛÛ‰Î‰ÉßHˆ]K\›ÛOH‰ÜŸHˆÛ˜ÛXÚÏH›Y[X™\”›ÛPÚ\
+	ÉÜŸIÊH‰ÜŸOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆX™[Û\ÜÏHœ›ÛK\™\Ù]\Ù[Xİ”›ÛOÙ[XİYH›X‹\›ÛHˆÛ˜Ú[™ÙOH›Y[X™\”™\Ù]š[
+\Ë˜[YJH‚ˆ	ÔP×Ô“ÓTË›X\
+O˜Ü[Ûˆ	ÜOO\›ÛOÉÜÙ[XİY	Î‰ÉßO‰ÜŸOÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[Ù]‚ˆX™[”İ]\ÏÙ[XİYH›X‹\İ]\È‚ˆÜ[Ûˆ	Ê[_Kœİ]\ÏOOIĞXİ]™IÊOÉÜÙ[XİY	Î‰ÉßOXİ]™OÛÜ[Û‚ˆÜ[Ûˆ	ÛI‰›Kœİ]\ÏOOIÑXXİ]˜]Y	ÏÉÜÙ[XİY	Î‰ÉßO‘XXİ]˜]YÛÜ[ÛÜÙ[XİÛX™[‚ˆX™[YH›X‹XÛY[]Ü˜\ˆİ[OH™\Ü^N‰Ü›ÛOOOIĞÛY[	ÏÉÙÜšY	Î‰Û›Û™IßH“[šÙYÛY[ˆÙ[XİYH›X‹XÛY[‰Ñ‹˜ÛY[Ë›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ØËšYHˆ	ÛI‰›K˜ÛY[YOOXËšYÉÜÙ[XİY	Î‰ÉßO‰Ù\ØÊË›˜[YJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆ]ˆÛ\ÜÏH™[Y[X™\‹[X]š^ZXYÏ”\›Z\ÜÚ[ÛˆX]š^ÚÏ‚ˆÜ[ˆÛ\ÜÏH›]]‘Ü›İ\YH\™XH8 %^[™HÜ›İ\ÈY\İ]È[Ù[\ËÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH™[‰ÛX]š^S
+\›\Ê_OÙ]‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆ‰ÛOÉÔØ]™HY[X™\‰Î‰ĞYY[X™\‰ßOØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈÛX™›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NÂˆÛÛœİ˜[YOI
+	ÈÛX‹[˜[YIÊK˜[YKš[J
+K[XZ[I
+	ÈÛX‹Y[XZ[	ÊK˜[YKš[J
+KÓİÙ\Ø\ÙJ
+Kˆ™]Ô›ÛOI
+	ÈÛX‹\›ÛIÊK˜[YKİ]\ÏI
+	ÈÛX‹\İ]\ÉÊK˜[YNÂˆYŠ[˜[Y_Y[XZ[š[˜ÛY\Ê	Ğ	ÊJ^İØ\İ
+	Ñ[\ˆ˜[YH[™˜[Y[XZ[	ÊNÜ™]\›ŸBˆYŠ‹›Y[X™\œËœÛÛYJO™[XZ[OOY[XZ[	‰Š[_šYOO[KšY
+JJ^İØ\İ
+	ĞHY[X™\ˆÚ]\È[XZ[[™XYH^\İÉÊNÜ™]\›ŸBˆÛÛœİX›[šÔ\›\Ê
+NÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛX‹[X]š^\›ÛİÙ]K\\›WIÊK™›Ü‘XXÚ
+ØOÂˆÛÛœİÛ[ÙXİOXØ‹™]\Ù]œ\›KœÜ]
+	Î‰ÊNÜÛ[ÙVØXİOXØ‹˜ÚXÚÙYJNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÖÙ]K\ÜXÚX[IÊK™›Ü‘XXÚ
+ØOÜœÜXÚX[ØØ‹™]\Ù]œÜXÚX[OXØ‹˜ÚXÚÙYJNÂˆYŠ™]Ô›ÛOOOIÓİÛ™\‰Ê^ØÛÛœİ[\™\Ù]\›\Ê	ÓİÛ™\‰ÊNÓØš™Xİ˜\ÜÚYÛŠ[
+_BˆÛÛœİXİÜTÑTÔÒSÓÔÑTÔÒSÓ‹›˜[YN‰ÓİÛ™\ˆ
+Y›ØØ]JIÎÂˆYŠJ^ØÛÛœİ™Y›Ü™O[Kœ›ÛJÉËÉÊÛKœİ]\ÎÂˆØš™Xİ˜\ÜÚYÛŠKÛ˜[YK[XZ[›ÛN›™]Ô›ÛKİ]\Ë\›\ÎœˆÛY[Y›™]Ô›ÛOOOIĞÛY[	ÏÉ
+	ÈÛX‹XÛY[	ÊK˜[YN[™Yš[™YJNÂˆÙĞXİ]š]J	Õ\]YY[X™\ˆXØÙ\ÜÎˆ	ÊÛ˜[YJÉÈ
+	ÊØ™Y›Ü™JÉÈ8¡¤ˆ	ÊÛ™]Ô›ÛJÉËÉÊÜİ]\ÊÉÊIË	ÉË	ÉËXİÜŠNÂˆØ\İ
+	ÓY[X™\ˆXØÙ\ÜÈ\]Y	Ê_Bˆ[Ù^ØÛÛœİ›O^ÚY‰ÛX‹IÊÑ]K››İÊ
+KÔİš[™ÊÍŠK˜[YK[XZ[›ÛN›™]Ô›ÛKİ]\Ë\›\Îœˆ\İXİ]™N‰ÉË[š]UÚÙ[‰ÉËÛY[Y›™]Ô›ÛOOOIĞÛY[	ÏÉ
+	ÈÛX‹XÛY[	ÊK˜[YN[™Yš[™YNÂˆ‹›Y[X™\œËœ\Ú
+›JNÂˆÙĞXİ]š]J	ĞYYY[X™\ˆ	ÊÛ˜[YJÉÈ\È	ÊÛ™]Ô›ÛJÉÈ
+	ÊÙ[XZ[
+ÉÊIË	ÉË	ÉËXİÜŠNÂˆØ\İ
+	ÓY[X™\ˆYY8 %ÛÜHZ\ˆ[š]H[šÉÊ_BˆYŠ™]Ô›ÛHOOIĞÛY[	É‰ˆQ‹X[KœÛÛYJO›˜[YOOO[˜[YJJQ‹X[Kœ\Ú
+Û˜[YK›ÛN›™]Ô›Û_JNÂˆØ]™J
+NÙš[Y[X™\“ÙÚ[Š
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜYÙOIÛY[X™\œÉÎÜ™[™\Š
+_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂÚ[™İË›Y[X™\’[š]OY[˜İ[ÛŠY
+^ØÛÛœİOY[œİ\™SY[X™\œÊ
+K™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÂˆYŠ[Kš[š]UÚÙ[Š^ØÛÛœİ[™]ÈZ[\œ˜^JN
+NØÜ\Ë™Ù]˜[™ÛU˜[Y\ÊŠNÛKš[š]UÚÙ[IÚ[‹IÊÖË‹‹˜—K›X\
+OÔİš[™ÊMŠKœYİ\
+‹	Ì	ÊJKš›Ú[Š	ÉÊ_BˆÛÛœİ[šÏ[ØØ][Û‹š™Y‹œÜ]
+	ÈÉÊVÌJÉÈÚ[š]OIÊÛKš[š]UÚÙ[ŠÉÉ™[XZ[IÊÙ[˜ÛÙUT’PÛÛ\Û™[
+K™[XZ[
+NÂˆÙĞXİ]š]J	ĞÜ™X]Y[š]H[šÈ›ÜˆY[X™\ˆ	ÊÛK›˜[YJÉÈ
+	ÊÛKœ›ÛJÉÊIË	ÉË	ÉËÑTÔÒSÓÔÑTÔÒSÓ‹›˜[YN‰ÓİÛ™\ˆ
+Y›ØØ]JIÊNÂˆØ]™J
+NÂˆÛÛœİÛ™OJ
+OOØ\İ
+	Ò[š]H[šÈÛÜYY›Üˆ	ÊÛK›˜[YJÉÈ
+[[ÊIÊNÂˆYŠ˜]šYØ]Ü‹˜Û\›Ø\™	‰›˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+Bˆ˜]šYØ]Ü‹˜Û\›Ø\™Üš]U^
+[šÊK[ŠÛ™JK˜Ø]Ú
 
 
-/* ===== EN/BN language toggle (subset of backend/data/i18n-bn.json, 233 strings; billing terms added) ===== */
-const BN_MAP={"Refund":"à¦«à§‡à¦°à¦¤","Deposit":"à¦œà¦®à¦¾","Deadlines":"à¦¸à¦®à¦¯à¦¼à¦¸à§€à¦®à¦¾","Deadline":"à¦¸à¦®à¦¯à¦¼à¦¸à§€à¦®à¦¾","Retainer":"à¦…à¦—à§à¦°à¦¿à¦® à¦«à¦¿ (à¦°à¦¿à¦Ÿà§‡à¦‡à¦¨à¦¾à¦°)","Health":"à¦®à¦¾à¦®à¦²à¦¾à¦° à¦…à¦¬à¦¸à§à¦¥à¦¾","MindCRM Legal â€” Chamber": "à¦®à¦¾à¦‡à¦¨à§à¦¡à¦¸à¦¿à¦†à¦°à¦à¦® à¦²à¦¿à¦—à§à¦¯à¦¾à¦² â€” à¦šà§‡à¦®à§à¦¬à¦¾à¦°", "MindCRM Legal": "à¦®à¦¾à¦‡à¦¨à§à¦¡à¦¸à¦¿à¦†à¦°à¦à¦® à¦²à¦¿à¦—à§à¦¯à¦¾à¦²", "Chamber workspace": "à¦šà§‡à¦®à§à¦¬à¦¾à¦° à¦“à¦¯à¦¼à¦¾à¦°à§à¦•à¦¸à§à¦ªà§‡à¦¸", "Chamber sign in": "à¦šà§‡à¦®à§à¦¬à¦¾à¦°à§‡ à¦¸à¦¾à¦‡à¦¨ à¦‡à¦¨", "One view of your clients, cases, hearings, files and fees.": "à¦†à¦ªà¦¨à¦¾à¦° à¦®à¦•à§à¦•à§‡à¦², à¦®à¦¾à¦®à¦²à¦¾, à¦¶à§à¦¨à¦¾à¦¨à¦¿, à¦«à¦¾à¦‡à¦² à¦“ à¦«à¦¿â€”à¦¸à¦¬ à¦à¦• à¦œà¦¾à¦¯à¦¼à¦—à¦¾à¦¯à¦¼à¥¤", "Email": "à¦‡à¦®à§‡à¦‡à¦²", "Password": "à¦ªà¦¾à¦¸à¦“à¦¯à¦¼à¦¾à¦°à§à¦¡", "Sign in": "à¦¸à¦¾à¦‡à¦¨ à¦‡à¦¨", "Sign out": "à¦¸à¦¾à¦‡à¦¨ à¦†à¦‰à¦Ÿ", "Reset workspace": "à¦“à¦¯à¦¼à¦¾à¦°à§à¦•à¦¸à§à¦ªà§‡à¦¸ à¦°à¦¿à¦¸à§‡à¦Ÿ à¦•à¦°à§à¦¨", "Owner": "à¦®à¦¾à¦²à¦¿à¦•", "Junior": "à¦œà§à¦¨à¦¿à¦¯à¦¼à¦° à¦†à¦‡à¦¨à¦œà§€à¦¬à§€", "Clerk": "à¦®à§à¦¹à§à¦°à¦¿", "Fees & notes stay owner-private.": "à¦«à¦¿ à¦“ à¦¨à§‹à¦Ÿ à¦®à¦¾à¦²à¦¿à¦•à§‡à¦° à¦œà¦¨à§à¦¯ à¦¬à§à¦¯à¦•à§à¦¤à¦¿à¦—à¦¤ à¦¥à¦¾à¦•à¦¬à§‡à¥¤", "Today": "à¦†à¦œ", "One View": "à¦à¦• à¦¨à¦œà¦°à§‡", "Cases": "à¦®à¦¾à¦®à¦²à¦¾", "Matters": "à¦ªà§à¦°à¦¾à¦•à§â€Œ-à¦®à¦¾à¦®à¦²à¦¾ à¦¬à¦¿à¦·à¦¯à¦¼", "Work": "à¦•à¦¾à¦œ", "Clients": "à¦®à¦•à§à¦•à§‡à¦²", "Chamber": "à¦šà§‡à¦®à§à¦¬à¦¾à¦°", "Court diary": "à¦†à¦¦à¦¾à¦²à¦¤ à¦¡à¦¾à¦¯à¦¼à§‡à¦°à¦¿", "Court lists": "à¦†à¦¦à¦¾à¦²à¦¤à§‡à¦° à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾", "Reports": "à¦ªà§à¦°à¦¤à¦¿à¦¬à§‡à¦¦à¦¨", "Find a case, client, matterâ€¦": "à¦®à¦¾à¦®à¦²à¦¾, à¦®à¦•à§à¦•à§‡à¦² à¦¬à¦¾ à¦¬à¦¿à¦·à¦¯à¦¼ à¦–à§à¦à¦œà§à¦¨â€¦", "Find a case, client, matter... (/)": "à¦®à¦¾à¦®à¦²à¦¾, à¦®à¦•à§à¦•à§‡à¦² à¦¬à¦¾ à¦¬à¦¿à¦·à¦¯à¦¼ à¦–à§à¦à¦œà§à¦¨... (/)", "Alerts": "à¦¸à¦¤à¦°à§à¦•à¦¬à¦¾à¦°à§à¦¤à¦¾", "Toggle dark mode": "à¦¡à¦¾à¦°à§à¦• à¦®à§‹à¦¡ à¦šà¦¾à¦²à§ à¦¬à¦¾ à¦¬à¦¨à§à¦§ à¦•à¦°à§à¦¨", "Connect API": "API à¦¸à¦‚à¦¯à§‹à¦— à¦•à¦°à§à¦¨", "Print": "à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ", "Add case": "à¦®à¦¾à¦®à¦²à¦¾ à¦¯à§‹à¦— à¦•à¦°à§à¦¨", "Add client": "à¦®à¦•à§à¦•à§‡à¦² à¦¯à§‹à¦— à¦•à¦°à§à¦¨", "New matter": "à¦¨à¦¤à§à¦¨ à¦¬à¦¿à¦·à¦¯à¦¼", "Save": "à¦¸à¦‚à¦°à¦•à§à¦·à¦£ à¦•à¦°à§à¦¨", "Cancel": "à¦¬à¦¾à¦¤à¦¿à¦²", "Close": "à¦¬à¦¨à§à¦§ à¦•à¦°à§à¦¨", "Delete": "à¦®à§à¦›à§à¦¨", "Edit": "à¦¸à¦®à§à¦ªà¦¾à¦¦à¦¨à¦¾", "Confirm": "à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦•à¦°à§à¦¨", "Reject": "à¦¬à¦¾à¦¤à¦¿à¦² à¦•à¦°à§à¦¨", "Open case": "à¦®à¦¾à¦®à¦²à¦¾ à¦–à§à¦²à§à¦¨", "Everything, one view": "à¦¸à¦¬ à¦¤à¦¥à§à¦¯, à¦à¦• à¦¨à¦œà¦°à§‡", "Click any row for full case detail. Search above filters client, case, counsel, lockerâ€¦": "à¦®à¦¾à¦®à¦²à¦¾à¦° à¦¬à¦¿à¦¸à§à¦¤à¦¾à¦°à¦¿à¦¤ à¦¦à§‡à¦–à¦¤à§‡ à¦¯à§‡à¦•à§‹à¦¨à§‹ à¦¸à¦¾à¦°à¦¿à¦¤à§‡ à¦¨à¦¿à¦°à§à¦¬à¦¾à¦šà¦¨ à¦•à¦°à§à¦¨à¥¤ à¦“à¦ªà¦°à§‡à¦° à¦…à¦¨à§à¦¸à¦¨à§à¦§à¦¾à¦¨à§‡ à¦®à¦•à§à¦•à§‡à¦², à¦®à¦¾à¦®à¦²à¦¾, à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬à¦ªà§à¦°à¦¾à¦ªà§à¦¤ à¦¬à§à¦¯à¦•à§à¦¤à¦¿ à¦¬à¦¾ à¦«à¦¾à¦‡à¦²à§‡à¦° à¦¸à§à¦¥à¦¾à¦¨ à¦¦à¦¿à¦¯à¦¼à§‡ à¦«à¦¿à¦²à§à¦Ÿà¦¾à¦° à¦•à¦°à§à¦¨â€¦", "Running cases": "à¦šà¦²à¦®à¦¾à¦¨ à¦®à¦¾à¦®à¦²à¦¾", "Hearings today": "à¦†à¦œà¦•à§‡à¦° à¦¶à§à¦¨à¦¾à¦¨à¦¿", "Payment due": "à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦«à¦¿", "Alerts needing action": "à¦•à¦°à¦£à§€à¦¯à¦¼ à¦¸à¦¤à¦°à§à¦•à¦¬à¦¾à¦°à§à¦¤à¦¾", "Reminders queue": "à¦¸à§à¦®à¦°à¦£à¦¬à¦¾à¦°à§à¦¤à¦¾à¦° à¦¸à¦¾à¦°à¦¿", "Activity log": "à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦®à§‡à¦° à¦²à¦—", "All clear.": "à¦ à¦®à§à¦¹à§‚à¦°à§à¦¤à§‡ à¦•à§‹à¦¨à§‹ à¦•à¦°à¦£à§€à¦¯à¦¼ à¦¨à§‡à¦‡à¥¤", "Needs you": "à¦†à¦ªà¦¨à¦¾à¦° à¦•à¦°à¦£à§€à¦¯à¦¼", "Order expires": "à¦†à¦¦à§‡à¦¶à§‡à¦° à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦·", "Work due / overdue": "à¦•à¦¾à¦œà§‡à¦° à¦¸à¦®à¦¯à¦¼à¦¸à§€à¦®à¦¾ à¦†à¦œ / à¦ªà§‡à¦°à¦¿à¦¯à¦¼à§‡ à¦—à§‡à¦›à§‡", "Cases need a date": "à¦¤à¦¾à¦°à¦¿à¦– à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦£ à¦ªà§à¦°à¦¯à¦¼à§‹à¦œà¦¨ à¦à¦®à¦¨ à¦®à¦¾à¦®à¦²à¦¾", "No matches.": "à¦•à§‹à¦¨à§‹ à¦®à¦¿à¦² à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿à¥¤", "No matches found. Still confirm verbally before accepting the brief.": "à¦•à§‹à¦¨à§‹ à¦®à¦¿à¦² à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿à¥¤ à¦®à¦¾à¦®à¦²à¦¾ à¦—à§à¦°à¦¹à¦£à§‡à¦° à¦†à¦—à§‡ à¦¸à¦‚à¦¶à§à¦²à¦¿à¦·à§à¦Ÿ à¦¬à§à¦¯à¦•à§à¦¤à¦¿à¦° à¦¸à¦™à§à¦—à§‡ à¦¸à¦°à¦¾à¦¸à¦°à¦¿ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤", "Case register": "à¦®à¦¾à¦®à¦²à¦¾ à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°", "Running": "à¦šà¦²à¦®à¦¾à¦¨", "Disposed": "à¦¨à¦¿à¦·à§à¦ªà¦¤à§à¦¤à¦¿à¦•à§ƒà¦¤", "All cases": "à¦¸à¦¬ à¦®à¦¾à¦®à¦²à¦¾", "Court / Bench": "à¦†à¦¦à¦¾à¦²à¦¤ / à¦¬à§‡à¦à§à¦š", "Next date": "à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦¤à¦¾à¦°à¦¿à¦–", "Status": "à¦…à¦¬à¦¸à§à¦¥à¦¾", "Counsel": "à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬à¦ªà§à¦°à¦¾à¦ªà§à¦¤", "Party A": "à¦ªà¦•à§à¦· à¦•", "Party B": "à¦ªà¦•à§à¦· à¦–", "Petitioner / Appellant": "à¦†à¦¬à§‡à¦¦à¦¨à¦•à¦¾à¦°à§€ / à¦†à¦ªà¦¿à¦²à¦•à¦¾à¦°à§€", "Respondent": "à¦ªà§à¦°à¦¤à¦¿à¦¬à¦¾à¦¦à§€", "Plaintiff / Complainant": "à¦¬à¦¾à¦¦à§€ / à¦…à¦­à¦¿à¦¯à§‹à¦—à¦•à¦¾à¦°à§€", "Defendant / Accused": "à¦¬à¦¿à¦¬à¦¾à¦¦à§€ / à¦†à¦¸à¦¾à¦®à¦¿", "We appear for": "à¦†à¦®à¦°à¦¾ à¦¯à§‡ à¦ªà¦•à§à¦·à§‡à¦° à¦†à¦‡à¦¨à¦œà§€à¦¬à§€", "Section / law": "à¦§à¦¾à¦°à¦¾ / à¦†à¦‡à¦¨", "Filed": "à¦¦à¦¾à¦¯à¦¼à§‡à¦°à§‡à¦° à¦¤à¦¾à¦°à¦¿à¦–", "Opposite advocate": "à¦¬à¦¿à¦ªà¦•à§à¦·à§‡à¦° à¦†à¦‡à¦¨à¦œà§€à¦¬à§€", "Instructed by": "à¦¨à¦¿à¦°à§à¦¦à§‡à¦¶à¦¨à¦¾à¦¦à¦¾à¦¤à¦¾", "Payment due (owner-private)": "à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦«à¦¿ (à¦¶à§à¦§à§ à¦®à¦¾à¦²à¦¿à¦•à§‡à¦° à¦œà¦¨à§à¦¯)", "Needs a date": "à¦¤à¦¾à¦°à¦¿à¦– à¦ªà§à¦°à¦¯à¦¼à§‹à¦œà¦¨", "Set date": "à¦¤à¦¾à¦°à¦¿à¦– à¦¨à¦¿à¦°à§à¦§à¦¾à¦°à¦£ à¦•à¦°à§à¦¨", "Dispose": "à¦¨à¦¿à¦·à§à¦ªà¦¤à§à¦¤à¦¿ à¦¹à¦¿à¦¸à§‡à¦¬à§‡ à¦šà¦¿à¦¹à§à¦¨à¦¿à¦¤ à¦•à¦°à§à¦¨", "Import register (CSV)": "à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦° à¦†à¦®à¦¦à¦¾à¦¨à¦¿ (CSV)", "Sample CSV": "à¦¨à¦®à§à¦¨à¦¾ CSV", "No cases here. Add your first case or import the register.": "à¦à¦–à¦¾à¦¨à§‡ à¦•à§‹à¦¨à§‹ à¦®à¦¾à¦®à¦²à¦¾ à¦¨à§‡à¦‡à¥¤ à¦ªà§à¦°à¦¥à¦® à¦®à¦¾à¦®à¦²à¦¾ à¦¯à§‹à¦— à¦•à¦°à§à¦¨ à¦…à¦¥à¦¬à¦¾ à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦° à¦†à¦®à¦¦à¦¾à¦¨à¦¿ à¦•à¦°à§à¦¨à¥¤", "Matters â€” before filing": "à¦®à¦¾à¦®à¦²à¦¾ à¦¦à¦¾à¦¯à¦¼à§‡à¦°à§‡à¦° à¦†à¦—à§‡à¦° à¦¬à¦¿à¦·à¦¯à¦¼à¦¸à¦®à§‚à¦¹", "Conflict check": "à¦¸à§à¦¬à¦¾à¦°à§à¦¥à§‡à¦° à¦¸à¦‚à¦˜à¦¾à¦¤ à¦¯à¦¾à¦šà¦¾à¦‡", "Search a name across clients, parties and opposite parties before accepting a brief.": "à¦®à¦¾à¦®à¦²à¦¾ à¦—à§à¦°à¦¹à¦£à§‡à¦° à¦†à¦—à§‡ à¦®à¦•à§à¦•à§‡à¦², à¦ªà¦•à§à¦·à¦¸à¦®à§‚à¦¹ à¦“ à¦¬à¦¿à¦ªà¦•à§à¦·à§‡à¦° à¦¨à¦¾à¦®à§‡ à¦…à¦¨à§à¦¸à¦¨à§à¦§à¦¾à¦¨ à¦•à¦°à§à¦¨à¥¤", "Check": "à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨", "Opened": "à¦¶à§à¦°à§à¦° à¦¤à¦¾à¦°à¦¿à¦–", "Opposite party": "à¦¬à¦¿à¦ªà¦•à§à¦·", "File as case": "à¦®à¦¾à¦®à¦²à¦¾ à¦¹à¦¿à¦¸à§‡à¦¬à§‡ à¦¨à¦¥à¦¿à¦­à§à¦•à§à¦¤ à¦•à¦°à§à¦¨", "No matters.": "à¦•à§‹à¦¨à§‹ à¦¬à¦¿à¦·à¦¯à¦¼ à¦¨à¦¥à¦¿à¦­à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤", "Hearings tomorrow": "à¦†à¦—à¦¾à¦®à§€à¦•à¦¾à¦²à§‡à¦° à¦¶à§à¦¨à¦¾à¦¨à¦¿", "Tomorrow brief": "à¦†à¦—à¦¾à¦®à§€à¦•à¦¾à¦²à§‡à¦° à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª", "Remind client": "à¦®à¦•à§à¦•à§‡à¦²à¦•à§‡ à¦¸à§à¦®à¦°à¦£ à¦•à¦°à¦¾à¦¨", "Pull these files tonight": "à¦†à¦œ à¦°à¦¾à¦¤à§‡ à¦à¦‡ à¦«à¦¾à¦‡à¦²à¦—à§à¦²à§‹ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦•à¦°à§à¦¨", "Print day list": "à¦¦à¦¿à¦¨à§‡à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾ à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ à¦•à¦°à§à¦¨", "Previous": "à¦†à¦—à§‡à¦°", "Next": "à¦ªà¦°à§‡à¦°", "Purpose": "à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦®", "File locker": "à¦«à¦¾à¦‡à¦²à§‡à¦° à¦†à¦²à¦®à¦¾à¦°à¦¿ / à¦¸à§à¦¥à¦¾à¦¨", "No hearings this day.": "à¦à¦‡ à¦¦à¦¿à¦¨à§‡ à¦•à§‹à¦¨à§‹ à¦¶à§à¦¨à¦¾à¦¨à¦¿ à¦¨à¦¥à¦¿à¦­à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤", "Add holiday": "à¦›à§à¦Ÿà¦¿ à¦¯à§‹à¦— à¦•à¦°à§à¦¨", "Holiday name (e.g. Court vacation)": "à¦›à§à¦Ÿà¦¿à¦° à¦¨à¦¾à¦® (à¦¯à§‡à¦®à¦¨: à¦†à¦¦à¦¾à¦²à¦¤à§‡à¦° à¦…à¦¬à¦•à¦¾à¦¶)", "Holiday": "à¦›à§à¦Ÿà¦¿à¦° à¦¦à¦¿à¦¨", "Manual diary date": "à¦®à§à¦¯à¦¾à¦¨à§à¦¯à¦¼à¦¾à¦²à¦¿ à¦²à§‡à¦–à¦¾ à¦¡à¦¾à¦¯à¦¼à§‡à¦°à¦¿à¦° à¦¤à¦¾à¦°à¦¿à¦–", "Verify the latest official list and order sheet.": "à¦¸à¦°à§à¦¬à¦¶à§‡à¦· à¦¸à¦°à¦•à¦¾à¦°à¦¿ à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾ à¦“ à¦†à¦¦à§‡à¦¶à¦ªà¦¤à§à¦° à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤", "Desk": "à¦•à¦¾à¦œà§‡à¦° à¦¡à§‡à¦¸à§à¦•", "Assign task": "à¦•à¦¾à¦œ à¦¬à¦°à¦¾à¦¦à§à¦¦ à¦•à¦°à§à¦¨", "Send for review": "à¦ªà¦°à§à¦¯à¦¾à¦²à§‹à¦šà¦¨à¦¾à¦° à¦œà¦¨à§à¦¯ à¦ªà¦¾à¦ à¦¾à¦¨", "Approve": "à¦…à¦¨à§à¦®à§‹à¦¦à¦¨ à¦•à¦°à§à¦¨", "Send back": "à¦¸à¦‚à¦¶à§‹à¦§à¦¨à§‡à¦° à¦œà¦¨à§à¦¯ à¦«à§‡à¦°à¦¤ à¦¦à¦¿à¦¨", "Due": "à¦¸à¦®à¦¯à¦¼à¦¸à§€à¦®à¦¾", "Orders running out": "à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦· à¦¹à¦šà§à¦›à§‡ à¦à¦®à¦¨ à¦†à¦¦à§‡à¦¶", "No orders tracked.": "à¦•à§‹à¦¨à§‹ à¦†à¦¦à§‡à¦¶à§‡à¦° à¦¤à¦¥à§à¦¯ à¦°à¦¾à¦–à¦¾ à¦¹à¦¯à¦¼à¦¨à¦¿à¥¤", "Type": "à¦§à¦°à¦¨", "Contact": "à¦¯à§‹à¦—à¦¾à¦¯à§‹à¦—", "Fee due": "à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦«à¦¿", "Prefers": "à¦ªà¦›à¦¨à§à¦¦à§‡à¦° à¦¯à§‹à¦—à¦¾à¦¯à§‹à¦—à¦®à¦¾à¦§à§à¦¯à¦®", "Referred by": "à¦°à§‡à¦«à¦¾à¦° à¦•à¦°à§‡à¦›à§‡à¦¨", "Client pages": "à¦®à¦•à§à¦•à§‡à¦² à¦ªà§‹à¦°à§à¦Ÿà¦¾à¦² à¦ªà§ƒà¦·à§à¦ à¦¾", "Revoke": "à¦ªà§à¦°à¦¬à§‡à¦¶à¦¾à¦§à¦¿à¦•à¦¾à¦° à¦¬à¦¾à¦¤à¦¿à¦² à¦•à¦°à§à¦¨", "Copy": "à¦•à¦ªà¦¿ à¦•à¦°à§à¦¨", "History summary": "à¦®à¦¾à¦®à¦²à¦¾à¦° à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸à§‡à¦° à¦¸à¦¾à¦°à¦¾à¦‚à¦¶", "Client timeline": "à¦®à¦•à§à¦•à§‡à¦²à§‡à¦° à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦®à§‡à¦° à¦§à¦¾à¦°à¦¾à¦¬à¦¾à¦¹à¦¿à¦•à¦¤à¦¾", "No history yet.": "à¦à¦–à¦¨à¦“ à¦•à§‹à¦¨à§‹ à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸ à¦¨à§‡à¦‡à¥¤", "Client file management": "à¦®à¦•à§à¦•à§‡à¦²à§‡à¦° à¦«à¦¾à¦‡à¦² à¦¬à§à¦¯à¦¬à¦¸à§à¦¥à¦¾à¦ªà¦¨à¦¾", "Add file": "à¦«à¦¾à¦‡à¦² à¦¯à§‹à¦— à¦•à¦°à§à¦¨", "Physical files": "à¦•à¦¾à¦—à¦œà§‡à¦° à¦«à¦¾à¦‡à¦²", "Files out": "à¦¬à¦¾à¦‡à¦°à§‡ à¦¨à§‡à¦“à¦¯à¦¼à¦¾ à¦«à¦¾à¦‡à¦²", "Files missing": "à¦¨à¦¿à¦–à§‹à¦à¦œ à¦«à¦¾à¦‡à¦²", "Documents missing": "à¦…à¦¨à§à¦ªà¦¸à§à¦¥à¦¿à¦¤ à¦¨à¦¥à¦¿", "Pull list": "à¦«à¦¾à¦‡à¦² à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤à¦¿à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾", "Places â€” folders & lockers": "à¦«à¦¾à¦‡à¦²à§‡à¦° à¦¸à§à¦¥à¦¾à¦¨ â€” à¦«à§‹à¦²à§à¦¡à¦¾à¦° à¦“ à¦†à¦²à¦®à¦¾à¦°à¦¿", "File no.": "à¦«à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦°", "Folder / locker": "à¦«à§‹à¦²à§à¦¡à¦¾à¦° / à¦†à¦²à¦®à¦¾à¦°à¦¿", "Out to / since": "à¦¯à¦¾à¦à¦° à¦•à¦¾à¦›à§‡ / à¦¨à§‡à¦“à¦¯à¦¼à¦¾à¦° à¦¤à¦¾à¦°à¦¿à¦–", "Physical file register": "à¦•à¦¾à¦—à¦œà§‡à¦° à¦«à¦¾à¦‡à¦² à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°", "Document register": "à¦¨à¦¥à¦¿ à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°", "Document": "à¦¨à¦¥à¦¿", "Link / place": "à¦²à¦¿à¦‚à¦• / à¦¸à¦‚à¦°à¦•à§à¦·à¦£à§‡à¦° à¦¸à§à¦¥à¦¾à¦¨", "Visibility": "à¦¦à§ƒà¦¶à§à¦¯à¦®à¦¾à¦¨à¦¤à¦¾", "Team": "à¦¦à¦²", "Only me": "à¦¶à§à¦§à§ à¦†à¦®à¦¿", "Document checklist": "à¦¨à¦¥à¦¿à¦° à¦¯à¦¾à¦šà¦¾à¦‡à¦¤à¦¾à¦²à¦¿à¦•à¦¾", "Missing": "à¦…à¦¨à§à¦ªà¦¸à§à¦¥à¦¿à¦¤", "Received": "à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦—à§‡à¦›à§‡", "Not applicable": "à¦ªà§à¦°à¦¯à§‹à¦œà§à¦¯ à¦¨à¦¯à¦¼", "Ask client": "à¦®à¦•à§à¦•à§‡à¦²à§‡à¦° à¦•à¦¾à¦›à§‡ à¦šà¦¾à¦‡à§à¦¨", "No missing documents. ğŸ‰": "à¦•à§‹à¦¨à§‹ à¦¨à¦¥à¦¿ à¦¬à¦¾à¦•à¦¿ à¦¨à§‡à¦‡à¥¤ ğŸ‰", "Next course of action": "à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦•à¦°à¦£à§€à¦¯à¦¼", "Edit next action": "à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦•à¦°à¦£à§€à¦¯à¦¼ à¦¸à¦®à§à¦ªà¦¾à¦¦à¦¨à¦¾ à¦•à¦°à§à¦¨", "Take charge": "à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬ à¦—à§à¦°à¦¹à¦£ à¦•à¦°à§à¦¨", "No activity yet.": "à¦à¦–à¦¨à¦“ à¦•à§‹à¦¨à§‹ à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦® à¦¨à§‡à¦‡à¥¤", "Hearing reminder": "à¦¶à§à¦¨à¦¾à¦¨à¦¿à¦° à¦¸à§à¦®à¦°à¦£à¦¬à¦¾à¦°à§à¦¤à¦¾", "Payment reminder": "à¦«à¦¿ à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦¸à§à¦®à¦°à¦£à¦¬à¦¾à¦°à§à¦¤à¦¾", "Document needed": "à¦ªà§à¦°à¦¯à¦¼à§‹à¦œà¦¨à§€à¦¯à¦¼ à¦¨à¦¥à¦¿à¦° à¦…à¦¨à§à¦°à§‹à¦§", "Notify client": "à¦®à¦•à§à¦•à§‡à¦²à¦•à§‡ à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦¦à¦¿à¦¨", "WhatsApp": "à¦¹à§‹à¦¯à¦¼à¦¾à¦Ÿà¦¸à¦…à§à¦¯à¦¾à¦ª", "SMS": "à¦à¦¸à¦à¦®à¦à¦¸", "Send": "à¦ªà¦¾à¦ à¦¾à¦¨", "Outbox": "à¦†à¦‰à¦Ÿà¦¬à¦•à§à¦¸", "Sent": "à¦ªà¦¾à¦ à¦¾à¦¨à§‹ à¦¹à¦¯à¦¼à§‡à¦›à§‡", "Queued": "à¦¸à¦¾à¦°à¦¿à¦¤à§‡ à¦†à¦›à§‡", "Failed": "à¦¬à§à¦¯à¦°à§à¦¥", "Draft": "à¦–à¦¸à¦¡à¦¼à¦¾", "No hearings in the next 2 days.": "à¦†à¦—à¦¾à¦®à§€ à§¨ à¦¦à¦¿à¦¨à§‡ à¦•à§‹à¦¨à§‹ à¦¶à§à¦¨à¦¾à¦¨à¦¿ à¦¨à¦¥à¦¿à¦­à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤", "No payments due.": "à¦•à§‹à¦¨à§‹ à¦«à¦¿ à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦¨à§‡à¦‡à¥¤", "Nothing sent yet.": "à¦à¦–à¦¨à¦“ à¦•à§‹à¦¨à§‹ à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦ªà¦¾à¦ à¦¾à¦¨à§‹à¦° à¦¤à¦¥à§à¦¯ à¦¨à§‡à¦‡à¥¤", "From": "à¦¶à§à¦°à§à¦° à¦¤à¦¾à¦°à¦¿à¦–", "To": "à¦¶à§‡à¦·à§‡à¦° à¦¤à¦¾à¦°à¦¿à¦–", "All counsel": "à¦¸à¦¬ à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬à¦ªà§à¦°à¦¾à¦ªà§à¦¤ à¦¬à§à¦¯à¦•à§à¦¤à¦¿", "Print / Save PDF": "à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ / PDF à¦¸à¦‚à¦°à¦•à§à¦·à¦£", "Export CSV": "CSV à¦à¦•à§à¦¸à¦ªà§‹à¦°à§à¦Ÿ", "Running cases by court": "à¦†à¦¦à¦¾à¦²à¦¤ à¦…à¦¨à§à¦¯à¦¾à¦¯à¦¼à§€ à¦šà¦²à¦®à¦¾à¦¨ à¦®à¦¾à¦®à¦²à¦¾", "Fees due by client": "à¦®à¦•à§à¦•à§‡à¦² à¦…à¦¨à§à¦¯à¦¾à¦¯à¦¼à§€ à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦«à¦¿", "Fees due (owner-private)": "à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦«à¦¿ (à¦¶à§à¦§à§ à¦®à¦¾à¦²à¦¿à¦•à§‡à¦° à¦œà¦¨à§à¦¯)", "No rows for these filters.": "à¦à¦‡ à¦«à¦¿à¦²à§à¦Ÿà¦¾à¦°à§‡ à¦•à§‹à¦¨à§‹ à¦¸à¦¾à¦°à¦¿ à¦¨à§‡à¦‡à¥¤", "Court lists â€” matched matters": "à¦†à¦¦à¦¾à¦²à¦¤à§‡à¦° à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾ â€” à¦®à¦¿à¦²à§‡ à¦¯à¦¾à¦“à¦¯à¦¼à¦¾ à¦®à¦¾à¦®à¦²à¦¾", "Supreme Court cause lists matched to your cases. Verify on the official list before court.": "à¦¸à§à¦ªà§à¦°à¦¿à¦® à¦•à§‹à¦°à§à¦Ÿà§‡à¦° à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾à¦° à¦¸à¦™à§à¦—à§‡ à¦†à¦ªà¦¨à¦¾à¦° à¦®à¦¾à¦®à¦²à¦¾à¦° à¦®à¦¿à¦² à¦¦à§‡à¦–à¦¾à¦¨à§‹ à¦¹à¦¯à¦¼à§‡à¦›à§‡à¥¤ à¦†à¦¦à¦¾à¦²à¦¤à§‡ à¦¯à¦¾à¦“à¦¯à¦¼à¦¾à¦° à¦†à¦—à§‡ à¦¸à¦°à¦•à¦¾à¦°à¦¿ à¦¤à¦¾à¦²à¦¿à¦•à¦¾à¦¯à¦¼ à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤", "No Supreme Court listings matched today. Judge Court dates stay in the diary.": "à¦†à¦œ à¦¸à§à¦ªà§à¦°à¦¿à¦® à¦•à§‹à¦°à§à¦Ÿà§‡à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾à¦¯à¦¼ à¦•à§‹à¦¨à§‹ à¦®à¦¿à¦² à¦ªà¦¾à¦“à¦¯à¦¼à¦¾ à¦¯à¦¾à¦¯à¦¼à¦¨à¦¿à¥¤ à¦œà¦œ à¦†à¦¦à¦¾à¦²à¦¤à§‡à¦° à¦¤à¦¾à¦°à¦¿à¦– à¦¡à¦¾à¦¯à¦¼à§‡à¦°à¦¿à¦¤à§‡ à¦¦à§‡à¦–à§à¦¨à¥¤", "Fuzzy matches never auto-alert. Confirm only if this is truly your case.": "à¦…à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦®à¦¿à¦² à¦¥à§‡à¦•à§‡ à¦¸à§à¦¬à¦¯à¦¼à¦‚à¦•à§à¦°à¦¿à¦¯à¦¼ à¦¸à¦¤à¦°à§à¦•à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦¯à¦¾à¦¯à¦¼ à¦¨à¦¾à¥¤ à¦à¦Ÿà¦¿ à¦†à¦ªà¦¨à¦¾à¦° à¦®à¦¾à¦®à¦²à¦¾ à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦¹à¦²à§‡à¦‡ à¦®à¦¿à¦²à¦Ÿà¦¿ à¦—à§à¦°à¦¹à¦£ à¦•à¦°à§à¦¨à¥¤", "Confirm uncertain matches": "à¦…à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦®à¦¿à¦² à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨", "Phone": "à¦«à§‹à¦¨", "Address": "à¦ à¦¿à¦•à¦¾à¦¨à¦¾", "Client type": "à¦®à¦•à§à¦•à§‡à¦²à§‡à¦° à¦§à¦°à¦¨", "Contact preference": "à¦ªà¦›à¦¨à§à¦¦à§‡à¦° à¦¯à§‹à¦—à¦¾à¦¯à§‹à¦—à¦®à¦¾à¦§à§à¦¯à¦®", "Case type": "à¦®à¦¾à¦®à¦²à¦¾à¦° à¦§à¦°à¦¨", "Case number": "à¦®à¦¾à¦®à¦²à¦¾ à¦¨à¦®à§à¦¬à¦°", "Case year": "à¦®à¦¾à¦®à¦²à¦¾à¦° à¦¸à¦¾à¦²", "District": "à¦œà§‡à¦²à¦¾", "Next hearing date": "à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦¶à§à¦¨à¦¾à¦¨à¦¿à¦° à¦¤à¦¾à¦°à¦¿à¦–", "Hearing purpose": "à¦¶à§à¦¨à¦¾à¦¨à¦¿à¦° à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦®", "File number": "à¦«à¦¾à¦‡à¦² à¦¨à¦®à§à¦¬à¦°", "Due date": "à¦¸à¦®à¦¯à¦¼à¦¸à§€à¦®à¦¾", "Notes": "à¦¨à§‹à¦Ÿ", "Day list": "à¦¦à¦¿à¦¨à§‡à¦° à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾", "Paper pull list": "à¦•à¦¾à¦—à¦œà§‡à¦° à¦«à¦¾à¦‡à¦² à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤à¦¿à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾", "Client history summary": "à¦®à¦•à§à¦•à§‡à¦²à§‡à¦° à¦®à¦¾à¦®à¦²à¦¾à¦° à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸à§‡à¦° à¦¸à¦¾à¦°à¦¾à¦‚à¦¶", "Nothing listed today.": "à¦†à¦œ à¦•à§‹à¦¨à§‹ à¦¶à§à¦¨à¦¾à¦¨à¦¿ à¦¤à¦¾à¦²à¦¿à¦•à¦¾à¦­à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤", "Nothing tomorrow yet.": "à¦†à¦—à¦¾à¦®à§€à¦•à¦¾à¦²à§‡à¦° à¦œà¦¨à§à¦¯ à¦à¦–à¦¨à§‹ à¦•à¦¿à¦›à§ à¦¤à¦¾à¦²à¦¿à¦•à¦¾à¦­à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤", "No files to pull for tomorrow.": "à¦†à¦—à¦¾à¦®à§€à¦•à¦¾à¦²à§‡à¦° à¦œà¦¨à§à¦¯ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦•à¦°à¦¾à¦° à¦«à¦¾à¦‡à¦² à¦¨à§‡à¦‡à¥¤", "No places yet.": "à¦à¦–à¦¨à§‹ à¦•à§‹à¦¨à§‹ à¦¸à¦‚à¦°à¦•à§à¦·à¦£à¦¸à§à¦¥à¦² à¦¨à¦¥à¦¿à¦­à§à¦•à§à¦¤ à¦¨à§‡à¦‡à¥¤", "No documents registered.": "à¦•à§‹à¦¨à§‹ à¦¨à¦¥à¦¿ à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°à§‡ à¦¯à§‹à¦— à¦•à¦°à¦¾ à¦¹à¦¯à¦¼à¦¨à¦¿à¥¤", "Overview": "à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª", "Practice": "à¦®à¦¾à¦®à¦²à¦¾ à¦ªà¦°à¦¿à¦šà¦¾à¦²à¦¨à¦¾", "Clients & Files": "à¦®à¦•à§à¦•à§‡à¦² à¦“ à¦«à¦¾à¦‡à¦²", "Chamber Ops": "à¦šà§‡à¦®à§à¦¬à¦¾à¦° à¦ªà¦°à¦¿à¦šà¦¾à¦²à¦¨à¦¾", "Insights": "à¦¬à¦¿à¦¶à§à¦²à§‡à¦·à¦£", "Diary": "à¦¡à¦¾à¦¯à¦¼à§‡à¦°à¦¿", "Files": "à¦«à¦¾à¦‡à¦²", "Reminders": "à¦¸à§à¦®à¦°à¦£à¦¬à¦¾à¦°à§à¦¤à¦¾", "Activity": "à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦®", "Every client, case, counsel, locker, due and next action": "à¦¸à¦¬ à¦®à¦•à§à¦•à§‡à¦², à¦®à¦¾à¦®à¦²à¦¾, à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬à¦ªà§à¦°à¦¾à¦ªà§à¦¤, à¦«à¦¾à¦‡à¦²à§‡à¦° à¦¸à§à¦¥à¦¾à¦¨, à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦“ à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦•à¦°à¦£à§€à¦¯à¦¼", "Listed today, tomorrow brief and orders running out": "à¦†à¦œà¦•à§‡à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾, à¦†à¦—à¦¾à¦®à§€à¦•à¦¾à¦²à§‡à¦° à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª à¦“ à¦®à§‡à¦¯à¦¼à¦¾à¦¦ à¦¶à§‡à¦· à¦¹à¦“à¦¯à¦¼à¦¾ à¦†à¦¦à§‡à¦¶", "Day, week and month court diary": "à¦¦à¦¿à¦¨, à¦¸à¦ªà§à¦¤à¦¾à¦¹ à¦“ à¦®à¦¾à¦¸à§‡à¦° à¦†à¦¦à¦¾à¦²à¦¤ à¦¡à¦¾à¦¯à¦¼à§‡à¦°à¦¿", "Supreme Court cause lists and confirm queue": "à¦¸à§à¦ªà§à¦°à¦¿à¦® à¦•à§‹à¦°à§à¦Ÿà§‡à¦° à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾ à¦“ à¦¯à¦¾à¦šà¦¾à¦‡à¦¯à¦¼à§‡à¦° à¦¸à¦¾à¦°à¦¿", "Case register across all court systems": "à¦¸à¦¬ à¦†à¦¦à¦¾à¦²à¦¤ à¦¬à§à¦¯à¦¬à¦¸à§à¦¥à¦¾à¦° à¦®à¦¾à¦®à¦²à¦¾ à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°", "Pre-filing matters and conflict check": "à¦¦à¦¾à¦¯à¦¼à§‡à¦°à§‡à¦° à¦†à¦—à§‡à¦° à¦¬à¦¿à¦·à¦¯à¦¼ à¦“ à¦¸à§à¦¬à¦¾à¦°à§à¦¥à§‡à¦° à¦¸à¦‚à¦˜à¦¾à¦¤ à¦¯à¦¾à¦šà¦¾à¦‡", "Chamber tasks, review and assignment": "à¦šà§‡à¦®à§à¦¬à¦¾à¦°à§‡à¦° à¦•à¦¾à¦œ, à¦ªà¦°à§à¦¯à¦¾à¦²à§‹à¦šà¦¨à¦¾ à¦“ à¦¬à¦°à¦¾à¦¦à§à¦¦", "Client files, history and balances": "à¦®à¦•à§à¦•à§‡à¦²à§‡à¦° à¦«à¦¾à¦‡à¦², à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸ à¦“ à¦¬à¦•à§‡à¦¯à¦¼à¦¾", "Physical file register, lockers and pull list": "à¦•à¦¾à¦—à¦œà§‡à¦° à¦«à¦¾à¦‡à¦² à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°, à¦†à¦²à¦®à¦¾à¦°à¦¿ à¦“ à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤à¦¿à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾", "Team, supervision and chamber settings": "à¦¦à¦², à¦¤à¦¤à§à¦¤à§à¦¬à¦¾à¦¬à¦§à¦¾à¦¨ à¦“ à¦šà§‡à¦®à§à¦¬à¦¾à¦° à¦¸à§‡à¦Ÿà¦¿à¦‚à¦¸", "Hearing and payment reminders to send": "à¦ªà¦¾à¦ à¦¾à¦¨à§‹à¦° à¦œà¦¨à§à¦¯ à¦¶à§à¦¨à¦¾à¦¨à¦¿ à¦“ à¦«à¦¿ à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦¸à§à¦®à¦°à¦£à¦¬à¦¾à¦°à§à¦¤à¦¾", "Who did what â€” take charge from the log": "à¦•à§‡ à¦•à§€ à¦•à¦°à§‡à¦›à§‡à¦¨ â€” à¦²à¦— à¦¥à§‡à¦•à§‡ à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬ à¦¨à¦¿à¦¨", "Registers, aging, workload and exports": "à¦°à§‡à¦œà¦¿à¦¸à§à¦Ÿà¦¾à¦°, à¦¬à¦•à§‡à¦¯à¦¼à¦¾à¦° à¦¬à¦¯à¦¼à¦¸, à¦•à¦¾à¦œà§‡à¦° à¦šà¦¾à¦ª à¦“ à¦à¦•à§à¦¸à¦ªà§‹à¦°à§à¦Ÿ", "Client": "à¦®à¦•à§à¦•à§‡à¦²", "Case": "à¦®à¦¾à¦®à¦²à¦¾", "Next hearing": "à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦¶à§à¦¨à¦¾à¦¨à¦¿", "File folder / locker": "à¦«à§‹à¦²à§à¦¡à¦¾à¦° / à¦†à¦²à¦®à¦¾à¦°à¦¿", "Next action": "à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦•à¦°à¦£à§€à¦¯à¦¼", "Notify": "à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦¦à¦¿à¦¨", "Parties": "à¦ªà¦•à§à¦·à¦¸à¦®à§‚à¦¹", "Description": "à¦¬à¦¿à¦¬à¦°à¦£", "Amount": "à¦ªà¦°à¦¿à¦®à¦¾à¦£", "Date": "à¦¤à¦¾à¦°à¦¿à¦–", "In file": "à¦«à¦¾à¦‡à¦²à§‡ à¦†à¦›à§‡", "Tomorrow": "à¦†à¦—à¦¾à¦®à§€à¦•à¦¾à¦²", "Billing": "à¦¬à¦¿à¦²à¦¿à¦‚", "Quotation": "à¦•à§‹à¦Ÿà§‡à¦¶à¦¨", "Quotations": "à¦•à§‹à¦Ÿà§‡à¦¶à¦¨", "Invoice": "à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸", "Invoices": "à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸", "Outstanding": "à¦¬à¦•à§‡à¦¯à¦¼à¦¾", "Paid": "à¦ªà¦°à¦¿à¦¶à§‹à¦§à¦¿à¦¤", "Invoiced": "à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸ à¦•à¦°à¦¾", "Fee agreed": "à¦¸à¦®à§à¦®à¦¤ à¦«à¦¿", "Partial payment": "à¦†à¦‚à¦¶à¦¿à¦• à¦ªà¦°à¦¿à¦¶à§‹à¦§", "Record partial payment": "à¦†à¦‚à¦¶à¦¿à¦• à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦²à¦¿à¦–à§à¦¨", "Create quotation": "à¦•à§‹à¦Ÿà§‡à¦¶à¦¨ à¦¤à§ˆà¦°à¦¿ à¦•à¦°à§à¦¨", "Create invoice": "à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸ à¦¤à§ˆà¦°à¦¿ à¦•à¦°à§à¦¨", "Convert to invoice": "à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸à§‡ à¦°à§‚à¦ªà¦¾à¦¨à§à¦¤à¦° à¦•à¦°à§à¦¨", "Payment history": "à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸", "Cash": "à¦¨à¦—à¦¦", "Bank": "à¦¬à§à¦¯à¦¾à¦‚à¦•", "Cheque": "à¦šà§‡à¦•", "Amount received": "à¦ªà§à¦°à¦¾à¦ªà§à¦¤ à¦ªà¦°à¦¿à¦®à¦¾à¦£", "Total paid": "à¦®à§‹à¦Ÿ à¦ªà¦°à¦¿à¦¶à§‹à¦§à¦¿à¦¤", "Print invoice": "à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸ à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ", "Print receipt": "à¦°à¦¸à¦¿à¦¦ à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ", "Send payment reminder": "à¦«à¦¿ à¦ªà¦°à¦¿à¦¶à§‹à¦§à§‡à¦° à¦¸à§à¦®à¦°à¦£à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦ªà¦¾à¦ à¦¾à¦¨", "Mark heard": "à¦¶à§à¦¨à¦¾à¦¨à¦¿ à¦¸à¦®à§à¦ªà¦¨à§à¦¨", "Search": "à¦…à¦¨à§à¦¸à¦¨à§à¦§à¦¾à¦¨", "New case": "à¦¨à¦¤à§à¦¨ à¦®à¦¾à¦®à¦²à¦¾", "View client": "à¦®à¦•à§à¦•à§‡à¦² à¦¦à§‡à¦–à§à¦¨", "Day": "à¦¦à¦¿à¦¨", "Week": "à¦¸à¦ªà§à¦¤à¦¾à¦¹", "Month": "à¦®à¦¾à¦¸", "Hearing": "à¦¶à§à¦¨à¦¾à¦¨à¦¿", "Adjourned": "à¦®à§à¦²à¦¤à¦¬à¦¿"};
-const EN_MAP={};Object.entries(BN_MAP).forEach(([en,b])=>{if(!(b in EN_MAP))EN_MAP[b]=en});
-/* Exact-restore layer: reverse-map alone cannot undo translation (duplicate
-   Bangla values collide, symbol prefixes/composites/counts don't exact-match),
-   so remember each node's original English before first translating it. */
-let LANG='en';try{LANG=localStorage.getItem('mindlegal-lang')==='bn'?'bn':'en'}catch(e){}
-const _origText=new WeakMap(),_origAttr=new WeakMap();
-let _origTitle=null,_bnTitle=null;
-function _trCore(core,map){
- if(map[core])return map[core];
- // symbol/emoji prefix, either script: "ğŸ”” Alerts" / "+ Add case" / "ğŸ”” à¦¸à¦¤à¦°à§à¦•à¦¬à¦¾à¦°à§à¦¤à¦¾"
- let m=core.match(/^([^\p{L}\p{N}]+)([\s\S]+)$/u);
- if(m&&map[m[2].trim()])return m[1]+map[m[2].trim()];
- // trailing count / punctuation: "Alerts (6)", "Case register Â· 4 row(s)" handled below, "Close:"
- m=core.match(/^([\s\S]+?)(\s*\(\d+\)|\s+\d+|\s*[:ï¼š]|\s*[.â€¦]+)$/);
- if(m&&map[m[1].trim()])return m[1].trim()+m[2];
- // composite labels: "Overview â€º subtitle", "Client Â· Counsel", "A â€” B"
- const parts=core.split(/(\s*[â€ºÂ·â€”â€“]\s*|\s+\/\s+)/);
- if(parts.length>1){
-  let changed=false;
-  const out=parts.map(part=>{
-   if(!part||/^[\sâ€ºÂ·â€”â€“\/]+$/.test(part))return part;
-   const t=_trCore(part.trim(),map);
-   if(t!==part.trim())changed=true;
-   return t});
-  if(changed)return out.join('')}
- return core}
-function trText(s){
- const map=LANG==='bn'?BN_MAP:EN_MAP;
- const m=String(s).match(/^(\s*)([\s\S]*?)(\s*)$/);if(!m||!m[2])return s;
- return m[1]+_trCore(m[2],map)+m[3]}
-let _applyingLang=false;
-function applyLang(root){
- if(_applyingLang)return;_applyingLang=true;
- try{
-  const scope=root||document.body;if(!scope)return;
-  const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
-  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
-  nodes.forEach(n=>{
-   const p=n.parentElement;if(!p||['SCRIPT','STYLE','TEXTAREA'].includes(p.tagName))return;
-   if(p.closest&&p.closest('#langbtn'))return;
-   const cur=n.nodeValue,rec=_origText.get(n);
-   if(LANG==='bn'){
-    if(rec&&cur===rec.translated)return;
-    const v=trText(cur);
-    if(v!==cur){_origText.set(n,{orig:cur,translated:v});n.nodeValue=v}
-   }else{
-    if(rec&&cur===rec.translated){n.nodeValue=rec.orig;_origText.delete(n);return}
-    if(rec)_origText.delete(n); // content changed while BN: fall through to reverse-map
-    const v=trText(cur);if(v!==cur)n.nodeValue=v}});
-  scope.querySelectorAll&&scope.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>{
-   if(el.id==='langbtn')return;
-   ['placeholder','title','aria-label'].forEach(a=>{
-    const cur=el.getAttribute(a);if(!cur)return;
-    let byAttr=_origAttr.get(el);const rec=byAttr&&byAttr.get(a);
-    if(LANG==='bn'){
-     if(rec&&cur===rec.translated)return;
-     const v=trText(cur);
-     if(v!==cur){if(!byAttr){byAttr=new Map();_origAttr.set(el,byAttr)}
-      byAttr.set(a,{orig:cur,translated:v});el.setAttribute(a,v)}
-    }else{
-     if(rec&&cur===rec.translated){el.setAttribute(a,rec.orig);byAttr.delete(a);return}
-     if(rec)byAttr.delete(a);
-     const v=trText(cur);if(v!==cur)el.setAttribute(a,v)}})});
-  // document title lives outside body scope
-  if(LANG==='bn'){
-   if(_origTitle===null||document.title!==_bnTitle){
-    const v=trText(document.title);
-    if(v!==document.title){_origTitle=document.title;_bnTitle=v;document.title=v}}
-  }else if(_origTitle!==null&&document.title===_bnTitle){
-   document.title=_origTitle;_origTitle=_bnTitle=null}
-  const b=document.querySelector('#langbtn');
-  if(b){const bt=LANG==='bn'?'EN':'à¦¬à¦¾à¦‚à¦²à¦¾';if(b.textContent!==bt)b.textContent=bt;
-   b.title=LANG==='bn'?'Switch to English':'à¦¬à¦¾à¦‚à¦²à¦¾à¦¯à¦¼ à¦¦à§‡à¦–à§à¦¨';
-   b.setAttribute('aria-label',b.title)}
-  document.documentElement.lang=LANG==='bn'?'bn':'en';
- }finally{_applyingLang=false}}
-function toggleLang(){
- LANG=LANG==='bn'?'en':'bn';
- try{localStorage.setItem('mindlegal-lang',LANG)}catch(e){}
- render();applyLang(document.body);
- toast(LANG==='bn'?'à¦¬à¦¾à¦‚à¦²à¦¾ à¦šà¦¾à¦²à§ à¦¹à¦¯à¦¼à§‡à¦›à§‡':'English on')}
-const _renderLang=render;
-render=function(){_renderLang();applyLang(document.body)};
-new MutationObserver(ms=>{if(_applyingLang)return;if(ms.every(m=>m.target.closest&&m.target.closest('#langbtn')))return;applyLang(document.body)})
- .observe(document.body,{childList:true,subtree:true});
+OOœ›Û\
+	ĞÛÜH[š]H[šÈ
+[[ÊIË[šÊJNÂˆ[ÙH›Û\
+	ĞÛÜH[š]H[šÈ
+[[ÊIË[šÊ_NÂÚ[™İË›Y[X™\•ÙÙÛOY[˜İ[ÛŠY
+^ØÛÛœİOY[œİ\™SY[X™\œÊ
+K™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÂˆYŠÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹›Y[X™\’YOOZY
+^İØ\İ
+	Ö[İHØ[››İXXİ]˜]H[İ\œÙ[‰ÊNÜ™]\›ŸBˆYŠKœ›ÛOOOIÓİÛ™\‰É‰›Kœİ]\ÏOOIĞXİ]™IÉ‰‚ˆ‹›Y[X™\œË™š[\ŠOœ›ÛOOOIÓİÛ™\‰É‰œİ]\ÏOOIĞXİ]™IÊK›[™İLJ^ÂˆØ\İ
+	ĞØ[››İXXİ]˜]HH\İXİ]™HİÛ™\‰ÊNÜ™]\›ŸBˆKœİ]\Ï[Kœİ]\ÏOOIĞXİ]™IÏÉÑXXİ]˜]Y	Î‰ĞXİ]™IÎÂˆÙĞXİ]š]J
+Kœİ]\ÏOOIĞXİ]™IÏÉĞXİ]˜]YY[X™\ˆ	Î‰ÑXXİ]˜]YY[X™\ˆ	ÊJÛK›˜[YJÉÈ
+	ÊÛKœ›ÛJÉÊIË	ÉË	ÉËÑTÔÒSÓÔÑTÔÒSÓ‹›˜[YN‰ÓİÛ™\ˆ
+Y›ØØ]JIÊNÂˆØ]™J
+NÙš[Y[X™\“ÙÚ[Š
+NÜ™[™\Š
+NİØ\İ
+K›˜[YJÉÈ	ÊÛKœİ]\ËÓİÙ\Ø\ÙJ
+J_NÂÚ[™İË›Y[X™\”™[[İ™OY[˜İ[ÛŠY
+^ØÛÛœİOY[œİ\™SY[X™\œÊ
+K™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÂˆYŠÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹›Y[X™\’YOOZY
+^İØ\İ
+	Ö[İHØ[››İ™[[İ™H[İ\œÙ[‰ÊNÜ™]\›ŸBˆYŠKœ›ÛOOOIÓİÛ™\‰É‰‘‹›Y[X™\œË™š[\ŠOœ›ÛOOOIÓİÛ™\‰ÊK›[™İLJ^ÂˆØ\İ
+	ĞØ[››İ™[[İ™HH\İİÛ™\‰ÊNÜ™]\›ŸBˆYŠXÛÛ™š\›J	Ô™[[İ™HY[X™\ˆ	ÊÛK›˜[YJÉÈ
+	ÊÛKœ›ÛJÉÊOÈZ\ˆXØÙ\ÜÈ[™È[[YYX][K‰ÊJ\™]\›Âˆ‹›Y[X™\œÏQ‹›Y[X™\œË™š[\ŠOšYOOZY
+NÂˆÙĞXİ]š]J	Ô™[[İ™YY[X™\ˆ	ÊÛK›˜[YJÉÈ
+	ÊÛKœ›ÛJÉË	ÊÛK™[XZ[
+ÉÊIË	ÉË	ÉËÑTÔÒSÓÔÑTÔÒSÓ‹›˜[YN‰ÓİÛ™\ˆ
+Y›ØØ]JIÊNÂˆØ]™J
+NÙš[Y[X™\“ÙÚ[Š
+NØÛÜÙQ˜]Ù\Š
+NÜ™[™\Š
+NİØ\İ
+	ÓY[X™\ˆ™[[İ™Y	Ê_NÂ‚‹ÊˆÙÚ[ˆY[X™\ˆÙ[XİÜˆH[XZ[Ü›ÛH
+‹Â™[˜İ[Ûˆš[Y[X™\“ÙÚ[Š
+^Ù[œİ\™SY[X™\œÊ
+NÂˆ]Ü˜\I
+	ÈÛÙÚ[›Y[X™\‹]Ü˜\	ÊNÂˆYŠ]Ü˜\
+^ØÛÛœİÚ\Ñ[YØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ›ÛXÚ\ÉÊNÚYŠXÚ\Ñ[
+\™]\›ÂˆÜ˜\YØİ[Y[˜Ü™X]Q[[Y[
+	ÛX™[	ÊNİÜ˜\šYIÛÙÚ[›Y[X™\‹]Ü˜\	ÎÂˆÜ˜\š[›™\’SIÔÚYÛˆ[ˆ\ÈY[X™\Ù[XİYH›ÙÚ[›Y[X™\ˆÜÙ[Xİ‰ÎÂˆÚ\Ñ[˜Y\ŠÜ˜\
+NÂˆÜ˜\œ]Y\TÙ[XİÜŠ	ÜÙ[Xİ	ÊK˜Y]™[\İ[™\Š	ØÚ[™ÙIËOOÂˆÛÛœİOQ‹›Y[X™\œË™š[™
+OšYOOYK\™Ù]˜[YJNÚYŠ[J\™]\›Âˆ	
+	ÈÛÙÚ[™[XZ[	ÊK˜[YO[K™[XZ[ÂˆÛÛœİÚ\YØİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ›ÛXÚ\È]Û–Ù]K\›ÛOH‰ÊÂˆ
+ÉÓİÛ™\‰Ë	Ò[š[Ü‰Ë	ĞÛ\šÉË	ĞÛY[	×Kš[˜ÛY\ÊKœ›ÛJOÛKœ›ÛN‰ÓİÛ™\‰ÊJÉÈ—IÊNÂˆYŠÚ\
+\XÚÔ›ÛJÚ\
+NÂˆ	
+	ÈÛÙÚ[™[XZ[	ÊK˜[YO[K™[XZ[J_BˆÛÛœİÙ[]Ü˜\œ]Y\TÙ[XİÜŠ	ÜÙ[Xİ	ÊNÂˆÙ[š[›™\’SIÏÜ[Ûˆ˜[YOHˆ¸ %ÚÛÜÙHY[X™\ˆ
+Üˆ\ÙH›ÛH™[İÊH8 %ÛÜ[Û‰ÊÂˆ‹›Y[X™\œË™š[\ŠOO›Kœİ]\ÏOOIĞXİ]™IÊBˆ›X\
+OO˜Ü[Ûˆ˜[YOH‰ÛKšYH‰Ù\ØÊK›˜[YJ_H0­È	Ù\ØÊKœ›ÛJ_H0­È	Ù\ØÊK™[XZ[
+_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_BÚ[™İË™š[Y[X™\“ÙÚ[Yš[Y[X™\“ÙÚ[Â™š[Y[X™\“ÙÚ[Š
+NÂ‚‹ÊˆÓÙÚ[ˆÜ˜\\ˆ™\ÛÛ™HY[X™\‹›ØÚÈXXİ]˜]Y™Y\ÈšXH›ÛH
+‹Â˜ÛÛœİÙÓÙÚ[”PÏYÓÙÚ[Â™ÓÙÚ[Y[˜İ[ÛŠ
+^Ù[œİ\™SY[X™\œÊ
+NÂˆÛÛœİ[XZ[J	
+	ÈÛÙÚ[™[XZ[	Ê_ßJK˜[Y_	ÉÎÂˆÛÛœİO[Y[X™\Q[XZ[
+[XZ[
+NÂˆYŠI‰›Kœİ]\ÈOOIĞXİ]™IÊ^ØÛÛœİ\œI
+	ÈÛÙÚ[™\œ‰ÊNÂˆYŠ\œŠY\œ‹^ÛÛ[IÕ\ÈY[X™\ˆXØÛİ[\ÈXXİ]˜]Yˆ\ÚÈHÚ[X™\ˆİÛ™\‹ĞYZ[ˆÈ™XXİ]˜]H]‰ÎÂˆØ\İ
+	ÓY[X™\ˆXXİ]˜]Y	ÊNÜ™]\›ŸBˆÙÓÙÚ[”PÊ
+NÂˆYŠTÑTÔÒSÓŠ\™]\›ÂˆYŠJ^ÔÑTÔÒSÓ‹›Y[X™\’Y[KšYÔÑTÔÒSÓ‹™\Ü^T›ÛO[Kœ›ÛNÔÑTÔÒSÓ‹›˜[YO[K›˜[YNÔÑTÔÒSÓ‹™[XZ[[K™[XZ[ÂˆYŠKœ›ÛOOOIĞÛY[	Ê^ÔÑTÔÒSÓ‹œ›ÛOIĞÛY[	ÎÔÑTÔÒSÓ‹˜ÛY[Y[K˜ÛY[YÑTÔÒSÓ‹˜ÛY[Yˆ
+‹˜ÛY[ÖÌ_ßJKšYÔÑTÔÒSÓ‹›˜[YO[K›˜[Y_Bˆ[ÙHÑTÔÒSÓ‹œ›ÛOJKœ\›\ËœÜXÚX[™™Y\ßKœ›ÛOOOIÓİÛ™\‰ßKœ›ÛOOOIĞYZ[‰ÊOÉÓİÛ™\‰Î›Kœ›ÛNÂˆK›\İXİ]™O]Ù^RTÓÊ
+NÜØ]™J
+NÂˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[\Ù\ÜÚ[Û‰Ë”ÓÓ‹œİš[™ÚYJÑTÔÒSÓŠJNÂˆYÙO[Kœ›ÛOOOIĞÛY[	ÏÉØÛY[\Ú	ÎŠØ[Š	ÛÛ™]šY]ÉË	İšY]ÉÊOÉØÛÛ[X[™	Î™š\œİ[İÙYYÙJ
+JNÂˆ\TÙ\ÜÚ[ÛŠ
+NÜ™[™\Š
+NİØ\İ
+	ÕÙ[ÛÛYK	ÊÛK›˜[YJÉÈ
+	ÊÛKœ›ÛJÉÊIÊ_Bˆ[ÙHYŠÑTÔÒSÓ‹œ›ÛOOOIÒ[š[Ü‰ßÑTÔÒSÓ‹œ›ÛOOOIĞÛ\šÉÊ^ÂˆÛÛœİÙYYQ‹›Y[X™\œË™š[™
+Oœ›ÛOOOTÑTÔÒSÓ‹œ›ÛI‰œİ]\ÏOOIĞXİ]™IÊNÂˆYŠÙYY
+^ÔÑTÔÒSÓ‹›Y[X™\’Y\ÙYYšYÔÑTÔÒSÓ‹™\Ü^T›ÛO\ÙYYœ›ÛNÂˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[\Ù\ÜÚ[Û‰Ë”ÓÓ‹œİš[™ÚYJÑTÔÒSÓŠJNØ\TÙ\ÜÚ[ÛŠ
+NÜ™[™\Š
+___NÂ™[˜İ[Ûˆš\œİ[İÙYYÙJ
+^ÂˆÛÛœİÜ™\VÉØÛÛ[X[™	Ë	İÙ^IË	ÙX\IË	ØØ\Ù\ÉË	ØÛY[ÉË	Ùš[\ÉË	ÙXY[™\ÉË	ÛYY][™ÜÉËˆ	Ü™[Z[™\œÉË	Ü™\ÜÉË	Ú‰Ë	ÛY[X™\œÉË	ØÛY[\Ú	×NÂˆ™]\›ˆÜ™\‹™š[™
+O˜Ø[ŠQÑWÓSÑSVÜ_	ÛÛ™]šY]ÉË	İšY]ÉÊJ_	ØÛÛ[X[™	ßB‚‹Êˆ\TÙ\ÜÚ[ÛˆÚİÈ™X[›ÛK›İ™Y\Ë[X\[™È›ÛH
+‹Â˜ÛÛœİØ\TPÏX\TÙ\ÜÚ[ÛÂ˜\TÙ\ÜÚ[ÛY[˜İ[ÛŠ
+^×Ø\TPÊ
+NÂˆÛÛœİÚÏI
+	ÈİÚØ[ZIÊNÂˆYŠÚÉ‰”ÑTÔÒSÓŠ]ÚËš[›™\’SIÏˆİ[OH˜ÛÛÜˆÙ™™ˆ‰ÊÙ\ØÊÑTÔÒSÓ‹›˜[YJJÉÏØœ‰ÊÂˆ\ØÊÑTÔÒSÓ‹™\Ü^T›Û_ÑTÔÒSÓ‹œ›ÛJJÉÈ0­È	ÊÙ\ØÊÑTÔÒSÓ‹™[XZ[
+JÉÏœ‰ßNÂ‚‹Êˆ[™›Ü˜Ù[Y[[ˆ™[™\ˆ
+‹Â™[˜İ[ÛˆİX\™]ÛœÊ
+^ÂˆYŠTÑTÔÒSÓŸÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	Ê\™]\›ÂˆÛÛœİXİ\œ™[\›\Ê
+NÂˆÛÛœİ\ÏJ‹ÚJOOØ‹™\ØX›Y]YNØ‹˜Û\ÜÓ\İ˜Y
+	Ü˜˜XËY\ØX›Y	ÊNÂˆ‹]OIÓ›È\›Z\ÜÚ[Ûˆ	ÊİÚNØ‹œÙ]]šX]J	Ø\šXKY\ØX›Y	Ë	İYIÊ_NÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈİšY]È]Û‹Ü]Û‰ÊK™›Ü‘XXÚ
+OÂˆÛÛœİØÏX‹™Ù]]šX]J	ÛÛ˜ÛXÚÉÊ_	ÉËX‹^ÛÛ[š[J
+NÂˆYŠÛÜ[‘›Ü›W
+	ØØ\ÙI×
+KË\İ
+ØÊI‰ˆ\˜Ø\Ù\Ë˜Ü™X]JY\Ê‹	ĞØ\Ù\ÈÜ™X]IÊNÂˆ[ÙHYŠÛÜ[‘›Ü›W
+	ØÛY[	×
+KË\İ
+ØÊI‰ˆ\˜ÛY[Ë˜Ü™X]JY\Ê‹	ĞÛY[ÈÜ™X]IÊNÂˆ[ÙHYŠÛÜ[‘›Ü›W
+	ÛX]\‰×
+KË\İ
+ØÊI‰ˆ\˜Ø\Ù\Ë˜Ü™X]JY\Ê‹	ĞØ\Ù\ÈÜ™X]IÊNÂˆ[ÙHYŠÛÜ[‘›Ü›W
+	İ\ÚÉ×
+_Ü[‘›Ü›W
+	ÛÜ™\‰×
+KË\İ
+ØÊI‰ˆ\˜Ø\Ù\Ë˜Ü™X]JY\Ê‹	ĞØ\Ù\ÈÜ™X]IÊNÂˆ[ÙHYŠÛÜ[‘›Ü›W
+	ÙØÉ×
+KË\İ
+ØÊI‰ˆ\™š[\Ë˜Ü™X]JY\Ê‹	Ñš[\ÈÜ™X]IÊNÂˆ[ÙHYŠÛY[X™\‘›Ü›W
+
+KË\İ
+ØÊI‰ˆ\œÙ][™ÜË˜Ü™X]JY\Ê‹	ÔÙ][™ÜÈÈY[X™\œÈÜ™X]IÊNÂˆ[ÙHYŠÛYY][™Ñ›Ü›KË\İ
+ØÊI‰ˆ\›YY][™ÜË˜Ü™X]JY\Ê‹	ÓYY][™ÜÈÜ™X]IÊNÂˆ[ÙHYŠÙXY[™Q›Ü›KË\İ
+ØÊI‰ˆ\™XY[™\Ë˜Ü™X]JY\Ê‹	ÑXY[™\ÈÜ™X]IÊNÂˆ[ÙHYŠÙ^[œÙQ›Ü›KË\İ
+ØÊI‰ˆ\™^[œÙ\Ë˜Ü™X]JY\Ê‹	Ñ^[œÙ\ÈÜ™X]IÊNÂˆ[ÙHYŠÛX]™Q›Ü›KË\İ
+ØÊI‰ˆ\š‹˜Ü™X]JY\Ê‹	ÒˆÜ™X]IÊNÂˆ[ÙHYŠÛX]™QXÚ\Ú[Û—
+×ŠWJ‰Ğ\›İ™Y	×
+KË\İ
+ØÊI‰ˆ\œÜXÚX[˜\›İ™SX]™JY\Ê‹	Ğ\›İ™HX]™IÊNÂˆ[ÙHYŠÙ\ÜÜÙPØ\Ù_Y[X™\”™[[İ™_ÙÙÛP\˜Ú]™KË\İ
+ØÊI‰‚ˆ\˜Ø\Ù\Ë™[]I‰ˆ\˜\˜Ú]™K™[]I‰ˆ\œÙ][™ÜË™[]JY\Ê‹	Ñ[]IÊNÂˆ[ÙHYŠÙ^Ü^ÜÔÕŸİÛ›ØYÚK\İ
+ØÊÉÈ	Êİ
+I‰ˆ\œÜXÚX[™^Ü	‰‚ˆØÜİŸ^ÜÚK\İ
+ØÊÉÈ	Êİ
+JY\Ê‹	Ñ^Ü	ÊNÂˆ[ÙHYŠÛ›İYPÛÛ\ÜÙ\ŸYY][™Ó›İY_Ù[™™[Z[™\Ÿ›İYHÛY[Ë\İ
+ØÊÉÈ	Êİ
+I‰‚ˆ\œÜXÚX[››İYJY\Ê‹	Ó›İYHÛY[ÉÊNÂˆ[ÙHYŠØš[[™Ñ›Ü›_ÛÛ™\][İ][ÛŸ™]Z[™\ŸØ]]Ø^T^KË\İ
+ØÊI‰‚ˆ\˜š[[™Ë™Y]	‰”ÑTÔÒSÓ‹œ›ÛHOOIĞÛY[	ÊY\Ê‹	Ğš[[™ÈY]	Ê_JNÂˆÊˆ^\›ÛX\ÚÚ[™ÈÚ[ˆ™Y\È[İÙY]^\›Û›İ
+‹ÂˆYŠYÙOOOIÚ‰É‰ˆ\œÜXÚX[œ^\›Û
+^ÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈİšY]Èš][KİšY]È˜Ø\™	ÊK™›Ü‘XXÚ
+[OÂˆYŠÜ^\›ÛØ[\KÚK\İ
+[^ÛÛ[
+JY[œİ[K™\Ü^OIÛ›Û™IßJ_BˆYŠYÙOOOIÜ™\ÜÉÉ‰ˆ\œÜXÚX[™^Ü
+^ÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈİšY]È]Û‰ÊK™›Ü‘XXÚ
+OÂˆYŠØÜİŸš[^ÜÚK\İ
+‹^ÛÛ[
+JY\Ê‹	Ñ^Ü	Ê_J__B™[˜İ[ÛˆİX\™˜]Š
+^ÂˆYŠTÑTÔÒSÓŠ\™]\›ÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛ˜]ˆ›˜]‹Z][IÊK™›Ü‘XXÚ
+OÂˆÛÛœİOJ‹™Ù]]šX]J	ÛÛ˜ÛXÚÉÊ_	ÉÊK›X]Ú
+ÜYÙOIÊ×‰×JÊIËÊNÂˆYŠ[J\™]\›ØÛÛœİY[VÌWNÂˆYŠÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	Ê^ÚYŠVÉØÛY[\Ú	Ë	ÛYY][™ÜÉ×Kš[˜ÛY\ÊY
+JX‹œİ[K™\Ü^OIÛ›Û™IÎÜ™]\›ŸBˆYŠXØ[ŠQÑWÓSÑSVÜY_	ÛÛ™]šY]ÉË	İšY]ÉÊJX‹œİ[K™\Ü^OIÛ›Û™IßJNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛ˜]ˆ›˜]‹YÜ›İ\	ÊK™›Ü‘XXÚ
+ÜOÂˆÛÛœİš\ÚX›OVË‹‹™Ü‹œ]Y\TÙ[XİÜ[
+	Ë›˜]‹Z][IÊWKœÛÛYJO˜‹œİ[K™\Ü^HOOIÛ›Û™IÊNÂˆYŠ]š\ÚX›JYÜ‹œİ[K™\Ü^OIÛ›Û™IßJ_B˜ÛÛœİÜ™[™\”PÏ\™[™\Âœ™[™\Y[˜İ[ÛŠ
+^Ù[œİ\™SY[X™\œÊ
+NÂˆYŠÑTÔÒSÓ‰‰”ÑTÔÒSÓ‹œ›ÛHOOIĞÛY[	Ê^ÂˆÛÛœİ[ÙTQÑWÓSÑSVÜYÙWNÂˆYŠ[Ù	‰ˆXØ[Š[Ù	İšY]ÉÊJ^ØÛÛœİ\İYš\œİ[İÙYYÙJ
+NÂˆYŠ\İOO\YÙJ^ÜYÙOY\İÜÙ][Y[İ]
 
 
-/* ===== Retainer ledger, case health, deadlines ===== */
-(function(){
-const css=document.createElement('style');css.textContent=`
-.pill.crit{background:#fde8d7;color:#9a4a00}
-[data-theme="dark"] .pill.crit{background:#4a2c10;color:#ffb26b}
-.health-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.health-dot.healthy{background:#0e8a5f}.health-dot.watch{background:#d99a06}
-.health-dot.atrisk{background:#e06c00}.health-dot.critical{background:#c92a2a}
-.rhd-score{font-size:26px;font-weight:800;line-height:1}
-.rhd-reasons{margin:8px 0 0;padding-left:18px}.rhd-reasons li{margin:3px 0}
-.rhd-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.rhd-form input{flex:1 1 150px}.rhd-form input[type="date"]{flex:0 1 165px}
-.ret-balance{font-size:24px;font-weight:800}`;
-document.head.appendChild(css);
+OOØ\İ
+	Ó›ÈXØÙ\ÜÈÈ]YÙH8 %\ÚÈİÛ™\‹ĞYZ[‰ÊKL
+___BˆÜ™[™\”PÊ
+NÙİX\™˜]Š
+NÙİX\™]ÛœÊ
+_NÂ‚‹Êˆ˜]Ù\ˆÙXİ[ÛœÎˆš[[™ËÙ^[œÙ\Èš\ÚXš[]H
+‹Â˜ÛÛœİØØ\ÙQ]Z[PÏXØ\ÙQ]Z[Â˜Ø\ÙQ]Z[Y[˜İ[ÛŠY
+^×ØØ\ÙQ]Z[PÊY
+NÂˆYŠTÑTÔÒSÓŸÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	Ê\™]\›ÂˆÛÛœİI
+	ÈÙ˜]Ù\‰ÊNÚYŠY
+\™]\›ØÛÛœİXİ\œ™[\›\Ê
+NÂˆYŠ\˜š[[™ËšY]ÊYœ]Y\TÙ[XİÜ[
+	ÚÉÊK™›Ü‘XXÚ
+OÂˆYŠØš[[™ß™]Z[™\‹ÚK\İ
+^ÛÛ[
+J^Û]ZÂˆÚ[JŠ^ØÛÛœİ[‹›™^[[Y[ÚX›[™ÎÛ‹œİ[K™\Ü^OIÛ›Û™IÎÂˆYŠ	‰›YÓ˜[YOOOIÒÉÊXœ™XZÎÛ[__JNÂˆYŠ\™^[œÙ\ËšY]Ê^ØÛÛœİ^Yœ]Y\TÙ[XİÜŠ	ÈØØ\ÙKY^[œÙ\ÉÊNÚYŠ^
+Y^œİ[K™\Ü^OIÛ›Û™Iß_NÂ˜ÛÛœİØÛY[]Z[PÏXÛY[]Z[Â˜ÛY[]Z[Y[˜İ[ÛŠY
+^×ØÛY[]Z[PÊY
+NÂˆYŠTÑTÔÒSÓŸÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	Ê\™]\›ÂˆÛÛœİI
+	ÈÙ˜]Ù\‰ÊNÚYŠY
+\™]\›ØÛÛœİXİ\œ™[\›\Ê
+NÂˆYŠ\™^[œÙ\ËšY]Ê^ØÛÛœİ^Yœ]Y\TÙ[XİÜŠ	ÈØÛY[Y^[œÙ\ÉÊNÚYŠ^
+Y^œİ[K™\Ü^OIÛ›Û™IßBˆYŠ\˜š[[™ËšY]ÊYœ]Y\TÙ[XİÜ[
+	ÚÉÊK™›Ü‘XXÚ
+OÂˆYŠØš[[™ß™]Z[™\‹ÚK\İ
+^ÛÛ[
+JZœİ[K™\Ü^OIÛ›Û™IßJ_NÂ‚™[œİ\™SY[X™\œÊ
+NÙš[Y[X™\“ÙÚ[Š
+NÂšYŠÑTÔÒSÓŠ^Ø\TÙ\ÜÚ[ÛŠ
+Nİ^Ü™[™\Š
+_XØ]Ú
+J^ß_BŸJJ
+NÂÂ‹ÊˆOOOOHÛY[\Ú›Ø\™ŒˆÛY[[Û›H˜]ˆ
+È[\˜Xİ]™HšXÚÜ[OOOOH
+‹ÂŠ[˜İ[ÛŠ
+^ÂšYŠ\[Ùˆ“—ÓPTOOIİ[™Yš[™Y	ÊSØš™Xİ˜\ÜÚYÛŠ“—ÓPTÂˆ	Ó^H[›š[™ÈØ\Ù\ÉÎ‰ø)¡¸)«¸)¯¸)¬8)¦¸)¬¸)«¸)¯¸)ª8)«¸)¯¸)«¸)¬¸)¯‰Ë	ÑØİ[Y[È™YYY	Î‰ø)ª¸)ãx)¬8)«ø)¯8)âø)§8)ª8)à8)«ø)¯8)ª8)©x)¯ÉË	Ó^HØ\Ù\ÉÎ‰ø)¡¸)«¸)¯¸)¬8)«¸)¯¸)«¸)¬¸)¯‰Ëˆ	ÒX\š[™È[Y[[™IÎ‰ø)­¸)àx)ª8)¯¸)ª8)¯ø)¬8)®8)«¸)«ø)¯8)¬8)áø)¥¸)¯‰Ë	Ô^[Y[È	ˆ[›ÚXÙ\ÉÎ‰ø)ª¸)¬8)¯ø)­¸)âø)©È8)¤È8)¡ø)ª8)«x)«ø)¯8)áø)®	Ë	Ñ^[œÙHİ[[X\IÎ‰ø)¥¸)¬8)¦¸)áø)¬8)®8)¯¸)¬8)®8) ¸)¥x)ãx)­ø)áø)ª‰Ëˆ	Õ\ØYØİ[Y[ÉÎ‰ø)ª8)©x)¯È8)¡¸)ª¸)¬¸)âø)¨H8)¥x)¬8)àx)ª	Ë	Õ\ÛÛZ[™ÈYY][™ÜÉÎ‰ø)¡¸)®8)ª8)ãx)ª8)®8)¯¸)¥x)ãx)­ø)¯¸)ã‰Ë	ÓY\ÜØYÙHHÚ[X™\‰Î‰ø)¦¸)áø)«¸)ãx)«8)¯¸)¬8)áÈ8)«8)¯¸)¬8)ãx)©8)¯ˆ8)ª¸)¯¸)¨8)¯¸)ª	Ëˆ	Ó›İYšXØ][ÛœÉÎ‰ø)«8)¯ø)§8)ãx)§¸)ª¸)ãx)©8)¯ÉË	Ó^H\İÜIÎ‰ø)¡¸)«¸)¯¸)¬8)¡ø)©8)¯ø)®x)¯¸)®	Ë	ÔÙX\˜Ú^HØ\Ù\ÉÎ‰ø)¡¸)«¸)¯¸)¬8)«¸)¯¸)«¸)¬¸)¯ˆ8)¥¸)àx) x)§8)àx)ª	Ëˆ	ĞÛÛ™š\›HYY][™ÉÎ‰ø)®8)¯¸)¥x)ãx)­ø)¯¸)ãˆ8)ª8)¯ø)­¸)ãx)¦¸)¯ø)©8)¥x)¬8)àx)ª	Ë	Ô™\]Y\İ™\ØÚY[IÎ‰ø)®8)«¸)«ø)¯8)ª¸)¬8)¯ø)«8)¬8)ãx)©8)ª8)áø)¬8)¡x)ª8)àx)¬8)âø)©ÉË	ÔÙ[™Y\ÜØYÙIÎ‰ø)«8)¯¸)¬8)ãx)©8)¯ˆ8)ª¸)¯¸)¨8)¯¸)ª	Ëˆ	ÓX\šÈ\ØYY	Î‰ø)¡¸)ª¸)¬¸)âø)¨H8)®x)«ø)¯8)áø)¦ø)áÉË	Ñ™YHZYœÈYIÎ‰ø)ª¸)¬8)¯ø)­¸)âø)©ø)¯ø)©8)«8)ª8)¯¸)«ˆ8)«8)¥x)áø)«ø)¯8)¯ˆ8)ªø)¯ÉË	Ó™^Xİ[Û‰Î‰ø)ª¸)¬8)«8)¬8)ãx)©8)à8)¥x)¬8)¨ø)à8)«ø)¯	Ëˆ	Ô™]šY]ÈÛY[\Ú›Ø\™	Î‰ø)«¸)¥x)ãx)¥x)áø)¬ˆ8)¨x)ãx)«ø)¯¸)­¸)«8)âø)¬8)ãx)¨H8)©¸)áø)¥¸)àx)ª	Ë	Ñ^]™]šY]ÉÎ‰ø)ª¸)ãx)¬8)¯ø)«x)¯ø)¢H8)«8)ª8)ãx)©È8)¥x)¬8)àx)ª	Ë	ÕÙ[ÛÛYH˜XÚÉÎ‰ø)¡¸)«8)¯¸)¬8)®8)ãx)«8)¯¸)¥ø)©8)«‰Ëˆ	ĞØ[Ûİ[œÙ[	Î‰ø)¡¸)¡ø)ª8)§8)à8)«8)à8)¥x)áÈ8)¥x)¬ˆ8)¥x)¬8)àx)ª	Ë	Ñ[XZ[Ûİ[œÙ[	Î‰ø)¡¸)¡ø)ª8)§8)à8)«8)à8)¥x)áÈ8)¡ø)«¸)áø)¡ø)¬ˆ8)¥x)¬8)àx)ª	Ë	ÕÚ]Ğ\Ûİ[œÙ[	Î‰ø)¡¸)¡ø)ª8)§8)à8)«8)à8)¥x)áÈ8)®x)âø)«ø)¯8)¯¸)§ø)®8)¡x)ãx)«ø)¯¸)ªˆ8)¥x)¬8)àx)ª	Ëˆ	Ğ[	Î‰ø)®8)«	Ë	Ô^[Y[ÉÎ‰ø)ª¸)¬8)¯ø)­¸)âø)©ÉË	ÑØİ[Y[ÉÎ‰ø)ª8)©x)¯ÉË	ÓYY][™ÜÉÎ‰ø)®8)¯¸)¥x)ãx)­ø)¯¸)ã‰Ë	ĞØ\Ù\ÉÎ‰ø)«¸)¯¸)«¸)¬¸)¯‰Ëˆ	Óİ™\šY]ÉÎ‰ø)®8)¯¸)¬8)®8) ¸)¥x)ãx)­ø)áø)ª‰Ë	Ó^HØ\Ù\ÉÎ‰ø)¡¸)«¸)¯¸)¬8)«¸)¯¸)«¸)¬¸)¯‰Ë	ÑØİ[Y[È	ˆYY][™ÜÉÎ‰ø)ª8)©x)¯È8)¤È8)®8)¯¸)¥x)ãx)­ø)¯¸)ã‰ßJNÂ˜ÛÛœİ\ĞÛY[J
+OOˆHJÑTÔÒSÓ‰‰ŠÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	ßÑTÔÒSÓ‹™\Ü^T›ÛOOOIĞÛY[	ÊJNÂÚ[™İË—ØÛY[™]šY]ÏY˜[ÙNİÚ[™İË˜Ù\İIØ[	ÎİÚ[™İË˜ÙÜ[^ßNİÚ[™İË˜ÙXIÛİ™\šY]ÉÎİÚ[™İË—ØÙÙ\ÜÚ[Û’Ù^O[[Â˜ÛÛœİ˜]Ï[O‰ø)ìÉÊÓ[X™\ŠŸ
+KÓØØ[Tİš[™Ê	Ù[‹RS‰ÊNÂ˜ÛÛœİ^\ÕÏZ\ÛÏOš\ÛÏÓX]œ›İ[™
 
-/* ---- migration defaults + seeded demo data ---- */
-function ensureRHD(){
- const t=todayISO();
- const seedRet={c1:25000,c2:60000,c3:10000};
- DB.clients.forEach(c=>{
-  if(!c.retainer){
-   const opening=seedRet[c.id]||0;
-   c.retainer={balance:opening,entries:opening?[{id:'ret-open-'+c.id,date:addDays(t,-10),
-    type:'deposit',amount:opening,method:'bank',ref:'Opening retainer',caseId:'',invoiceId:''}]:[]};
-  }
-  if(!Array.isArray(c.retainer.entries))c.retainer.entries=[];
-  if(typeof c.retainer.balance!=='number')
-   c.retainer.balance=Math.max(0,c.retainer.entries.reduce((s,e)=>
-    s+(e.type==='deposit'?+e.amount||0:-(+e.amount||0)),0));
- });
- const seedDl={
-  k1:[{id:'dl-k1-1',label:'Prepare paper book copies',date:addDays(t,1),done:false}],
-  k2:[{id:'dl-k2-1',label:'File witness list',date:addDays(t,-2),done:false}],
-  k3:[{id:'dl-k3-1',label:'Mention for fixing a date',date:addDays(t,14),done:false}],
-  k4:[{id:'dl-k4-1',label:'Collect bank statement',date:addDays(t,5),done:false}]};
- DB.cases.forEach(k=>{if(!Array.isArray(k.deadlines))k.deadlines=seedDl[k.id]||[]});
-}
-const _ensureDataRHD=ensureData;
-ensureData=function(){_ensureDataRHD();ensureRHD()};
-ensureRHD();
+™]È]J\ÛÊÉÕŒ	ÊK[™]È]JÙ^RTÓÊ
+JÉÕŒ	ÊJKÎMJN›[Â˜ÛÛœİÙYJ
+OOš\ĞÛY[
 
-/* ---- case health (client-side mirror of backend legal-logic) ---- */
-function caseHealth(k){
- if(!k)return{score:0,grade:'Critical',cls:'critical',reasons:['Case not found']};
- if(k.status==='Disposed')return{score:100,grade:'Healthy',cls:'healthy',reasons:['Disposed â€” closed']};
- const t=todayISO();let score=100;const reasons=[];
- const missing=(k.checklist||[]).filter(d=>!d.done);
- if(missing.length){score-=Math.min(32,missing.length*8);
-  reasons.push(missing.length+' document(s) missing: '+missing.map(d=>d.name).join(', '))}
- if(!k.next){score-=25;reasons.push('No next hearing date')}
- else if(k.next<t){score-=20;reasons.push('Next date '+fmt(k.next)+' is in the past')}
- if(canFees()){const due=caseDue(k);
-  if(due>0){const share=k.feeAgreed?due/k.feeAgreed:1;
-   score-=Math.max(4,Math.min(20,Math.round(share*20)));
-   reasons.push('Fee due '+money(due)+' of '+money(k.feeAgreed))}}
- const last=(DB.activity||[]).filter(a=>a.case===k.id).map(a=>a.at).sort().pop();
- const staleDays=last?Math.floor((new Date(t)-new Date(last))/864e5):999;
- if(staleDays>14){score-=15;reasons.push(last?'No activity for '+staleDays+' days':'No activity logged yet')}
- else if(staleDays>7){score-=8;reasons.push('Last activity '+staleDays+' days ago')}
- if(!k.handler){score-=15;reasons.push('No counsel assigned')}
- const overdue=(k.deadlines||[]).filter(d=>!d.done&&d.date<t);
- if(overdue.length){score-=Math.min(20,overdue.length*10);
-  reasons.push(overdue.length+' deadline(s) overdue: '+overdue.map(d=>d.label).join(', '))}
- score=Math.max(0,Math.min(100,Math.round(score)));
- const grade=score>=85?'Healthy':score>=65?'Watch':score>=40?'At risk':'Critical';
- const cls=score>=85?'healthy':score>=65?'watch':score>=40?'atrisk':'critical';
- return{score,grade,cls,reasons:reasons.length?reasons:['All clear â€” documents, date, fee and activity in order']};
-}
-window.caseHealth=caseHealth;
-const healthDot=k=>{const h=caseHealth(k);
- return `<span class="health-dot ${h.cls}" title="Health ${h.score}/100 â€” ${esc(h.grade)}"></span><b>${h.score}</b>`};
+OÊÑTÔÒSÓ‹˜ÛY[YÚ[™İË™\ÚÛY[
+‹˜ÛY[ÖÌ_ßJKšY
+NŠÚ[™İË™\ÚÛY[
+‹˜ÛY[ÖÌ_ßJKšY
+NÂ™[˜İ[Ûˆ[œİ\™PÑ
 
-/* ---- deadlines ---- */
-function deadlineLevel(d){
- if(d.done)return['done','grey'];
- const t=todayISO();
- if(d.date<t)return['overdue','bad'];
- if(d.date<=addDays(t,2))return['critical','crit'];
- if(d.date<=addDays(t,7))return['warn','warn'];
- return['ok','ok'];
-}
-window.deadlineLevel=deadlineLevel;
-function deadlinesCard(k){
- const list=(k.deadlines||[]).slice().sort((a,b)=>(a.done-b.done)||a.date.localeCompare(b.date));
- return `<div class="card" id="case-deadlines" style="box-shadow:none;margin-top:16px">
- <h3>Deadlines</h3>
- <div class="list" style="margin-top:10px">${list.map(d=>{const[lvl,cls]=deadlineLevel(d);
-  return `<div class="item"><div><b style="${d.done?'text-decoration:line-through':''}">${esc(d.label)}</b>
-  <div class="mut">${fmt(d.date)}${d.done&&d.doneAt?' Â· done '+fmt(d.doneAt):''}</div></div>
-  <span class="sp"></span><span class="pill ${cls}">${lvl}</span>
-  ${d.done?'':`<button class="btn ghost small" onclick="deadlineDone('${k.id}','${d.id}')">Mark done</button>`}</div>`}).join('')
-  ||'<div class="empty">No deadlines yet â€” add limitation / filing dates below.</div>'}</div>
- <div class="rhd-form">
-  <input id="dl-label" placeholder="Deadline â€” e.g. File written statement" aria-label="Deadline label">
-  <input id="dl-date" type="date" value="${addDays(todayISO(),7)}" aria-label="Deadline date">
-  <button class="btn small" onclick="deadlineAdd('${k.id}')">+ Add deadline</button></div></div>`;
-}
-window.deadlineAdd=function(caseId){const k=caseById(caseId);if(!k)return;ensureRHD();
- const label=($('#dl-label')||{}).value?.trim(),date=($('#dl-date')||{}).value;
- if(!label){toast('Write the deadline label');return}
- if(!date){toast('Pick the deadline date');return}
- k.deadlines.push({id:'dl'+Date.now(),label,date,done:false});
- logActivity('Added deadline: '+label+' â€” '+fmt(date),k.id,k.client);
- save();render();caseDetail(k.id);toast('Deadline added â€” '+fmt(date))};
-window.deadlineDone=function(caseId,dlId){const k=caseById(caseId);if(!k)return;ensureRHD();
- const d=(k.deadlines||[]).find(x=>x.id===dlId);if(!d||d.done)return;
- d.done=true;d.doneAt=todayISO();
- logActivity('Deadline done: '+d.label,k.id,k.client);
- save();render();
- if($('#drawerwrap').style.display==='block')caseDetail(k.id);
- toast('Deadline marked done')};
+^Ù[œİ\™S™]Ê
+NÂˆYŠP\œ˜^Kš\Ğ\œ˜^J‹˜ÛY[Y\ÜØYÙ\ÊJQ‹˜ÛY[Y\ÜØYÙ\ÏV×NÂˆYŠP\œ˜^Kš\Ğ\œ˜^J‹››İYšXØ][ÛœÊJQ‹››İYšXØ][ÛœÏV×NÂˆÛÛœİÛ™\Ï^ÉÓİÛ™\ˆ
+Y›ØØ]JIÎ‰ÌMÌLIË	Ò[š[Üˆ8 %[š\‰Î‰ÌMÌL‰Ë	ĞÛ\šÈ8 %X[][‰Î‰ÌMÌLÉË	ĞÛİ[œÙ[8 %Ù[š[Ü‰Î‰ÌMÌM	ßNÂˆ
+‹œİY™Ÿ×JK™›Ü‘XXÚ
+OÚYŠ^œÛ™I‰œÛ™\ÖŞ›˜[YWJ^œÛ™O\Û™\ÖŞ›˜[YW_JNÂˆ™]\›ˆŸB™[˜İ[ÛˆÛİ[œÙ[ÛÛXİ
+˜[YJ^Ù[œİ\™PÑ
 
-/* ---- health card in case drawer ---- */
-function healthCard(k){const h=caseHealth(k);
- return `<div class="card" id="case-health" style="box-shadow:none;margin-top:16px">
- <div class="row"><h3 style="margin:0">Case health</h3><span class="sp"></span>
- <span class="pill ${h.cls==='healthy'?'ok':h.cls==='watch'?'warn':h.cls==='atrisk'?'crit':'bad'}">${esc(h.grade)}</span></div>
- <div class="row" style="margin-top:10px;align-items:center">
- <span class="health-dot ${h.cls}"></span><span class="rhd-score">${h.score}</span>
- <span class="mut">/ 100</span></div>
- <div class="fee-bar" style="margin-top:10px"><i style="width:${h.score}%"></i></div>
- <ul class="rhd-reasons">${h.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`;
-}
-const _caseDetailRHD=caseDetail;
-caseDetail=function(id){_caseDetailRHD(id);const k=caseById(id);if(!k)return;ensureRHD();
- const d=$('#drawer');if(!d)return;
- if(!d.querySelector('#case-health')){
-  const wrap=document.createElement('div');wrap.innerHTML=healthCard(k);
-  const chk=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Document checklist');
-  if(chk)d.insertBefore(wrap.firstElementChild,chk);else d.appendChild(wrap.firstElementChild);
- }
- if(!d.querySelector('#case-deadlines')){
-  const wrap=document.createElement('div');wrap.innerHTML=deadlinesCard(k);
-  const act=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Activity log');
-  if(act)d.insertBefore(wrap.firstElementChild,act);else d.appendChild(wrap.firstElementChild);
- }
-};
+NÂˆÛÛœİİJ‹œİY™Ÿ×JK™š[™
+O›˜[YOOO[˜[YJ_ßNÂˆÛÛœİXJ‹›Y[X™\œß×JK™š[™
+O›˜[YOOO[˜[YJ_ßNÂˆÛÛœİÛ™O\İœÛ™_	ÌMÌLIË[XZ[[X‹™[XZ[	ÛİÛ™\Ú[X™\‹™^[\IÎÂˆÛÛœİ[IÎ	ÊÔİš[™ÊÛ™JKœ™\XÙJ×ÙË	ÉÊKœ™\XÙJ×Ë	ÉÊKœ™\XÙJ×ŒË	ÉÊNÂˆ™]\›ÜÛ™K[XZ[ØN‰ÚÎ‹ËİØK›YKÉÊÚ[
+ÉÏİ^IÊÙ[˜ÛÙUT’PÛÛ\Û™[
+	Ğ\ÜØ[[]H[ZZİ[KH[HÜš][™ÈX›İ]^HØ\ÙKˆ8 %ÛY[Ü[	Ê__NÂ™[˜İ[Ûˆ\İÜQ]™[ÊÊ^Ù[œİ\™PÑ
 
-/* ---- One View health column ---- */
-const _commandRHD=VIEWS.command;
-VIEWS.command=function(){ensureRHD();let html=_commandRHD();
- html=html.replace('<th>Notify</th>','<th>Health</th><th>Notify</th>');
- html=html.replace('colspan="8"','colspan="9"');
- html=html.replace(/<td><button class="btn ghost small" onclick="event\.stopPropagation\(\);notifyComposer\('[^']*','([^']*)'\)">Send<\/button><\/td>/g,
-  (m,id)=>{const k=caseById(id);return `<td class="health-cell">${k?healthDot(k):'â€”'}</td>`+m});
- return html};
+NØÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXËšY
+K]V×NÂˆÜË™›Ü‘XXÚ
+ÏOÙ]‹œ\Ú
+Ø]šË™š[YÚ[™‰ØØ\Ù\ÉË^‰ĞØ\ÙHš[Yˆ	ÊØØ\ÙSX™[
+ÊKØ\ÙNšËšYJNÂˆYŠË›™^
+Y]‹œ\Ú
+Ø]šË›™^Ú[™‰ØØ\Ù\ÉË^‰ÒX\š[™Îˆ	ÊØØ\ÙSX™[
+ÊJÉÈ8 %	ÊÊËœ\œÜÙ_	ÉÊKØ\ÙNšËšYJNÂˆ[œİ\™Pš[[™ĞØ\ÙJÊNÂˆ
+Ëš[›ÚXÙ\ß×JK™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]šK™]KÚ[™‰Ü^[Y[ÉË^‰Ò[›ÚXÙH	ÊÚK›[X™\ŠÉÈ	ÊÜ˜]ÊK˜[[İ[
+JÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙNšËšYJJNÂˆ
+Ëœ^[Y[ß×JK™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]™]KÚ[™‰Ü^[Y[ÉË^‰Ô^[Y[	ÊÜ˜]Ê˜[[İ[
+JÉÈšXH	ÊŞ›Y]Ù
+ÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙNšËšYJJNÂˆ
+Ë˜ÚXÚÛ\İ×JK™š[\ŠO™\ØYY]
+K™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]™\ØYY]Ú[™‰ÙØİ[Y[ÉË^‰ÑØİ[Y[\ØYYˆ	ÊÊ\ØYY˜[Y_›˜[YJJÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙNšËšYJJ_JNÂˆ
+‹™^[œÙ\ß×JK™š[\ŠOO™K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]™K™]KÚ[™‰Ù^[œÙ\ÉË^‰Ñ^[œÙH	ÊÙKšÚ[™
+ÉÈ	ÊÜ˜]ÊK˜[[İ[
+KØ\ÙN™K˜Ø\Ù_JJNÂˆ
+‹›YY][™Üß×JK™š[\ŠOO›K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]›K™]KÚ[™‰ÛYY][™ÜÉË^‰ÓYY][™È	ÊÛK[YJÉÈ]	ÊÛKœXÙJÉÎˆ	ÊÛKœ\œÜÙJÉÈ
+	ÊÛKœİ]\ÊÊK˜ÛY[ÛÛ™š\›YYÉËÛÛ™š\›YYH[İIÎ‰ÉÊJÊKœ™\ØÚY[T™\]Y\İÉË™\ØÚY[H™\]Y\İY	Î‰ÉÊJÉÊIËØ\ÙN›K˜Ø\Ù_JJNÂˆ
+‹››İYšXØ][Ûœß×JK™š[\ŠO›‹˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]›‹˜]Ú[™‰Û›İYšXØ][ÛœÉË^›‹˜Ú[›™[
+ÉÎˆ	ÊÊ‹[\]_‹^	ÉÊKØ\ÙN›‹˜Ø\Ù_JJNÂˆ
+‹˜ÛY[Y\ÜØYÙ\ß×JK™š[\ŠOO›K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]›K˜]Ú[™‰Û›İYšXØ][ÛœÉË^‰Ö[İHY\ÜØYÙYHÚ[X™\ˆ	ÊÛK^Ø\ÙN›K˜Ø\Ù_JJNÂˆ
+‹™ØÜß×JK™š[\ŠO˜ÛY[OOXËšYÜËœÛÛYJÏOšËšYOO^˜Ø\ÙJJK™›Ü‘XXÚ
+O™]‹œ\Ú
+Ø]™]KÚ[™‰ÙØİ[Y[ÉË^‰ÑØİ[Y[ˆ	ÊŞ]JÉÈ
+	ÊŞ\JÉÊIËØ\ÙN˜Ø\Ù_JJNÂˆ
+‹˜Xİ]š]_×JK™š[\ŠOO˜K˜ÛY[OOXËšY
+K™›Ü‘XXÚ
+OO™]‹œ\Ú
+Ø]˜K˜]Ú[™‰ØXİ]š]IË^˜K˜XİÜŠÉÎˆ	ÊØK˜Xİ[Û‹Ø\ÙN˜K˜Ø\Ù_JJNÂˆ™]\›ˆ]‹œÛÜ
 
-/* ---- Today: deadlines needing attention ---- */
-const _todayRHD=VIEWS.today;
-VIEWS.today=function(){ensureRHD();const t=todayISO();
- const items=[];
- DB.cases.filter(k=>k.status==='Running').forEach(k=>(k.deadlines||[])
-  .filter(d=>!d.done&&d.date<=addDays(t,7))
-  .forEach(d=>items.push({k,d})));
- items.sort((a,b)=>a.d.date.localeCompare(b.d.date));
- const section=`<h2>Deadlines needing attention (${items.length})</h2>
- <div class="list" id="deadlines-attention">${items.map(({k,d})=>{const[lvl,cls]=deadlineLevel(d);
-  return `<div class="item"><span class="pill ${cls}">${lvl} Â· ${fmt(d.date)}</span>
-  <div><b>${esc(d.label)}</b><div class="mut">${esc(caseLabel(k))} Â· ${esc(clientName(k.client))} Â· Counsel ${esc(k.handler||'â€”')}</div></div>
-  <span class="sp"></span>
-  <button class="btn ghost small" onclick="caseDetail('${k.id}')">Open case</button>
-  <button class="btn small" onclick="deadlineDone('${k.id}','${d.id}')">Mark done</button></div>`}).join('')
-  ||'<div class="empty">No deadlines due in the next 7 days.</div>'}</div>`;
- const html=_todayRHD();
- return html.includes('<h2>Needs you</h2>')
-  ?html.replace('<h2>Needs you</h2>',section+'<h2>Needs you</h2>')
-  :html+section};
+KŠOOŠ‹˜]	ÉÊK›ØØ[PÛÛ\\™JK˜]	ÉÊJ_B‹ÊˆKKH˜]ˆÛY[\Ú›Ø\™\ÈÛY[\ÙYÛY[Û›HKKH
+‹Â“U—ÑÔ“ÕTË™›Ü‘XXÚ
+ÏOÙÖÌ—OYÖÌ—K™š[\ŠYOšYOOIØÛY[\Ú	Ê_JNÂ™[˜İ[ÛˆİX\™ÛY[˜]Š
+^ÙØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛ˜]ˆ›˜]‹Z][IÊK™›Ü‘XXÚ
+OÂˆÛÛœİOJ‹™Ù]]šX]J	ÛÛ˜ÛXÚÉÊ_	ÉÊK›X]Ú
+ÜYÙOIÊ×‰×JÊIËÊNÚYŠ[J\™]\›ÂˆYŠVÌWOOOIØÛY[\Ú	ÊX‹œİ[K™\Ü^OZ\ĞÛY[
 
-/* ---- retainer ledger in client drawer (Owner-only) ---- */
-function retainerSection(c){
- if(!canFees())return `<h3>Retainer (owner-private)</h3>
- <div class="empty">Retainer balance and statement are visible to the Owner only.</div>`;
- ensureRHD();const r=c.retainer;
- const entries=r.entries.slice().reverse();
- return `<div id="retainer-section"><h3>Retainer / client advance</h3>
- <div class="row" style="align-items:center"><span class="mut">Balance held</span>
- <span class="ret-balance" id="retainer-balance">${money(r.balance)}</span><span class="sp"></span>
- <button class="btn small" onclick="retainerForm('${c.id}','deposit')">+ Deposit</button>
- <button class="btn ghost small" onclick="retainerForm('${c.id}','apply')">Apply to invoice</button>
- <button class="btn ghost small" onclick="retainerForm('${c.id}','refund')">Refund</button></div>
- <h4>Statement</h4><div class="list" id="retainer-statement">${entries.map(e=>{
-  const sign=e.type==='deposit'?'+':'âˆ’';
-  const label=e.type==='deposit'?'Deposit':e.type==='apply'?'Applied to invoice':'Refund';
-  const k=e.caseId?caseById(e.caseId):null;
-  return `<div class="item"><div><b>${sign} ${money(e.amount)}</b> Â· ${label}
-  <div class="mut">${fmt(e.date)} Â· ${esc(e.method)}${e.ref?' Â· Ref '+esc(e.ref):''}${k?' Â· '+esc(caseLabel(k)):''}</div></div>
-  <span class="sp"></span><span class="pill ${e.type==='deposit'?'ok':e.type==='apply'?'':'warn'}">${esc(e.type)}</span></div>`}).join('')
-  ||'<div class="empty">No retainer movements yet.</div>'}</div></div>`;
-}
-const _clientDetailRHD=clientDetail;
-clientDetail=function(id){_clientDetailRHD(id);
- const c=DB.clients.find(x=>x.id===id);if(!c)return;ensureRHD();
- const d=$('#drawer');if(!d||d.querySelector('#retainer-section')||
-  [...d.querySelectorAll('h3')].some(h=>h.textContent.trim()==='Retainer (owner-private)'))return;
- const wrap=document.createElement('div');wrap.innerHTML=retainerSection(c);
- const tl=[...d.querySelectorAll('h3')].find(h=>h.textContent.trim()==='Client timeline');
- if(tl)d.insertBefore(wrap.firstElementChild,tl);else d.appendChild(wrap.firstElementChild);
-};
-window.retainerForm=function(clientId,kind){
- if(!canFees()){toast('Retainer is owner-only');return}
- const c=DB.clients.find(x=>x.id===clientId);if(!c)return;ensureRHD();
- const r=c.retainer;
- const openInvoices=[];
- if(kind==='apply')DB.cases.filter(k=>k.client===clientId).forEach(k=>{
-  ensureBillingCase(k);
-  (k.invoices||[]).forEach(inv=>{const out=Math.max(0,inv.amount-invoicePaid(k,inv.id));
-   if(out>0)openInvoices.push({k,inv,out})})});
- if(kind==='apply'&&!openInvoices.length){toast('No open invoice for this client â€” create one from a case first');return}
- if(kind!=='deposit'&&r.balance<=0){toast('Retainer balance is zero');return}
- const title=kind==='deposit'?'Retainer deposit':kind==='apply'?'Apply retainer to invoice':'Retainer refund';
- const cap=kind==='apply'?Math.min(r.balance,openInvoices[0].out):kind==='refund'?r.balance:'';
- $('#dlg2body').innerHTML=`<h2>${title}</h2>
- <p class="mut">${esc(c.name)} Â· Balance held <b>${money(r.balance)}</b></p>
- <form id="retform" style="padding:0">
- ${kind==='apply'?`<label class="full">Invoice<select id="ret-invoice">
-  ${openInvoices.map(({k,inv,out})=>`<option value="${k.id}|${inv.id}" data-out="${out}">${esc(inv.number)} â€” ${esc(caseLabel(k))} Â· outstanding ${money(out)}</option>`).join('')}
-  </select></label>`:''}
- <label class="full">Amount (à§³)<input id="ret-amount" type="number" min="1" required value="${cap}"></label>
- ${kind==='apply'?'':`<label>Method<select id="ret-method">
-  <option value="cash">Cash</option><option value="bank">Bank</option><option value="cheque">Cheque</option></select></label>`}
- <label>Date<input id="ret-date" type="date" value="${todayISO()}"></label>
- <label class="full">Reference<input id="ret-ref" placeholder="Cheque no. / bank name / receipt ref"></label>
- <p class="mut full">${kind==='deposit'?'Advance held for this client â€” apply it to invoices later.'
-  :kind==='apply'?'Creates a payment on the invoice from the retainer balance. Balance can never go below zero.'
-  :'Returns part of the advance to the client. Cannot exceed the balance held.'}</p>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
- <button class="btn">Save</button></div></form>`;
- if(kind==='apply'){const sel=$('#ret-invoice');
-  sel.onchange=()=>{$('#ret-amount').value=Math.min(r.balance,+sel.selectedOptions[0].dataset.out)}}
- $('#retform').onsubmit=e=>{e.preventDefault();
-  const amount=Math.round(+$('#ret-amount').value),date=$('#ret-date').value||todayISO(),
-        ref=$('#ret-ref').value.trim();
-  if(!(amount>0)){toast('Enter an amount above zero');return}
-  if(kind==='deposit'){
-   const method=$('#ret-method').value;
-   r.balance+=amount;
-   r.entries.push({id:'ret'+Date.now(),date,type:'deposit',amount,method,ref,caseId:'',invoiceId:''});
-   logActivity('Retainer deposit recorded via '+method,'',c.id);
-   toast('Retainer deposit recorded â€” balance '+money(r.balance));
-  }else if(kind==='refund'){
-   if(amount>r.balance){toast('Refund blocked â€” balance held is '+money(r.balance));return}
-   const method=$('#ret-method').value;
-   r.balance-=amount;
-   r.entries.push({id:'ret'+Date.now(),date,type:'refund',amount,method,ref,caseId:'',invoiceId:''});
-   logActivity('Retainer refund recorded via '+method,'',c.id);
-   toast('Retainer refunded â€” balance '+money(r.balance));
-  }else{
-   const[caseId,invoiceId]=$('#ret-invoice').value.split('|');
-   const k=caseById(caseId);if(!k)return;ensureBillingCase(k);
-   const inv=(k.invoices||[]).find(x=>x.id===invoiceId);if(!inv)return;
-   const out=Math.max(0,inv.amount-invoicePaid(k,inv.id));
-   if(amount>r.balance){toast('Apply blocked â€” retainer balance is '+money(r.balance));return}
-   if(amount>out){toast('Apply blocked â€” invoice outstanding is '+money(out));return}
-   r.balance-=amount;
-   k.payments.push({id:'pay'+Date.now(),date,amount,method:'retainer',
-    ref:ref||'Retainer applied to '+inv.number,invoiceId:inv.id});
-   k.feeReceived=billTotals(k).paid;
-   r.entries.push({id:'ret'+Date.now(),date,type:'apply',amount,method:'retainer',
-    ref:ref||inv.number,caseId:k.id,invoiceId:inv.id});
-   logActivity('Retainer applied to invoice '+inv.number,k.id,c.id);
-   toast('Applied '+money(amount)+' to '+inv.number+' â€” retainer balance '+money(r.balance));
-  }
-  save();$('#dlg2').close();render();clientDetail(c.id)};
- $('#dlg2').showModal();
-};
-})();
+OÉÉÎ‰Û›Û™IßJNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛ˜]ˆ›˜]‹YÜ›İ\	ÊK™›Ü‘XXÚ
+ÜOÂˆÛÛœİš\ÏVË‹‹™Ü‹œ]Y\TÙ[XİÜ[
+	Ë›˜]‹Z][IÊWKœÛÛYJO˜‹œİ[K™\Ü^HOOIÛ›Û™IÊNÂˆYŠ]š\ÊYÜ‹œİ[K™\Ü^OIÛ›Û™IÎÙ[ÙHYŠZ\ĞÛY[
+
+JYÜ‹œİ[K™\Ü^OIÉßJNÂˆÊˆÛÛ[X[™[]NˆYHÛY[\Ú›Ø\™[H›ÜˆÚ[X™\ˆ›Û\È
+‹ÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜ÛYËZ][IÊK™›Ü‘XXÚ
+[OÂˆYŠZ\ĞÛY[
+
+I‰‹ĞÛY[\Ú›Ø\™Ë\İ
+[^ÛÛ[
+JY[œİ[K™\Ü^OIÛ›Û™IßJ_B˜ÛÛœİÜ™[™\Ñ\™[™\Âœ™[™\Y[˜İ[ÛŠ
+^Ù[œİ\™PÑ
+
+NÂˆYŠTÑTÔÒSÓŠ^İÚ[™İË—ØÙÙ\ÜÚ[Û’Ù^O[[İÚ[™İË˜ÙXIÛİ™\šY]ÉßBˆYŠYÙOOOIØÛY[\Ú	É‰ˆZ\ĞÛY[
+
+I‰ˆ]Ú[™İË—ØÛY[™]šY]Ê^ÂˆÛÛœİÜ™\VÉØÛÛ[X[™	Ë	İÙ^IË	ÙX\IË	ØØ\Ù\ÉË	ØÛY[ÉË	Ùš[\ÉË	ÙXY[™\ÉË	ÛYY][™ÜÉË	Ü™[Z[™\œÉË	Ü™\ÜÉË	Ú‰Ë	ÛY[X™\œÉ×NÂˆYÙO[Ü™\‹™š[™
+Oİ^Ü™]\›ˆ]Ú[™İËœ˜˜XĞØ[Ÿ˜˜XĞØ[ŠØÛÛ[X[™‰ÛÛ™]šY]ÉËÙ^N‰ÛÛ™]šY]ÉËX\N‰ÙX\IËØ\Ù\Î‰ØØ\Ù\ÉËÛY[Î‰ØÛY[ÉËš[\Î‰Ùš[\ÉËXY[™\Î‰ÙXY[™\ÉËYY][™ÜÎ‰ÛYY][™ÜÉË™[Z[™\œÎ‰Ü™[Z[™\œÉË™\ÜÎ‰Ü™\ÜÉË‰Ú‰ËY[X™\œÎ‰ÜÙ][™ÜÉßVÜK	İšY]ÉÊ_XØ]Ú
+J^Ü™]\›ˆOOIØÛÛ[X[™	ß_J_	ØÛÛ[X[™	ÎÂˆÙ][Y[İ]
 
 
-/* ===== Real-chamber data readiness: backup/restore, entry QA, privacy lock, case brief ===== */
-(function(){
-const css=document.createElement('style');css.textContent=`
-.qa-req{border-left:3px solid var(--violet,#6d28d9)!important}
-.qa-invalid{border-color:#c92a2a!important;box-shadow:0 0 0 3px rgba(201,42,42,.18)!important}
-.qa-star{color:#c92a2a;font-weight:800}
-#qa-warn{display:none;margin:12px 0;padding:11px 13px;border:1px solid #e8b13c;background:#fff8e6;color:#6b4e00;border-radius:10px;font-size:13px;line-height:1.5}
-[data-theme="dark"] #qa-warn{background:#3a2d08;color:#ffd98a}
-#lockwrap{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(8,10,24,.88);backdrop-filter:blur(6px);padding:20px}
-.lockcard{background:var(--card,#fff);color:var(--ink,#111);border-radius:18px;padding:30px;width:min(400px,94vw);box-shadow:0 24px 70px rgba(0,0,0,.45);text-align:center}
-.lockcard h2{margin:8px 0 4px}.lockcard input{width:100%;margin:14px 0 8px;padding:12px}
-.brief-btn-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}`;
-document.head.appendChild(css);
+OOØ\İ
+	ĞÛY[\Ú›Ø\™\È›ÜˆÛY[ÙÚ[ˆÛ›IÊKL
+_BˆYŠ\ĞÛY[
 
-/* ---------- workspace backup / restore ---------- */
-const SETTING_PREFIX='mindlegal-';
-function collectSettings(){const out={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
- if(k&&k.startsWith(SETTING_PREFIX)&&k!=='mindlegal-autobackup')out[k]=localStorage.getItem(k)}}catch(e){}return out}
-function backupObject(){return{app:'MindCRM Legal',kind:'workspace-backup',version:1,
- exportedAt:new Date().toISOString(),db:DB,settings:collectSettings()}}
-function downloadJson(name,obj){const text=typeof obj==='string'?obj:JSON.stringify(obj,null,2);
- window.__lastBackupJson=text;
- try{const a=document.createElement('a');
-  if(window.URL&&URL.createObjectURL){a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
-   a.download=name;document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>{try{URL.revokeObjectURL(a.href)}catch(e){}},800)}
-  else{a.href='data:application/json;charset=utf-8,'+encodeURIComponent(text);a.download=name;
-   document.body.appendChild(a);a.click();a.remove()}
- }catch(e){/* download blocked: JSON still available via __lastBackupJson */}
- return text}
-function stamp(){return new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}
-window.exportWorkspace=function(){const text=downloadJson('mindcrm-legal-backup-'+stamp()+'.json',backupObject());
- try{localStorage.setItem('mindlegal-last-backup-at',new Date().toISOString())}catch(e){}
- toast('Backup downloaded â€” contains confidential chamber data, store encrypted, never share publicly');return text};
-const DB_ARRAYS=['clients','cases','matters','orders','tasks','docs','files','team','activity','notifications','holidays','confirmQueue','notices','clientLinks','savedViews'];
-function validateWorkspaceBackup(obj){const errors=[];
- if(!obj||typeof obj!=='object'||Array.isArray(obj))return{ok:false,errors:['File is not a workspace backup object']};
- const db=obj.db&&typeof obj.db==='object'?obj.db:obj;
- if(obj.kind&&obj.kind!=='workspace-backup')errors.push('Unknown backup kind: '+obj.kind);
- ['clients','cases'].forEach(k=>{if(!Array.isArray(db[k]))errors.push('Missing '+k+' list')});
- DB_ARRAYS.forEach(k=>{if(db[k]!==undefined&&!Array.isArray(db[k]))errors.push(k+' must be a list')});
- if(Array.isArray(db.clients))db.clients.forEach((c,i)=>{if(!c||typeof c!=='object'||!c.name)errors.push('Client #'+(i+1)+' has no name')});
- if(Array.isArray(db.cases))db.cases.forEach((k,i)=>{if(!k||typeof k!=='object'||(!k.type&&!k.no))errors.push('Case #'+(i+1)+' has no type/number')});
- const settings=(obj.settings&&typeof obj.settings==='object'&&!Array.isArray(obj.settings))?obj.settings:{};
- return{ok:!errors.length,errors,db,settings}}
-window.validateWorkspaceBackup=validateWorkspaceBackup;
-function normalizeDb(db){DB_ARRAYS.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
- if(!db.team.length)db.team=[{name:'Owner (Advocate)',role:'Owner'},{name:'Junior â€” Tanvir',role:'Junior'},{name:'Clerk â€” Mamun',role:'Clerk'}];
- db.clients.forEach(c=>{c.id=c.id||'c'+Math.random().toString(36).slice(2,9);c.phone=c.phone||'';c.email=c.email||'';c.pref=c.pref||'WhatsApp';c.type=c.type||'Individual'});
- db.cases.forEach(k=>{k.id=k.id||'k'+Math.random().toString(36).slice(2,9);k.status=k.status||'Running';
-  k.handler=k.handler||'Owner (Advocate)';k.locker=k.locker||'Locker A Â· Folder â€”';
-  k.nextAction=k.nextAction||'Review file and set next step';
-  k.feeAgreed=+k.feeAgreed||0;k.feeReceived=+k.feeReceived||0;
-  if(!Array.isArray(k.checklist))k.checklist=[['Vakalatnama',false],['Petition / Plaint',false],['Affidavit',false],['Order copy',false],['Judgment',false],['Fee receipt',k.feeReceived>0]].map(([name,done])=>({name,done}))});
- return db}
-window.restoreWorkspaceData=function(obj,opts){opts=opts||{};
- const v=validateWorkspaceBackup(obj);
- if(!v.ok){toast('Restore blocked â€” invalid backup: '+v.errors[0]);return false}
- const summary=v.db.clients.length+' client(s), '+v.db.cases.length+' case(s)';
- if(!opts.skipConfirm&&!confirm('Restore this backup ('+summary+')?\n\nYour current workspace will be auto-backed-up first, then replaced.'))return false;
- /* auto-backup current workspace first: download + local copy */
- const auto=JSON.stringify(backupObject(),null,2);
- try{localStorage.setItem('mindlegal-autobackup',auto)}catch(e){}
- if(!opts.skipAutoDownload)downloadJson('mindcrm-legal-autobackup-before-restore-'+stamp()+'.json',auto);
- DB=normalizeDb(JSON.parse(JSON.stringify(v.db)));
- Object.entries(v.settings).forEach(([k,val])=>{if(k.startsWith(SETTING_PREFIX)&&typeof val==='string'){
-  try{localStorage.setItem(k,val)}catch(e){}}});
- logActivity('Workspace restored from backup ('+summary+')','','');
- save();closeDrawer();page='command';render();
- toast('Workspace restored â€” '+summary+'. Previous data auto-backed-up.');
- return true};
-window.importWorkspaceFile=function(input){const f=input&&input.files&&input.files[0];if(!f)return;
- if(f.size>15*1024*1024){toast('Backup file too large (max 15 MB)');input.value='';return}
- const reader=new FileReader();
- reader.onload=()=>{try{window.restoreWorkspaceData(JSON.parse(String(reader.result)))}
-  catch(e){toast('Restore failed â€” not valid JSON: '+e.message)}input.value=''};
- reader.onerror=()=>{toast('Could not read that file');input.value=''};
- reader.readAsText(f)};
+I‰ˆVÉØÛY[\Ú	Ë	ÛYY][™ÜÉ×Kš[˜ÛY\ÊYÙJJ\YÙOIØÛY[\Ú	ÎÂˆÜ™[™\Ñ
 
-/* ---------- data-entry QA: duplicates, required, BD phone ---------- */
-const normName=s=>String(s||'').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]+/gu,' ').replace(/\s+/g,' ').trim();
-function lev(a,b){if(a===b)return 0;const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
- let prev=Array.from({length:n+1},(_,i)=>i);
- for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)
-  cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
- return prev[n]}
-function nameSimilar(a,b){const x=normName(a),y=normName(b);if(!x||!y)return false;
- if(x===y||x.includes(y)||y.includes(x))return true;
- const xt=new Set(x.split(' ')),yt=new Set(y.split(' '));
- const shared=[...xt].filter(t=>yt.has(t)).length;
- if(shared&&shared/Math.max(xt.size,yt.size)>=0.6)return true;
- return lev(x,y)<=Math.max(1,Math.floor(Math.max(x.length,y.length)*0.18))}
-const phoneDigits=s=>String(s||'').replace(/\D/g,'');
-const phoneKey=s=>{const d=phoneDigits(s);return d.length>=10?d.slice(-10):d};
-window.validBdPhone=function(s){const d=String(s||'').replace(/[\s-]/g,'');
- return /^(\+880|880|0)1[3-9]\d{8}$/.test(d)};
-window.qaWarningsClient=function(name,phone){const out=[];
- DB.clients.forEach(c=>{if(name&&nameSimilar(name,c.name))out.push('Possible duplicate client: â€œ'+c.name+'â€'+(c.phone?' Â· '+c.phone:''));
-  else if(phone&&phoneKey(phone).length===10&&phoneKey(phone)===phoneKey(c.phone))
-   out.push('Phone already on file for client â€œ'+c.name+'â€')});
- if(phone&&String(phone).trim()&&!window.validBdPhone(phone))
-  out.push('Phone does not look like a Bangladesh mobile (01XXXXXXXXX) â€” check digits before saving');
- return out};
-window.qaWarningsCase=function(d){const out=[];d=d||{};
- DB.cases.forEach(k=>{
-  const sameNo=normName(d.no)&&normName(d.no)===normName(k.no)&&String(d.year||'')===String(k.year||'');
-  if(sameNo&&(normName(d.type)===normName(k.type)||d.court===k.court))
-   out.push('Possible duplicate case: '+caseLabel(k)+' â€” '+k.petitioner+' vs '+k.respondent+' ('+(COURTS[k.court]||k.court)+')');
-  else if(d.petitioner&&d.respondent&&nameSimilar(d.petitioner,k.petitioner)&&nameSimilar(d.respondent,k.respondent))
-   out.push('Same parties as existing case '+caseLabel(k)+' â€” check it is not already registered')});
- return out};
-const _openFormQA=openForm;
-openForm=function(kind){_openFormQA(kind);
- const form=$('#form');if(!form)return;
- form.querySelectorAll('[required]').forEach(el=>{el.classList.add('qa-req');
-  const lab=el.closest('label');
-  if(lab&&!lab.querySelector('.qa-star')){const s=document.createElement('span');
-   s.className='qa-star';s.textContent=' *';lab.insertBefore(s,el)}});
- const warn=document.createElement('div');warn.id='qa-warn';warn.setAttribute('role','alert');
- const foot=form.querySelector('.formfoot');if(foot)form.insertBefore(warn,foot);else form.appendChild(warn);
- const compute=()=>{const d=Object.fromEntries(new FormData(form));
-  if(kind==='client')return window.qaWarningsClient(d.name,d.phone);
-  if(kind==='case')return window.qaWarningsCase(d);
-  return[]};
- const paint=()=>{const w=compute();
-  warn.style.display=w.length?'block':'none';
-  warn.innerHTML=w.length?'<b>âš  Check before saving</b><br>'+w.map(esc).join('<br>'):'';
-  return w};
- form.addEventListener('input',e=>{delete form.dataset.qaConfirmed;
-  if(e.target.classList)e.target.classList.remove('qa-invalid');paint()});
- paint();
- const origSubmit=form.onsubmit;
- form.onsubmit=e=>{let bad=null;
-  form.querySelectorAll('[required]').forEach(el=>{const empty=!String(el.value||'').trim();
-   el.classList.toggle('qa-invalid',empty);if(empty&&!bad)bad=el});
-  if(bad){e.preventDefault();bad.focus();toast('Required field missing â€” highlighted in red');return}
-  const w=paint();
-  if(w.length&&form.dataset.qaConfirmed!=='1'){e.preventDefault();
-   form.dataset.qaConfirmed='1';
-   const btn=form.querySelector('.formfoot .btn:not(.ghost)');
-   if(btn)btn.textContent='Save anyway';
-   toast('Possible duplicate / phone issue â€” review, then Save anyway');return}
-  if(origSubmit)origSubmit(e)}};
+NÙİX\™ÛY[˜]Š
+_NÂ‹Êˆ™]šY]ÈÛ›Hœ›ÛHÛY[È˜]Ù\ˆ
+‹ÂÚ[™İËœ™]šY]ĞÛY[\ÚY[˜İ[ÛŠY
+^İÚ[™İË™\ÚÛY[ZYİÚ[™İË—ØÛY[™]šY]Ï]YNİÚ[™İË˜ÙXIÛİ™\šY]ÉÎİÚ[™İË—ØÙÙ\ÜÚ[Û’Ù^O[[ØÛÜÙQ˜]Ù\Š
+NÜYÙOIØÛY[\Ú	ÎÜ™[™\Š
+NİØ\İ
+	Ô™]šY]Ú[™ÈÛY[\Ú›Ø\™8 %^]™]šY]ÈÈ™]\›‰Ê_NÂÚ[™İË™^]ÛY[™]šY]ÏY[˜İ[ÛŠ
+^İÚ[™İË—ØÛY[™]šY]ÏY˜[ÙNÜYÙOIØÛY[ÉÎÜ™[™\Š
+_NÂ˜ÛÛœİÙÓÙÛİ]ÑYÓÙÛİ]Â™ÓÙÛİ]Y[˜İ[ÛŠ
+^İÚ[™İË˜ÙXIÛİ™\šY]ÉÎİÚ[™İË—ØÙÙ\ÜÚ[Û’Ù^O[[×ÙÓÙÛİ]Ñ
 
-/* ---------- privacy lock + auto-lock ---------- */
-let locked=false,idleMs=15*60*1000,idleTimer=null;
-const hashPass=s=>{let h=5381;for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))>>>0;return 'h'+h.toString(16)};
-const _doLoginLock=doLogin;
-doLogin=function(){const p=($('#loginpass')||{}).value||'';_doLoginLock();
- if(SESSION){try{sessionStorage.setItem('mindlegal-lock-hash',hashPass(p))}catch(e){}resetIdle()}};
-function autoLockOn(){try{return localStorage.getItem('mindlegal-autolock')!=='0'}catch(e){return true}}
-window.setAutoLock=function(on){try{localStorage.setItem('mindlegal-autolock',on?'1':'0')}catch(e){}
- resetIdle();toast(on?'Auto-lock on â€” locks after 15 minutes idle':'Auto-lock off')};
-window.setIdleLockMs=function(ms){idleMs=Math.max(200,ms|0);resetIdle()};
-function resetIdle(){if(idleTimer)clearTimeout(idleTimer);
- if(SESSION&&!locked&&autoLockOn())idleTimer=setTimeout(()=>window.lockWorkspace(true),idleMs)}
-['pointerdown','keydown','touchstart'].forEach(ev=>
- document.addEventListener(ev,()=>{if(!locked)resetIdle()},{passive:true}));
-const lockWrap=document.createElement('div');lockWrap.id='lockwrap';
-lockWrap.innerHTML=`<div class="lockcard"><div style="font-size:38px">ğŸ”’</div>
- <h2>Workspace locked</h2><div class="mut" id="lock-who"></div>
- <input id="lockpass" type="password" placeholder="Enter your password to unlock" autocomplete="current-password">
- <div class="loginerr" id="lockerr"></div>
- <button class="btn" id="unlockbtn" style="width:100%;padding:12px">Unlock</button>
- <p class="mut" style="font-size:12px;margin:12px 0 0">Session kept â€” no data is lost. Sign out from the sidebar if someone else needs the chamber.</p></div>`;
-document.body.appendChild(lockWrap);
-window.lockWorkspace=function(auto){if(!SESSION||locked)return;locked=true;
- closeDrawer();['#dlg','#dlg2'].forEach(s=>{const d=$(s);if(d&&d.open)d.close()});
- const who=$('#lock-who');if(who)who.textContent=(SESSION.name||'')+' Â· '+(SESSION.role||'')+(auto?' Â· locked after idle':'');
- $('#lockpass').value='';$('#lockerr').textContent='';
- lockWrap.style.display='flex';setTimeout(()=>{try{$('#lockpass').focus()}catch(e){}},30)};
-window.unlockWorkspace=function(){const p=$('#lockpass').value||'';
- let stored=null;try{stored=sessionStorage.getItem('mindlegal-lock-hash')}catch(e){}
- const ok=stored?hashPass(p)===stored:p==='demo1234';
- if(!ok){$('#lockerr').textContent='Wrong password â€” try again.';return false}
- locked=false;lockWrap.style.display='none';$('#lockpass').value='';resetIdle();
- toast('Welcome back, '+(SESSION?SESSION.name:''));return true};
-$('#unlockbtn').addEventListener('click',()=>window.unlockWorkspace());
-$('#lockpass').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();window.unlockWorkspace()}});
-document.addEventListener('keydown',e=>{if(locked&&!e.target.closest('#lockwrap')){
- e.preventDefault();e.stopPropagation()}},true);
-/* header lock button */
-(function(){const top=document.querySelector('.top');if(!top||$('#lock-workspace'))return;
- const b=document.createElement('button');b.className='btn ghost';b.id='lock-workspace';
- b.title='Lock workspace';b.setAttribute('aria-label','Lock workspace');b.textContent='ğŸ”’ Lock';
- b.onclick=()=>window.lockWorkspace(false);
- const theme=$('#themebtn');if(theme)theme.parentNode.insertBefore(b,theme.nextSibling);else top.appendChild(b)})();
+_NÂ˜ÛÛœİØÛY[]Z[ÑXÛY[]Z[Â˜ÛY[]Z[Y[˜İ[ÛŠY
+^×ØÛY[]Z[Ñ
+Y
+NÂˆYŠ\ĞÛY[
 
-/* ---------- Chamber page: backup + privacy card ---------- */
-const _chamberView=VIEWS.chamber;
-VIEWS.chamber=function(){let last='';try{last=localStorage.getItem('mindlegal-last-backup-at')||''}catch(e){}
- const card=`<div class="card" id="data-safety" style="margin-bottom:16px">
- <h3 style="margin-top:0">ğŸ›¡ Data safety â€” backup, restore &amp; privacy</h3>
- <p class="mut">Real chamber data lives in this browser. Export a backup after data entry, and before changing device or clearing browser data. Restore auto-backs-up the current workspace first. <b>Backup files contain confidential client/case/fee data â€” store encrypted, never email or share publicly.</b></p>
- <div class="row" style="flex-wrap:wrap;gap:8px">
-  <button class="btn small" id="export-workspace" onclick="exportWorkspace()">â¬‡ Export backup (JSON)</button>
-  <label class="btn ghost small" style="cursor:pointer">â¬† Import / restore<input type="file" id="import-workspace-file" accept=".json,application/json" style="display:none" onchange="importWorkspaceFile(this)"></label>
-  <button class="btn ghost small" onclick="lockWorkspace(false)">ğŸ”’ Lock now</button>
-  <label style="display:flex;align-items:center;gap:7px;font-weight:600"><input type="checkbox" id="autolock-toggle" style="width:auto" ${autoLockOn()?'checked':''} onchange="setAutoLock(this.checked)"> Auto-lock after 15 min idle</label>
- </div>
- <p class="mut" style="margin-bottom:0">${last?'Last backup exported: '+esc(last.slice(0,16).replace('T',' ')):'No backup exported yet from this browser.'} Â· ${DB.clients.length} clients Â· ${DB.cases.length} cases in workspace</p></div>`;
- return card+_chamberView()};
-
-/* ---------- case brief print ---------- */
-window.printCaseBrief=function(id){const k=caseById(id);if(!k)return;
- const bn=(typeof LANG!=='undefined'&&LANG==='bn');
- const L=bn?{title:'à¦®à¦¾à¦®à¦²à¦¾à¦° à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª',facts:'à¦®à¦¾à¦®à¦²à¦¾à¦° à¦¤à¦¥à§à¦¯',ready:'à¦ªà§à¦°à¦¸à§à¦¤à§à¦¤ à¦¨à¦¥à¦¿',missing:'à¦…à¦¨à§à¦ªà¦¸à§à¦¥à¦¿à¦¤ à¦¨à¦¥à¦¿',
-   steps:'à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦•à¦°à¦£à§€à¦¯à¦¼',fee:'à¦«à¦¿ à¦…à¦¬à¦¸à§à¦¥à¦¾',activity:'à¦¸à¦¾à¦®à§à¦ªà§à¦°à¦¤à¦¿à¦• à¦•à¦¾à¦°à§à¦¯à¦•à§à¦°à¦®',none:'â€”',client:'à¦®à¦•à§à¦•à§‡à¦²',
-   court:'à¦†à¦¦à¦¾à¦²à¦¤ / à¦¬à§‡à¦à§à¦š',next:'à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦¤à¦¾à¦°à¦¿à¦–',counsel:'à¦¦à¦¾à¦¯à¦¼à¦¿à¦¤à§à¦¬à¦ªà§à¦°à¦¾à¦ªà§à¦¤',locker:'à¦«à¦¾à¦‡à¦²à§‡à¦° à¦¸à§à¦¥à¦¾à¦¨',
-   agreed:'à¦¸à¦®à§à¦®à¦¤ à¦«à¦¿',received:'à¦ªà§à¦°à¦¾à¦ªà§à¦¤',due:'à¦¬à¦•à§‡à¦¯à¦¼à¦¾',
-   note:'à¦à¦‡ à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª à¦“à¦¯à¦¼à¦¾à¦°à§à¦•à¦¸à§à¦ªà§‡à¦¸à§‡à¦° à¦¨à¦¥à¦¿ à¦¥à§‡à¦•à§‡ à¦¤à§ˆà¦°à¦¿à¥¤ à¦†à¦¦à¦¾à¦²à¦¤à§‡ à¦¯à¦¾à¦“à¦¯à¦¼à¦¾à¦° à¦†à¦—à§‡ à¦¸à¦°à¦•à¦¾à¦°à¦¿ à¦•à¦¾à¦°à§à¦¯à¦¤à¦¾à¦²à¦¿à¦•à¦¾ à¦“ à¦†à¦¦à§‡à¦¶à¦ªà¦¤à§à¦° à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à§à¦¨à¥¤'}
-  :{title:'Case brief',facts:'Facts',ready:'Documents ready',missing:'Documents missing',
-   steps:'Next steps',fee:'Fee status',activity:'Recent activity',none:'â€”',client:'Client',
-   court:'Court / Bench',next:'Next date',counsel:'Counsel',locker:'File folder / locker',
-   agreed:'Fee agreed',received:'Received',due:'Outstanding',
-   note:'Generated from workspace records. Verify the official cause list and order sheet before court.'};
- const labels=PARTIES[k.court]||['Party A','Party B'];
- const ready=(k.checklist||[]).filter(d=>d.done),missing=(k.checklist||[]).filter(d=>!d.done);
- const docs=DB.docs.filter(d=>d.case===id),orders=DB.orders.filter(o=>o.case===id);
- const tasks=DB.tasks.filter(x=>x.case===id&&x.status!=='Done');
- const deadlines=(k.deadlines||[]).filter(d=>!d.done);
- const acts=DB.activity.filter(a=>a.case===id).slice(-5).reverse();
- const c=DB.clients.find(x=>x.id===k.client);
- const row=(a,b)=>`<div class="print-row"><b>${esc(a)}:</b> ${b}</div>`;
- const list=(xs,f)=>xs.length?xs.map(f).join(''):`<div class="print-row">${L.none}</div>`;
- const html=printHead(L.title+' â€” '+caseLabel(k),(COURTS[k.court]||k.court)+' Â· '+(k.status||''))+
-  `<h3>${L.facts}</h3>`+
-  row(labels[0],esc(k.petitioner||L.none))+row(labels[1],esc(k.respondent||L.none))+
-  row(L.client,esc(clientName(k.client))+(c&&c.phone?' Â· '+esc(c.phone):'')+' Â· '+(bn?'à¦†à¦®à¦°à¦¾ à¦ªà¦•à§à¦·à§‡':'we appear for')+' '+esc(k.side||L.none))+
-  row(L.court,esc(k.bench||L.none)+(k.district?' Â· '+esc(k.district):'')+(k.section?' Â· '+esc(k.section):''))+
-  row(bn?'à¦¦à¦¾à¦¯à¦¼à§‡à¦°':'Filed',fmt(k.filed))+
-  row(L.next,(k.next?fmt(k.next):L.none)+(k.purpose?' Â· '+esc(k.purpose):''))+
-  row(L.handler,esc(k.handler||L.none))+row(L.locker,esc(k.locker||L.none))+
-  (k.oppAdv?row(bn?'à¦¬à¦¿à¦ªà¦•à§à¦·à§‡à¦° à¦†à¦‡à¦¨à¦œà§€à¦¬à§€':'Opposite advocate',esc(k.oppAdv)):'')+
-  (orders.length?row(bn?'à¦šà¦²à¦®à¦¾à¦¨ à¦†à¦¦à§‡à¦¶':'Live orders',orders.map(o=>esc(o.type)+' ('+(bn?'à¦®à§‡à¦¯à¦¼à¦¾à¦¦':'expires')+' '+fmt(o.expires)+')').join('; ')):'')+
-  `<h3>${L.ready} (${ready.length})</h3>`+list(ready,d=>row('âœ“',esc(d.name)))+
-  (docs.length?list(docs,d=>row('â–¤',esc(d.title)+' Â· '+esc(d.place||d.link||''))):'')+
-  `<h3>${L.missing} (${missing.length})</h3>`+list(missing,d=>row('âœ—',esc(d.name)))+
-  `<h3>${L.steps}</h3>`+row('â†’',esc(k.nextAction||L.none))+
-  list(tasks,x=>row('â€¢',esc(x.title)+' Â· '+esc(x.assignee||'')+' Â· '+fmt(x.due)))+
-  list(deadlines,d=>row('â³',esc(d.label)+' Â· '+fmt(d.date)))+
-  (canFees()?`<h3>${L.fee}</h3>`+row(L.agreed,money(k.feeAgreed))+row(L.received,money(k.feeReceived))+row(L.due,'<b>'+money(caseDue(k))+'</b>'):'')+
-  `<h3>${L.activity}</h3>`+list(acts,a=>row(fmt(a.at),esc(a.actor)+' â€” '+esc(a.action)))+
-  `<p class="mut" style="margin-top:16px">${L.note}</p>`;
- window.__lastCaseBriefHtml=html;
- printSection(html);return html};
-const _caseDetailBrief=caseDetail;
-caseDetail=function(id){_caseDetailBrief(id);const k=caseById(id);if(!k)return;
- const d=$('#drawer');if(!d||d.querySelector('#case-brief-btn'))return;
- const row=document.createElement('div');row.className='brief-btn-row';
- row.innerHTML=`<button class="btn small" id="case-brief-btn" onclick="printCaseBrief('${k.id}')">ğŸ–¨ Case Brief</button>`;
- const h2=d.querySelector('h2');
- if(h2&&h2.nextSibling)d.insertBefore(row,h2.nextSibling);else d.appendChild(row)};
-resetIdle();
-})();
+J\™]\›ØÛÛœİI
+	ÈÙ˜]Ù\‰ÊNÚYŠYœ]Y\TÙ[XİÜŠ	ÈØÙ\™]šY]ËX‰ÊJ\™]\›ÂˆÛÛœİÜ˜\YØİ[Y[˜Ü™X]Q[[Y[
+	Ù]‰ÊNİÜ˜\˜Û\ÜÓ˜[YOIÜ›İÉÎİÜ˜\œİ[K›X\™Ú[•ÜIÌM	ÎÂˆÜ˜\š[›™\’SX]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆYH˜Ù\™]šY]ËXˆˆÛ˜ÛXÚÏHœ™]šY]ĞÛY[\Ú
+	ÉÚYIÊH¼'éäH™]šY]ÈÛY[\Ú›Ø\™Ø]Û˜Âˆ˜\[™Ú[
+Ü˜\
+_NÂ‹ÊˆKKH[\˜Xİ[ÛœÈ
+\œÚ\İY
+HKKH
+‹Â˜ÛÛœİÑÕP—ÓÑ^ÉØÙXØ\Ù\ÉÎ‰ØØ\Ù\ÉË	ØÙ][Y[[™IÎ‰Ûİ™\šY]ÉË	ØÙ\^[Y[ÉÎ‰Ü^[Y[ÉË	ØÙYØİ[Y[ÉÎ‰ÙØÜÉË	ØÙ[YY][™ÜÉÎ‰ÙØÜÉË	ØÙ[Y\ÜØYÙIÎ‰ÙØÜÉË	ØÙZ\İÜIÎ‰Ûİ™\šY]ÉË	ØÙ[›İYšXØ][ÛœÉÎ‰Ûİ™\šY]ÉßNÂÚ[™İË˜ÙÙ]XY[˜İ[ÛŠX‹ØÜ›ÛY
+^İÚ[™İË˜ÙXVÉÛİ™\šY]ÉË	ØØ\Ù\ÉË	Ü^[Y[ÉË	ÙØÜÉ×Kš[˜ÛY\ÊXŠOİX‰Ûİ™\šY]ÉÎÜ™[™\Š
+NÂˆYŠØÜ›ÛY
+\Ù][Y[İ]
 
 
-/* ===== Showcase fix 2026-12-15: scroll lock, no overlap/flicker, every row clickable ===== */
-(function(){
-/* --- detail popups for non-case entities --- */
-function detailPopup(title,rows,foot){
- const d=document.querySelector('#dlg2'),b=document.querySelector('#dlg2body');if(!d||!b)return;
- b.innerHTML=`<div class="row"><h2 style="margin:0">${esc(title)}</h2><span class="sp"></span>`+
-  `<button class="btn ghost small" onclick="document.querySelector('#dlg2').close()">Close</button></div>`+
-  `<dl class="kv">${rows.filter(r=>r[1]!==''&&r[1]!=null).map(r=>`<dt>${esc(r[0])}</dt><dd>${r[1]}</dd>`).join('')}</dl>`+(foot||'');
- if(!d.open)d.showModal();syncScrollLock()}
-window.taskDetail=function(id){const x=DB.tasks.find(t=>t.id===id);if(!x)return;
- const k=x.case?caseById(x.case):null;
- detailPopup('Task â€” '+x.title,[['Assignee',esc(x.assignee||'â€”')],['Due',fmt(x.due)],
-  ['Status',esc(x.status)],['Case',k?esc(caseLabel(k)):'â€”']],
-  `<div class="row">${k?`<button class="btn small" onclick="document.querySelector('#dlg2').close();caseDetail('${k.id}')">Open case</button>`:''}`+
-  `<button class="btn ghost small" onclick="document.querySelector('#dlg2').close();page='work';render()">Open Work</button></div>`)};
-window.matterDetail=function(id){const m=DB.matters.find(t=>t.id===id);if(!m)return;
- detailPopup('Matter â€” '+m.title,[['Client',esc(clientName(m.client))],['Opposite party',esc(m.opposite||'â€”')],
-  ['Nature',esc(m.nature||'â€”')],['Status',esc(m.status)],['Opened',fmt(m.opened)]],
-  `<div class="row"><button class="btn small" onclick="document.querySelector('#dlg2').close();clientDetail('${m.client}')">View client</button>`+
-  (m.status!=='Filed'?`<button class="btn ghost small" onclick="document.querySelector('#dlg2').close();fileMatter('${m.id}')">File as case</button>`:'')+`</div>`)};
-window.memberDetail=function(name){const m=DB.team.find(t=>t.name===name);if(!m)return;
- const ks=DB.cases.filter(k=>k.handler===name),ts=DB.tasks.filter(x=>x.assignee===name);
- detailPopup(m.name,[['Role',esc(m.role||'â€”')],['Running cases',ks.filter(k=>k.status==='Running').length],
-  ['Open tasks',ts.filter(x=>x.status!=='Done').length],['For review',ts.filter(x=>x.status==='For review').length],
-  ['Cases',ks.map(k=>esc(caseLabel(k))).join('<br>')||'â€”']],
-  `<div class="row"><button class="btn small" onclick="document.querySelector('#dlg2').close();page='work';render()">Open Work</button>`+
-  `<button class="btn ghost small" onclick="document.querySelector('#dlg2').close();actPerson='${name.replace(/'/g,"\\'")}';page='activity';render()">Activity</button></div>`)};
-window.noticeDetail=function(title){const n=DB.notices.find(t=>t.title===title);if(!n)return;
- detailPopup(n.title,[['Source',esc(n.source||'â€”')],['Date',fmt(n.at)],
-  ['Note','Verify on the official Supreme Court list before court.']])};
-window.genericDetail=function(title,text){
- detailPopup(title||'Detail',[['Detail',esc(text||'')]])};
-function goPage(p,setup){if(setup)setup();page=p;render();try{window.scrollTo(0,0)}catch(e){}}
-
-/* --- scroll lock manager: drawer/dialog/palette/lock/login --- */
-let _savedScrollY=null,_lockCount=0;
-function anyOverlayOpen(){
- const dw=document.querySelector('#drawerwrap');
- if(dw&&dw.style.display==='block')return true;
- if(document.querySelector('dialog[open]'))return true;
- const cm=document.querySelector('#cmdk-wrap');
- if(cm&&cm.style.display==='flex')return true;
- const lk=document.querySelector('#lockwrap');
- if(lk&&lk.style.display==='flex')return true;
- const lg=document.querySelector('#loginwrap');
- if(lg&&lg.style.display!=='none'&&!SESSION)return true;
- return false}
-function syncScrollLock(){
- const open=anyOverlayOpen(),html=document.documentElement,body=document.body;
- if(open&&!body.classList.contains('scroll-locked')){
-  _savedScrollY=window.scrollY||0;
-  body.style.top=(-_savedScrollY)+'px';
-  body.classList.add('scroll-locked');html.classList.add('scroll-locked');
- }else if(!open&&body.classList.contains('scroll-locked')){
-  body.classList.remove('scroll-locked');html.classList.remove('scroll-locked');
-  body.style.top='';
-  if(_savedScrollY!=null){try{window.scrollTo(0,_savedScrollY)}catch(e){}}
-  _savedScrollY=null}}
-window.syncScrollLock=syncScrollLock;
-/* wrap drawer open/close (caseDetail/clientDetail call openDrawer; some set display directly) */
-const _openDrawer=openDrawer,_closeDrawer=closeDrawer;
-openDrawer=function(html){_openDrawer(html);const dr=document.querySelector('#drawer');
- if(dr)dr.scrollTop=0;enhanceClickable(dr);syncScrollLock()};
-closeDrawer=function(){_closeDrawer();syncScrollLock()};
-/* dialogs: native showModal locks in real browsers, but body still chains in some; lock explicitly */
-['#dlg','#dlg2'].forEach(sel=>{const d=document.querySelector(sel);if(!d)return;
- d.addEventListener('close',()=>setTimeout(syncScrollLock,0))});
-const _showModal=HTMLDialogElement.prototype.showModal;
-HTMLDialogElement.prototype.showModal=function(){_showModal.call(this);syncScrollLock()};
-const _dlgClose=HTMLDialogElement.prototype.close;
-HTMLDialogElement.prototype.close=function(){_dlgClose.call(this);setTimeout(syncScrollLock,0)};
-/* palette + lock + login display changes: observe style attr only, cheap, no text mutation */
-new MutationObserver(()=>syncScrollLock()).observe(document.body,
- {attributes:true,attributeFilter:['style'],subtree:true});
-/* Escape closes drawer */
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){const dw=document.querySelector('#drawerwrap');
-  if(dw&&dw.style.display==='block')closeDrawer()}});
-
-/* --- clickability enhancer: no dead rows/cards/KPIs --- */
-function actionFor(el){
- const text=(el.textContent||'').replace(/\s+/g,' ').trim();
- if(!text)return null;
- /* KPI cards by label */
- if(el.classList.contains('kpi')){
-  const label=(el.querySelector('span')?.textContent||'').trim();
-  const L=label.toLowerCase();
-  if(/client/.test(L)&&!/fee|due/.test(L))return()=>goPage('clients');
-  if(/running case/.test(L))return()=>goPage('cases',()=>{statusTab='Running';courtTab='all'});
-  if(/disposed/.test(L))return()=>goPage('cases',()=>{statusTab='Disposed';courtTab='all'});
-  if(/matter/.test(L))return()=>goPage('matters');
-  if(/hearing|listed/.test(L))return()=>goPage('diary',()=>{diaryMode='day';diaryDate=todayISO()});
-  if(/order/.test(L))return()=>goPage('work');
-  if(/work due|overdue/.test(L))return()=>goPage('work');
-  if(/need.*date/.test(L))return()=>goPage('diary',()=>{diaryMode='week'});
-  if(/alert/.test(L))return()=>alertCenter();
-  if(/fee|payment|due|received|outstanding|retainer/.test(L))return()=>goPage('reminders');
-  if(/file|document|missing/.test(L))return()=>goPage('files');
-  if(/case/.test(L))return()=>goPage('cases',()=>{statusTab='All'});
-  return()=>goPage('command')}
- /* onboarding steps */
- if(el.classList.contains('step')){
-  if(/client/i.test(text))return()=>openForm('client');
-  if(/case/i.test(text))return()=>openForm('case');
-  if(/locker/i.test(text))return()=>goPage('files');
-  if(/reminder/i.test(text))return()=>goPage('reminders');
-  return null}
- /* exact entity matches, longest first */
- const byLen=(a,b)=>b.length-a.length;
- const caseHit=DB.cases.map(k=>[caseLabel(k),k]).sort((a,b)=>byLen(a[0],b[0]))
-  .find(([l])=>l&&text.includes(l));
- /* report counsel rows / team cards before client (counsel names contain client-ish words) */
- const teamHit=DB.team.map(m=>m.name).sort(byLen).find(n=>text.includes(n));
- const matterHit=DB.matters.map(m=>[m.title,m]).sort((a,b)=>byLen(a[0],b[0]))
-  .find(([l])=>l&&text.includes(l));
- const taskHit=DB.tasks.map(x=>[x.title,x]).sort((a,b)=>byLen(a[0],b[0]))
-  .find(([l])=>l&&text.includes(l));
- const clientHit=DB.clients.map(c=>[c.name,c]).sort((a,b)=>byLen(a[0],b[0]))
-  .find(([l])=>l&&text.includes(l));
- const noticeHit=(DB.notices||[]).map(n=>n.title).sort(byLen).find(n=>text.includes(n));
- if(page==='chamber'&&teamHit&&el.classList.contains('card'))return()=>memberDetail(teamHit);
- if(matterHit&&!caseHit)return()=>matterDetail(matterHit[1].id);
- if(taskHit&&!caseHit)return()=>taskDetail(taskHit[1].id);
- if(caseHit)return()=>caseDetail(caseHit[1].id);
- if(noticeHit)return()=>noticeDetail(noticeHit);
- if(clientHit)return()=>clientDetail(clientHit[1].id);
- if(teamHit)return()=>memberDetail(teamHit);
- /* court names in reports */
- const courtHit=Object.entries(COURTS).find(([,l])=>text.startsWith(l));
- if(courtHit)return()=>goPage('cases',()=>{courtTab=courtHit[0];statusTab='Running'});
- /* places/lockers */
- const placeHit=[...new Set(DB.files.map(f=>f.place))].sort(byLen).find(p=>p&&text.includes(p));
- if(placeHit)return()=>goPage('files');
- /* fallback: detail popup with row text (notices, holidays, outbox, monthly, decided) */
- return()=>genericDetail(text.slice(0,60),text)}
-function enhanceClickable(root){
- const scope=root||document.querySelector('#view');if(!scope)return;
- scope.querySelectorAll('.item,.card,tr,.step').forEach(el=>{
-  if(el.dataset.clickEnhanced)return;
-  if(el.closest('dialog'))return;
-  if(el.tagName==='TR'&&el.querySelector('th'))return;
-  if(el.classList.contains('onboard'))return;
-  if(el.querySelector('input,select,textarea')&&!el.classList.contains('item'))return;
-  if(el.classList.contains('card')&&!el.classList.contains('kpi')&&el.querySelector('.item,tr'))return;
-  const hasInline=el.hasAttribute('onclick');
-  const act=hasInline?null:actionFor(el);
-  if(!hasInline&&!act)return;
-  el.dataset.clickEnhanced='1';
-  el.classList.add('clickable');
-  el.setAttribute('role','button');el.setAttribute('tabindex','0');
-  if(act)el.addEventListener('click',e=>{
-   if(e.target.closest('button,a,input,select,textarea,label'))return;
-   const inner=e.target.closest('.item,tr,.card,.step');
-   if(inner&&inner!==el)return;
-   act()});
-  el.addEventListener('keydown',e=>{
-   if(e.key==='Enter'&&e.target===el){e.preventDefault();el.click()}})})}
-window.enhanceClickable=enhanceClickable;
-/* run after every render (render already wrapped by lang layer; wrap outermost) */
-const _renderFix=render;
-render=function(){_renderFix();enhanceClickable(document.querySelector('#view'));
- const dr=document.querySelector('#drawer');
- if(dr&&document.querySelector('#drawerwrap').style.display==='block')enhanceClickable(dr);
- syncScrollLock()};
-/* drawer content injected by later wrappers (health/retainer/brief) â€” enhance on open already;
-   also enhance alerts dialog items are inline-clickable already */
-enhanceClickable(document.querySelector('#view'));
-syncScrollLock();
-})();
-
-/* ===== Client requirements: Counsel, expenses, HR, workload, deadlines, meetings, archive, client dashboard+gateway, AI summary, categories, full history ===== */
-(function(){
-const css=document.createElement('style');css.textContent=`
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font-weight:600}.chips button.on{background:var(--violet);color:#fff;border-color:var(--violet)}
-.workload{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px}
-body.client-mode .top .searchwrap,body.client-mode .top .btn:not(#langbtn):not(#themebtn){display:none!important}
-body.client-mode .nav-item:not([onclick*="clientdash"]):not([onclick*="meetings"]){display:none!important}
-body.client-mode .nav-group-head{display:none!important}
-.gw-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.gw-methods button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px 8px;font-weight:700}.gw-methods button.on{border-color:var(--violet);background:rgba(109,75,216,.1)}
-.ai-panel{background:linear-gradient(135deg,rgba(109,75,216,.1),rgba(56,182,165,.1));border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
-.hist-filter{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}`;
-document.head.appendChild(css);
-if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{Counsel:'à¦†à¦‡à¦¨à¦œà§€à¦¬à§€',HR:'à¦®à¦¾à¦¨à¦¬à¦¸à¦®à§à¦ªà¦¦',Deadlines:'à¦¸à¦®à¦¯à¦¼à¦¸à§€à¦®à¦¾',Meetings:'à¦¸à¦¾à¦•à§à¦·à¦¾à§',Meeting:'à¦¸à¦¾à¦•à§à¦·à¦¾à§',Expenses:'à¦–à¦°à¦š',Expense:'à¦–à¦°à¦š','Client dashboard':'à¦®à¦•à§à¦•à§‡à¦² à¦¡à§à¦¯à¦¾à¦¶à¦¬à§‹à¦°à§à¦¡',Archive:'à¦†à¦°à§à¦•à¦¾à¦‡à¦­',Archived:'à¦†à¦°à§à¦•à¦¾à¦‡à¦­à¦•à§ƒà¦¤',Corporate:'à¦•à¦°à§à¦ªà§‹à¦°à§‡à¦Ÿ',Advisory:'à¦ªà¦°à¦¾à¦®à¦°à§à¦¶à¦®à§‚à¦²à¦•',Active:'à¦¸à¦•à§à¦°à¦¿à¦¯à¦¼','AI Summary':'AI à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª','Pay now':'à¦à¦–à¦¨ à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦•à¦°à§à¦¨','All counsel':'à¦¸à¦¬ à¦†à¦‡à¦¨à¦œà§€à¦¬à§€','Counsel workload':'à¦†à¦‡à¦¨à¦œà§€à¦¬à§€à¦° à¦•à¦¾à¦œà§‡à¦° à¦šà¦¾à¦ª',Attendance:'à¦‰à¦ªà¦¸à§à¦¥à¦¿à¦¤à¦¿','Leave requests':'à¦›à§à¦Ÿà¦¿à¦° à¦†à¦¬à§‡à¦¦à¦¨',Payroll:'à¦¬à§‡à¦¤à¦¨',Present:'à¦‰à¦ªà¦¸à§à¦¥à¦¿à¦¤',Absent:'à¦…à¦¨à§à¦ªà¦¸à§à¦¥à¦¿à¦¤',Leave:'à¦›à§à¦Ÿà¦¿',Upcoming:'à¦†à¦¸à¦¨à§à¦¨',History:'à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸','Gateway demo':'à¦—à§‡à¦Ÿà¦“à¦¯à¦¼à§‡ à¦¡à§‡à¦®à§‹'});
-window.catFilter='All';window.filesTab='active';window.dlCounsel='all';window.dlStatus='open';window.histFilter='all';window.archiveQ='';window.dashClient='';
-const rawMoney=n=>'à§³'+Number(n||0).toLocaleString('en-IN');
-const uid=p=>p+Date.now()+Math.random().toString(36).slice(2,6);
-function ensureNew(){const t=todayISO();
- sanitizeDB();
- if(!DB._clientReqSeeded){DB._clientReqSeeded=true;
-  if(!DB.cases.some(k=>k.id==='k-corp'))DB.cases.push({id:'k-corp',court:'judge_court',type:'Company Compliance',no:'â€”',year:2026,petitioner:'Delta Textiles Ltd',respondent:'RJSC filing',side:'Company',client:'c2',instructed:'Board',section:'Companies Act',district:'Dhaka',bench:'Corporate desk',filed:addDays(t,-25),next:addDays(t,4),purpose:'Board approval',status:'Running',feeAgreed:180000,feeReceived:90000,tell:true,own:true,oppAdv:'',counsel:'Owner (Advocate)',locker:'Locker C Â· Folder MF-010',nextAction:'File annual return after board sign-off',category:'Corporate',checklist:[{name:'Board resolution',done:true},{name:'Annual return',done:false},{name:'Audit report',done:true}]});
-  if(!DB.cases.some(k=>k.id==='k-adv'))DB.cases.push({id:'k-adv',court:'judge_court',type:'Legal Opinion',no:'â€”',year:2026,petitioner:'Nasrin Akter',respondent:'Property title opinion',side:'Client',client:'c3',instructed:'',section:'Transfer of Property Act',district:'Dhaka',bench:'Advisory desk',filed:addDays(t,-6),next:addDays(t,2),purpose:'Opinion delivery',status:'Running',feeAgreed:60000,feeReceived:30000,tell:true,own:true,oppAdv:'',counsel:'Junior â€” Tanvir',locker:'Locker A Â· Folder MF-011',nextAction:'Deliver signed title opinion',category:'Advisory',checklist:[{name:'Title deeds',done:true},{name:'Mutation khatian',done:true},{name:'Opinion draft',done:false}]});
-  if(!DB.cases.some(k=>k.id==='k-arch'))DB.cases.push({id:'k-arch',court:'judge_court',type:'Title Suit',no:'77',year:2022,petitioner:'Arif Rahman',respondent:'Local Union Parishad',side:'Plaintiff',client:'c1',instructed:'',section:'CPC',district:'Dhaka',bench:'Assistant Judge',filed:addDays(t,-700),next:'',purpose:'',status:'Disposed',feeAgreed:120000,feeReceived:120000,tell:false,own:true,oppAdv:'',counsel:'Owner (Advocate)',locker:'Archive room Â· Box 4',nextAction:'Closed â€” archived',category:'Archive',archived:true,checklist:[{name:'Judgment',done:true},{name:'Decree',done:true}]});
-  if(!DB.expenses.length)DB.expenses=[
-   {id:'ex1',case:'k1',client:'c1',kind:'Court fee',amount:8500,date:addDays(t,-30),by:'Clerk â€” Mamun',note:'Writ filing'},
-   {id:'ex2',case:'k1',client:'c1',kind:'Copies',amount:2400,date:addDays(t,-5),by:'Junior â€” Tanvir',note:'Paper book copies'},
-   {id:'ex3',case:'k2',client:'c2',kind:'Process',amount:6000,date:addDays(t,-20),by:'Clerk â€” Mamun',note:'Summons service'},
-   {id:'ex4',case:'k2',client:'c2',kind:'Travel',amount:4500,date:addDays(t,-2),by:'Owner (Advocate)',note:'Gazipur court travel'},
-   {id:'ex5',case:'k-corp',client:'c2',kind:'Misc',amount:12000,date:addDays(t,-10),by:'Junior â€” Tanvir',note:'RJSC fees'}];
-  if(!DB.meetings.length)DB.meetings=[
-   {id:'mt1',client:'c1',case:'k1',date:addDays(t,1),time:'16:00',place:'Chamber',purpose:'Hearing preparation',status:'Upcoming',with:'Owner (Advocate)'},
-   {id:'mt2',client:'c2',case:'k-corp',date:addDays(t,3),time:'11:30',place:'Client office',purpose:'Board compliance review',status:'Upcoming',with:'Junior â€” Tanvir'},
-   {id:'mt3',client:'c3',case:'k-adv',date:addDays(t,-4),time:'17:00',place:'Chamber',purpose:'Title documents review',status:'Done',with:'Owner (Advocate)'}];
-  if(!DB.leaveRequests.length)DB.leaveRequests=[
-   {id:'lv1',name:'Junior â€” Tanvir',from:addDays(t,5),to:addDays(t,6),reason:'Family programme',status:'Pending'},
-   {id:'lv2',name:'Clerk â€” Mamun',from:addDays(t,-3),to:addDays(t,-3),reason:'Medical',status:'Approved'}];
-  DB.files.forEach(f=>{if(f.id==='f3'&&f.archived===undefined)f.archived=false});
-  if(!DB.files.some(f=>f.id==='f-arch'))DB.files.push({id:'f-arch',no:'MF-077',case:'k-arch',place:'Archive room Â· Box 4',status:'In place',archived:true,outTo:'',since:''});
- }
- DB.cases.forEach(k=>{if(!k.category)k.category=k.archived?'Archive':(k.client==='c2'?'Corporate':'Active');if(k.archived===undefined)k.archived=k.category==='Archive'});
- DB.files.forEach(f=>{if(f.archived===undefined)f.archived=false});
- DB.docs.forEach(d=>{if(d.archived===undefined)d.archived=false});
- if(!DB.staff.length){const sal={'Owner (Advocate)':0,'Junior â€” Tanvir':45000,'Clerk â€” Mamun':28000};
-  DB.staff=(DB.team||[]).map(m=>({name:m.name,role:m.role,salary:sal[m.name]||30000,phone:'',joined:'',status:'Active'}));
-  DB.staff.push({name:'Associate â€” Rifat',role:'Associate',salary:38000,phone:'01700000009',joined:addDays(t,-90),status:'Active'})}
- if(!DB.attendance[t]){DB.attendance[t]={};DB.staff.forEach((s,i)=>DB.attendance[t][s.name]=i===3?'Leave':'Present')}}
-window.ensureNew=ensureNew;
-const _ensureNewBase=ensureData;ensureData=function(){_ensureNewBase();ensureNew()};
-/* pages + nav */
-[['deadlines','â°','Deadlines'],['meetings','ğŸ¤','Meetings'],['hr','ğŸ‘¥','HR'],['clientdash','ğŸ§‘','Client dashboard']].forEach(p=>{if(!PAGES.some(x=>x[0]===p[0]))PAGES.push(p)});
-const addToGroup=(gid,id)=>{const g=NAV_GROUPS.find(x=>x[0]===gid);if(g&&!g[2].includes(id))g[2].push(id)};
-addToGroup('overview','deadlines');addToGroup('overview','meetings');addToGroup('chamber-ops','hr');addToGroup('clients-files','clientdash');
-Object.assign(PAGE_SUB,{deadlines:'Every deadline in the chamber â€” counsel, status, escalation',meetings:'Client meeting appointments and reminders',hr:'Staff, attendance, leave and payroll',clientdash:'Client login â€” own cases, hearings, documents and payments'});
-/* category chips */
-const CATS=['All','Active','Archive','Corporate','Advisory'];
-window.setCat=c=>{catFilter=c;render()};
-const catChips=()=>`<div class="chips" role="tablist" aria-label="Case category">${CATS.map(c=>`<button class="${catFilter===c?'on':''}" onclick="setCat('${c}')">${c} (${c==='All'?DB.cases.length:DB.cases.filter(k=>(k.category||'Active')===c).length})</button>`).join('')}</div>`;
-const _cmdCat=VIEWS.command;VIEWS.command=function(){ensureNew();return catChips()+_cmdCat()};
-const _casesCat=VIEWS.cases;VIEWS.cases=function(){ensureNew();
- if(catFilter!=='All'){const ks=DB.cases.filter(k=>(k.category||'Active')===catFilter&&matchQ(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+clientName(k.client)));
-  return catChips()+`<h2>${esc(catFilter)} cases (${ks.length})</h2>`+(ks.length?`<table><tr><th>Case</th><th>Court / Bench</th><th>Client</th><th>Next date</th><th>Status</th><th></th></tr>${ks.map(caseRow).join('')}</table>`:'<div class="empty">No '+esc(catFilter)+' cases.</div>')}
- return catChips()+_casesCat()};
-/* expenses */
-const expForCase=id=>DB.expenses.filter(e=>e.case===id),expForClient=id=>DB.expenses.filter(e=>e.client===id);
-const expTotal=list=>list.reduce((s,e)=>s+(+e.amount||0),0);
-function expenseList(list){return list.length?`<div class="list">${list.slice().reverse().map(e=>`<div class="item clickable" onclick="caseDetail('${e.case}')"><div><b>${esc(e.kind)}</b> Â· ${rawMoney(e.amount)}<div class="mut">${fmt(e.date)} Â· by ${esc(e.by||'â€”')}${e.note?' Â· '+esc(e.note):''} Â· ${esc(caseLabel(caseById(e.case)))}</div></div></div>`).join('')}</div>`:'<div class="empty">No expenses recorded.</div>'}
-window.expenseForm=function(caseId,clientId){ensureNew();const k=caseId?caseById(caseId):null;
- const cid=clientId||(k?k.client:'');
- $('#dlg2body').innerHTML=`<h2>Add expense</h2><p class="mut">${k?esc(caseLabel(k))+' Â· ':''}${esc(clientName(cid))}</p>
- <form id="expform" style="padding:0">
- ${k?'':`<label class="full">Case<select id="exp-case">${DB.cases.filter(x=>x.client===cid).map(x=>`<option value="${x.id}">${esc(caseLabel(x))}</option>`).join('')}</select></label>`}
- <label>Expense type<select id="exp-kind"><option>Court fee</option><option>Process</option><option>Travel</option><option>Copies</option><option>Misc</option></select></label>
- <label>Amount (à§³)<input id="exp-amount" type="number" min="1" required></label>
- <label>Date<input id="exp-date" type="date" value="${todayISO()}"></label>
- <label>Paid by<select id="exp-by">${DB.staff.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>
- <label class="full">Note<input id="exp-note" placeholder="What was this for?"></label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Save expense</button></div></form>`;
- $('#expform').onsubmit=e=>{e.preventDefault();const amount=+$('#exp-amount').value;if(!(amount>0)){toast('Enter amount');return}
-  const caseId2=k?k.id:$('#exp-case').value;const kk=caseById(caseId2);
-  DB.expenses.push({id:uid('ex'),case:caseId2,client:kk?kk.client:cid,kind:$('#exp-kind').value,amount,date:$('#exp-date').value||todayISO(),by:$('#exp-by').value,note:$('#exp-note').value.trim()});
-  logActivity('Recorded expense '+$('#exp-kind').value+' '+rawMoney(amount),caseId2,kk?kk.client:cid);
-  save();$('#dlg2').close();render();if(k)caseDetail(k.id);else if(cid)clientDetail(cid);toast('Expense recorded')};
- $('#dlg2').showModal()};
-function caseExpenseSection(k){const list=expForCase(k.id);
- return `<div id="case-expenses"><h3>Expenses â€” this case</h3>
- <p class="mut">Total expenses <b>${rawMoney(expTotal(list))}</b>${canFees()?' Â· Fee agreed '+money(k.feeAgreed)+' Â· Expenses are separate from professional fee':''}</p>
- ${expenseList(list)}<button class="btn ghost small" style="margin-top:10px" onclick="expenseForm('${k.id}')">+ Add expense</button></div>`}
-function clientExpenseSection(c){const list=expForClient(c.id);const ks=DB.cases.filter(k=>k.client===c.id);
- const fees=ks.reduce((s,k)=>s+(k.feeAgreed||0),0),paid=ks.reduce((s,k)=>s+caseDue(k),0);
- return `<div id="client-expenses"><h3>Expenses â€” per client</h3>
- <p class="mut">Total expenses <b>${rawMoney(expTotal(list))}</b>${canFees()?' Â· Fees agreed '+money(fees)+' Â· Payment due '+money(paid):''}</p>
- ${expenseList(list)}<button class="btn ghost small" style="margin-top:10px" onclick="expenseForm('','${c.id}')">+ Add expense</button></div>`}
-/* AI summary */
-window.aiSummary=function(id){const k=caseById(id);if(!k)return;ensureNew();
- const acts=DB.activity.filter(a=>a.case===id).slice().reverse();
- const done=(k.checklist||[]).filter(d=>d.done),missing=(k.checklist||[]).filter(d=>!d.done);
- const tasks=DB.tasks.filter(x=>x.case===id&&x.status!=='Done');
- const dls=(k.deadlines||[]).filter(d=>!d.done);
- const orders=DB.orders.filter(o=>o.case===id);
- const risks=[...missing.map(d=>'Missing document: '+d.name),...(!k.next&&k.status==='Running'?['No next hearing date fixed']:[]),
-  ...dls.filter(d=>d.date<todayISO()).map(d=>'Overdue deadline: '+d.label),
-  ...orders.filter(o=>o.expires<=addDays(todayISO(),3)).map(o=>'Order expiring '+fmt(o.expires)+': '+o.type),
-  ...(canFees()&&caseDue(k)>0?['Payment due '+money(caseDue(k))]:[])];
- const html=`<div class="ai-panel" id="ai-summary-panel"><h3>ğŸ¤– AI Summary</h3>
- <p class="mut">AI-style summary from chamber records â€” verify against the case file before court.</p>
- <p><b>Current status:</b> ${esc(k.status)} Â· ${esc(k.category||'Active')} Â· ${esc(COURTS[k.court]||'')} ${esc(k.bench||'')} Â· Counsel ${esc(k.handler||'â€”')} Â· Next ${k.next?fmt(k.next)+' ('+esc(k.purpose||'')+')':'not fixed'}.</p>
- <p><b>What work was done:</b> ${acts.length?acts.slice(0,5).map(a=>esc(a.action)+' ('+fmt(a.at)+')').join('; '):'No activity logged yet'}. Documents in file: ${done.map(d=>esc(d.name)).join(', ')||'none'}.</p>
- <p><b>Next steps:</b> ${esc(k.nextAction||'Review file')}${tasks.length?'; open tasks: '+tasks.map(x=>esc(x.title)+' ('+esc(x.assignee)+', due '+fmt(x.due)+')').join('; '):''}${dls.length?'; deadlines: '+dls.map(d=>esc(d.label)+' '+fmt(d.date)).join('; '):''}.</p>
- <p><b>Risks / attention:</b> ${risks.length?risks.map(esc).join('; '):'No major risk flagged from records.'}</p></div>`;
- const host=document.querySelector('#ai-summary-host');if(host)host.innerHTML=html;return html};
-/* archive */
-window.toggleArchiveCase=function(id){const k=caseById(id);if(!k)return;ensureNew();
- k.archived=!k.archived;if(k.archived){k._prevCategory=k.category;k.category='Archive'}else k.category=k._prevCategory||'Active';
- DB.files.filter(f=>f.case===id).forEach(f=>f.archived=k.archived);
- logActivity((k.archived?'Archived case ':'Unarchived case ')+caseLabel(k),id,k.client);
- save();render();caseDetail(id);toast(k.archived?'Case archived':'Case unarchived')};
-window.toggleArchiveFile=function(id){const f=DB.files.find(x=>x.id===id);if(!f)return;ensureNew();
- f.archived=!f.archived;const k=caseById(f.case);
- logActivity((f.archived?'Archived file ':'Unarchived file ')+f.no,f.case,k?k.client:'');
- save();render();toast(f.archived?'File archived':'File unarchived')};
-/* case drawer append: category, AI, expenses, archive */
-const _caseDetailNew=caseDetail;
-caseDetail=function(id){_caseDetailNew(id);const k=caseById(id);if(!k)return;ensureNew();
- const d=$('#drawer');if(!d||d.querySelector('#case-expenses'))return;
- const wrap=document.createElement('div');
- wrap.innerHTML=`<div class="row" style="margin-top:14px"><span class="pill">${esc(k.category||'Active')}</span>
- <button class="btn small" onclick="aiSummary('${k.id}')">ğŸ¤– AI Summary</button>
- <button class="btn ghost small" onclick="toggleArchiveCase('${k.id}')">${k.archived?'Unarchive case':'Archive case'}</button></div>
- <div id="ai-summary-host"></div>`+caseExpenseSection(k);
- d.appendChild(wrap)};
-/* client drawer append: expenses, meetings, full history */
-function clientHistoryEvents(c){ensureNew();const ks=DB.cases.filter(k=>k.client===c.id);const ev=[];
- ks.forEach(k=>{ev.push({at:k.filed,kind:'cases',text:'Case filed: '+caseLabel(k)+' ('+(k.category||'Active')+')',case:k.id});
-  if(k.next)ev.push({at:k.next,kind:'cases',text:'Hearing: '+caseLabel(k)+' â€” '+(k.purpose||''),case:k.id});
-  ensureBillingCase(k);(k.payments||[]).forEach(p=>ev.push({at:p.date,kind:'payments',text:'Payment '+rawMoney(p.amount)+' via '+p.method+' â€” '+caseLabel(k),case:k.id}));
-  (k.invoices||[]).forEach(i=>ev.push({at:i.date,kind:'payments',text:'Invoice '+i.number+' '+rawMoney(i.amount)+' â€” '+caseLabel(k),case:k.id}))});
- expForClient(c.id).forEach(e=>ev.push({at:e.date,kind:'expenses',text:'Expense '+e.kind+' '+rawMoney(e.amount)+' â€” '+caseLabel(caseById(e.case)),case:e.case}));
- DB.meetings.filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.date,kind:'meetings',text:'Meeting '+m.time+' at '+m.place+': '+m.purpose+' ('+m.status+')',case:m.case}));
- DB.notifications.filter(n=>n.client===c.id).forEach(n=>ev.push({at:n.at,kind:'notifications',text:n.channel+' sent: '+n.template,case:n.case}));
- DB.docs.filter(x=>x.client===c.id||ks.some(k=>k.id===x.case)).forEach(x=>ev.push({at:x.date,kind:'documents',text:'Document: '+x.title+' ('+x.type+')',case:x.case}));
- DB.activity.filter(a=>a.client===c.id).forEach(a=>ev.push({at:a.at,kind:'activity',text:a.actor+': '+a.action,case:a.case}));
- DB.matters.filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.opened,kind:'cases',text:'Matter opened: '+m.title+' ('+m.status+')',case:''}));
- return ev.sort((a,b)=>(b.at||'').localeCompare(a.at||''))}
-window.setHistFilter=f=>{histFilter=f;const id=window._histClient;if(id)clientDetail(id)};
-function clientHistorySection(c){window._histClient=c.id;
- const ev=clientHistoryEvents(c).filter(e=>histFilter==='all'||e.kind===histFilter);
- const filters=[['all','All'],['cases','Cases'],['payments','Payments'],['expenses','Expenses'],['meetings','Meetings'],['notifications','Notifications'],['documents','Documents'],['activity','Activity']];
- return `<div id="client-full-history"><h3>Client history â€” full details</h3>
- <div class="hist-filter">${filters.map(([v,l])=>`<button class="btn ${histFilter===v?'small':'ghost small'}" onclick="setHistFilter('${v}')">${l}</button>`).join('')}</div>
- <div class="list">${ev.map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="caseDetail('${e.case}')"`:''}><span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> â€” ${esc(e.text)}</div></div>`).join('')||'<div class="empty">No history for this filter.</div>'}</div></div>`}
-const _clientDetailNew=clientDetail;
-clientDetail=function(id){_clientDetailNew(id);const c=DB.clients.find(x=>x.id===id);if(!c)return;ensureNew();
- const d=$('#drawer');if(!d||d.querySelector('#client-expenses'))return;
- const wrap=document.createElement('div');
- const ms=DB.meetings.filter(m=>m.client===id).sort((a,b)=>a.date.localeCompare(b.date));
- wrap.innerHTML=clientExpenseSection(c)+`<div id="client-meetings"><h3>Meeting appointments</h3>
- <div class="list">${ms.map(m=>`<div class="item clickable" onclick="meetingDetail('${m.id}')"><div><b>${fmt(m.date)} ${esc(m.time)}</b> Â· ${esc(m.purpose)}<div class="mut">${esc(m.place)} Â· with ${esc(m.with||'â€”')}</div></div><span class="sp"></span><span class="pill ${m.status==='Upcoming'?'warn':'grey'}">${esc(m.status)}</span></div>`).join('')||'<div class="empty">No meetings yet.</div>'}</div>
- <button class="btn ghost small" style="margin-top:10px" onclick="meetingForm('${c.id}')">+ Schedule meeting</button></div>`
- +clientHistorySection(c);
- d.appendChild(wrap)};
-/* workload: who has what pending */
-function pendingFor(name){const t=todayISO();
- const tasks=DB.tasks.filter(x=>x.assignee===name&&x.status!=='Done');
- const cases=DB.cases.filter(k=>k.handler===name&&k.status==='Running'&&!k.archived);
- const dls=cases.flatMap(k=>(k.deadlines||[]).filter(d=>!d.done).map(d=>({k,d})));
- return{tasks,cases,dls,overdue:tasks.filter(x=>x.due<t).length+dls.filter(x=>x.d.date<t).length}}
-window.personDetail=function(name){ensureNew();const p=pendingFor(name);const s=DB.staff.find(x=>x.name===name);
- openDrawer(`<div class="row"><span class="pill">${esc(s?s.role:'Team')}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <h2>${esc(name)}</h2><p class="mut">Pending work: <b>${p.tasks.length} tasks</b> Â· ${p.cases.length} running cases Â· ${p.dls.length} deadlines Â· <b>${p.overdue} overdue</b></p>
- <h3>Pending tasks</h3><div class="list">${p.tasks.map(x=>`<div class="item clickable" onclick="${x.case?`caseDetail('${x.case}')`:`taskDetail('${x.id}')`}"><div><b>${esc(x.title)}</b><div class="mut">Due ${fmt(x.due)} Â· ${esc(x.status)}${x.case?' Â· '+esc(caseLabel(caseById(x.case))):''}</div></div><span class="sp"></span><span class="pill ${x.due<todayISO()?'bad':'warn'}">${x.due<todayISO()?'Overdue':'Pending'}</span></div>`).join('')||'<div class="empty">No pending tasks. ğŸ‰</div>'}</div>
- <h3>Cases as Counsel</h3><div class="list">${p.cases.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(clientName(k.client))} Â· Next ${k.next?fmt(k.next):'needs date'} Â· ${esc(k.nextAction||'')}</div></div></div>`).join('')||'<div class="empty">No running cases.</div>'}</div>
- <h3>Deadlines</h3><div class="list">${p.dls.map(({k,d})=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(d.label)}</b><div class="mut">${esc(caseLabel(k))} Â· ${fmt(d.date)}</div></div><span class="sp"></span><button class="btn ghost small" onclick="event.stopPropagation();deadlineDone('${k.id}','${d.id}');personDetail('${esc(name)}')">Mark done</button></div>`).join('')||'<div class="empty">No open deadlines.</div>'}</div>`)};
-function workloadBoard(){ensureNew();
- const names=[...new Set([...DB.staff.map(s=>s.name),...DB.team.map(m=>m.name),...DB.cases.map(k=>k.handler).filter(Boolean)])];
- return `<h2>Who has what work pending</h2><div class="workload">${names.map(n=>{const p=pendingFor(n);
-  return `<div class="card clickable" onclick="personDetail('${esc(n)}')"><h3>${esc(n)}</h3>
-  <p class="mut" style="margin:4px 0">${p.tasks.length} pending tasks Â· ${p.cases.length} cases Â· ${p.dls.length} deadlines</p>
-  <span class="pill ${p.overdue?'bad':'ok'}">${p.overdue?p.overdue+' overdue':'Nothing overdue'}</span></div>`}).join('')}</div>`}
-const _workNew=VIEWS.work;VIEWS.work=function(){ensureNew();return workloadBoard()+_workNew()};
-const _chamberNew=VIEWS.chamber;VIEWS.chamber=function(){ensureNew();return workloadBoard()+_chamberNew()};
-/* deadlines page */
-VIEWS.deadlines=function(){ensureNew();const t=todayISO();
- let items=DB.cases.flatMap(k=>(k.deadlines||[]).map(d=>({k,d})));
- if(dlCounsel!=='all')items=items.filter(x=>x.k.handler===dlCounsel);
- if(dlStatus==='open')items=items.filter(x=>!x.d.done);
- if(dlStatus==='overdue')items=items.filter(x=>!x.d.done&&x.d.date<t);
- if(dlStatus==='done')items=items.filter(x=>x.d.done);
- items=items.filter(x=>matchQ(x.d.label+' '+caseLabel(x.k)+' '+clientName(x.k.client)+' '+(x.k.handler||'')))
-  .sort((a,b)=>(a.d.done-b.d.done)||a.d.date.localeCompare(b.d.date));
- const counsel=[...new Set(DB.cases.map(k=>k.handler).filter(Boolean))];
- const lvl=d=>d.done?['Done','ok']:d.date<t?['Overdue','bad']:d.date<=addDays(t,2)?['Critical','bad']:d.date<=addDays(t,7)?['Warn','warn']:['OK','ok'];
- return `<div class="row"><h2 style="margin:0">Deadlines for all</h2><span class="sp"></span>
- <select style="flex:0 1 200px" onchange="dlCounsel=this.value;render()"><option value="all">All counsel</option>${counsel.map(n=>`<option ${dlCounsel===n?'selected':''}>${esc(n)}</option>`).join('')}</select>
- <select style="flex:0 1 170px" onchange="dlStatus=this.value;render()">${[['open','Open'],['overdue','Overdue'],['done','Done'],['all','All']].map(([v,l])=>`<option value="${v}" ${dlStatus===v?'selected':''}>${l}</option>`).join('')}</select>
- <button class="btn small" onclick="deadlineForm()">+ Add deadline</button></div>
- <div class="grid" style="margin-top:16px">
- <div class="card kpi clickable" onclick="dlStatus='open';render()"><b>${DB.cases.flatMap(k=>(k.deadlines||[]).filter(d=>!d.done)).length}</b><span>Open deadlines</span></div>
- <div class="card kpi clickable" onclick="dlStatus='overdue';render()"><b>${DB.cases.flatMap(k=>(k.deadlines||[]).filter(d=>!d.done&&d.date<t)).length}</b><span>Overdue</span></div>
- <div class="card kpi clickable" onclick="dlStatus='done';render()"><b>${DB.cases.flatMap(k=>(k.deadlines||[]).filter(d=>d.done)).length}</b><span>Done</span></div></div>
- <div class="list">${items.map(({k,d})=>{const[l,cls]=lvl(d);return `<div class="item clickable" onclick="caseDetail('${k.id}')">
-  <span class="pill ${cls}">${l} Â· ${fmt(d.date)}</span><div><b>${esc(d.label)}</b>
-  <div class="mut">${esc(caseLabel(k))} Â· ${esc(clientName(k.client))} Â· Counsel ${esc(k.handler||'â€”')}</div></div>
-  <span class="sp"></span>${d.done?'':`<button class="btn small" onclick="event.stopPropagation();deadlineDone('${k.id}','${d.id}')">Mark done</button>`}</div>`}).join('')||'<div class="empty">No deadlines for these filters.</div>'}</div>`};
-window.deadlineForm=function(){ensureNew();
- $('#dlg2body').innerHTML=`<h2>Add deadline</h2><form id="dlform" style="padding:0">
- <label class="full">Case<select id="dlf-case">${DB.cases.filter(k=>k.status==='Running').map(k=>`<option value="${k.id}">${esc(caseLabel(k))} â€” ${esc(clientName(k.client))}</option>`).join('')}</select></label>
- <label class="full">Deadline label<input id="dlf-label" required placeholder="Limitation / filing / compliance"></label>
- <label>Date<input id="dlf-date" type="date" value="${addDays(todayISO(),7)}"></label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Save deadline</button></div></form>`;
- $('#dlform').onsubmit=e=>{e.preventDefault();const k=caseById($('#dlf-case').value);if(!k)return;
-  k.deadlines=k.deadlines||[];k.deadlines.push({id:uid('dl'),label:$('#dlf-label').value.trim(),date:$('#dlf-date').value,done:false});
-  logActivity('Added deadline '+$('#dlf-label').value.trim()+' '+fmt($('#dlf-date').value),k.id,k.client);
-  save();$('#dlg2').close();render();toast('Deadline added')};
- $('#dlg2').showModal()};
-/* meetings */
-window.meetingForm=function(clientId){ensureNew();
- $('#dlg2body').innerHTML=`<h2>Schedule meeting appointment</h2><form id="mtform" style="padding:0">
- <label>Client<select id="mt-client">${DB.clients.map(c=>`<option value="${c.id}" ${c.id===clientId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
- <label>With<select id="mt-with">${DB.staff.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>
- <label>Date<input id="mt-date" type="date" value="${addDays(todayISO(),1)}"></label>
- <label>Time<input id="mt-time" type="time" value="16:00"></label>
- <label>Place<input id="mt-place" value="Chamber"></label>
- <label>Case (optional)<select id="mt-case"><option value="">â€”</option>${DB.cases.map(k=>`<option value="${k.id}">${esc(caseLabel(k))}</option>`).join('')}</select></label>
- <label class="full">Purpose<input id="mt-purpose" required placeholder="Hearing preparation / document review"></label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Schedule meeting</button></div></form>`;
- $('#mtform').onsubmit=e=>{e.preventDefault();
-  const m={id:uid('mt'),client:$('#mt-client').value,case:$('#mt-case').value,date:$('#mt-date').value,time:$('#mt-time').value,place:$('#mt-place').value.trim(),purpose:$('#mt-purpose').value.trim(),status:'Upcoming',with:$('#mt-with').value};
-  DB.meetings.push(m);logActivity('Scheduled meeting '+fmt(m.date)+' '+m.time+' â€” '+m.purpose,m.case,m.client);
-  save();$('#dlg2').close();page='meetings';render();toast('Meeting scheduled')};
- $('#dlg2').showModal()};
-window.meetingDetail=function(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;ensureNew();
- openDrawer(`<div class="row"><span class="pill ${m.status==='Upcoming'?'warn':'grey'}">${esc(m.status)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <h2>Meeting â€” ${esc(clientName(m.client))}</h2>
- <dl class="kv"><dt>When</dt><dd>${fmt(m.date)} at ${esc(m.time)}</dd><dt>Place</dt><dd>${esc(m.place)}</dd>
- <dt>With</dt><dd>${esc(m.with||'â€”')}</dd><dt>Purpose</dt><dd>${esc(m.purpose)}</dd>
- <dt>Case</dt><dd>${m.case?esc(caseLabel(caseById(m.case))):'â€”'}</dd></dl>
- <div class="row"><button class="btn small" onclick="meetingNotify('${m.id}')">ğŸ”” Notify client (WhatsApp)</button>
- ${m.status==='Upcoming'?`<button class="btn ghost small" onclick="meetingStatus('${m.id}','Done')">Mark done</button>
- <button class="btn ghost small" onclick="meetingStatus('${m.id}','Cancelled')">Cancel meeting</button>`:''}
- ${m.case?`<button class="btn ghost small" onclick="caseDetail('${m.case}')">Open case</button>`:''}
- <button class="btn ghost small" onclick="clientDetail('${m.client}')">View client</button></div>`)};
-window.meetingStatus=function(id,s){const m=DB.meetings.find(x=>x.id===id);if(!m)return;m.status=s;
- logActivity('Meeting '+s.toLowerCase()+': '+m.purpose+' '+fmt(m.date),m.case,m.client);save();render();meetingDetail(id);toast('Meeting '+s)};
-window.meetingNotify=function(id){const m=DB.meetings.find(x=>x.id===id);if(!m)return;
- const c=DB.clients.find(x=>x.id===m.client);const text='Assalamu alaikum '+clientName(m.client)+', reminder: meeting on '+fmt(m.date)+' at '+m.time+' at '+m.place+' regarding '+m.purpose+'. â€” MindCRM Legal Chamber';
- DB.notifications.push({id:uid('n'),at:todayISO(),channel:'WhatsApp',to:clientName(m.client),template:'Meeting appointment',case:m.case||'',client:m.client,text});
- logActivity('Sent WhatsApp meeting reminder to '+clientName(m.client),m.case,m.client);save();
- const phone=(c&&c.phone||'').replace(/\D/g,'');const intl=phone.startsWith('880')?phone:'880'+phone.replace(/^0/,'');
- try{window.open('https://wa.me/'+intl+'?text='+encodeURIComponent(text),'_blank')}catch(e){}
- toast('WhatsApp meeting reminder opened â€” logged')};
-VIEWS.meetings=function(){ensureNew();const t=todayISO();
- const up=DB.meetings.filter(m=>m.status==='Upcoming'&&matchQ(m.purpose+' '+clientName(m.client))).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- const past=DB.meetings.filter(m=>m.status!=='Upcoming').sort((a,b)=>b.date.localeCompare(a.date));
- const row=m=>`<div class="item clickable" onclick="meetingDetail('${m.id}')"><span class="pill ${m.date===t?'bad':m.status==='Upcoming'?'warn':'grey'}">${fmt(m.date)} ${esc(m.time)}</span>
-  <div><b>${esc(clientName(m.client))}</b> Â· ${esc(m.purpose)}<div class="mut">${esc(m.place)} Â· with ${esc(m.with||'â€”')}${m.case?' Â· '+esc(caseLabel(caseById(m.case))):''}</div></div>
-  <span class="sp"></span><span class="pill grey">${esc(m.status)}</span>
-  ${m.status==='Upcoming'?`<button class="btn small" onclick="event.stopPropagation();meetingNotify('${m.id}')">Notify client</button>`:''}</div>`;
- return `<div class="row"><h2 style="margin:0">Meeting appointments</h2><span class="sp"></span><button class="btn small" onclick="meetingForm('')">+ Schedule meeting</button></div>
- <h2>Upcoming (${up.length})</h2><div class="list">${up.map(row).join('')||'<div class="empty">No upcoming meetings.</div>'}</div>
- <h2>Past / cancelled</h2><div class="list">${past.map(row).join('')||'<div class="empty">No past meetings.</div>'}</div>`};
-/* HR */
-window.markAttendance=function(name,status){ensureNew();const t=todayISO();
- DB.attendance[t]=DB.attendance[t]||{};DB.attendance[t][name]=status;
- logActivity('Attendance '+status+': '+name,'','');save();render();toast(name+' marked '+status)};
-window.leaveDecision=function(id,s){const l=DB.leaveRequests.find(x=>x.id===id);if(!l)return;l.status=s;
- logActivity('Leave '+s.toLowerCase()+': '+l.name+' '+fmt(l.from)+'â€“'+fmt(l.to),'','');save();render();toast('Leave '+s)};
-window.leaveForm=function(){ensureNew();
- $('#dlg2body').innerHTML=`<h2>Leave request</h2><form id="lvform" style="padding:0">
- <label>Staff<select id="lv-name">${DB.staff.map(s=>`<option>${esc(s.name)}</option>`).join('')}</select></label>
- <label>Reason<input id="lv-reason" required></label>
- <label>From<input id="lv-from" type="date" value="${addDays(todayISO(),1)}"></label>
- <label>To<input id="lv-to" type="date" value="${addDays(todayISO(),1)}"></label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button><button class="btn">Submit request</button></div></form>`;
- $('#lvform').onsubmit=e=>{e.preventDefault();
-  DB.leaveRequests.push({id:uid('lv'),name:$('#lv-name').value,from:$('#lv-from').value,to:$('#lv-to').value,reason:$('#lv-reason').value.trim(),status:'Pending'});
-  save();$('#dlg2').close();render();toast('Leave request submitted')};
- $('#dlg2').showModal()};
-window.staffDetail=function(name){ensureNew();const s=DB.staff.find(x=>x.name===name);if(!s)return;const p=pendingFor(name);
- openDrawer(`<div class="row"><span class="pill">${esc(s.role)}</span><span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <h2>${esc(s.name)}</h2><dl class="kv"><dt>Role</dt><dd>${esc(s.role)}</dd><dt>Phone</dt><dd>${esc(s.phone||'â€”')}</dd>
- <dt>Joined</dt><dd>${s.joined?fmt(s.joined):'â€”'}</dd><dt>Attendance today</dt><dd>${esc((DB.attendance[todayISO()]||{})[name]||'Not marked')}</dd>
- ${canFees()?`<dt>Monthly salary</dt><dd>${money(s.salary)}</dd>`:''}
- <dt>Pending work</dt><dd>${p.tasks.length} tasks Â· ${p.cases.length} cases Â· ${p.overdue} overdue</dd></dl>
- <div class="row"><button class="btn small" onclick="personDetail('${esc(name)}')">View pending work</button>
- <button class="btn ghost small" onclick="markAttendance('${esc(name)}','Present')">Present</button>
- <button class="btn ghost small" onclick="markAttendance('${esc(name)}','Absent')">Absent</button>
- <button class="btn ghost small" onclick="markAttendance('${esc(name)}','Leave')">Leave</button></div>`)};
-VIEWS.hr=function(){ensureNew();const t=todayISO();const att=DB.attendance[t]||{};
- const present=DB.staff.filter(s=>att[s.name]==='Present').length;
- return `<div class="row"><h2 style="margin:0">HR â€” staff, attendance, leave, payroll</h2><span class="sp"></span>
- <button class="btn small" onclick="leaveForm()">+ Leave request</button></div>
- <div class="grid" style="margin-top:16px">
- <div class="card kpi clickable" onclick="page='hr';render()"><b>${DB.staff.length}</b><span>Staff</span></div>
- <div class="card kpi"><b>${present}/${DB.staff.length}</b><span>Present today</span></div>
- <div class="card kpi"><b>${DB.leaveRequests.filter(l=>l.status==='Pending').length}</b><span>Leave pending</span></div>
- <div class="card kpi"><b>${canFees()?money(DB.staff.reduce((s,x)=>s+(x.salary||0),0)):'â€¢â€¢â€¢'}</b><span>Monthly payroll (owner-private)</span></div></div>
- <h2>Staff &amp; attendance today â€” ${fmt(t)}</h2><div class="list">
- ${DB.staff.map(s=>`<div class="item clickable" onclick="staffDetail('${esc(s.name)}')"><div><b>${esc(s.name)}</b>
-  <div class="mut">${esc(s.role)}${canFees()?' Â· Salary '+money(s.salary):''} Â· ${pendingFor(s.name).tasks.length} pending tasks</div></div>
-  <span class="sp"></span><span class="pill ${att[s.name]==='Present'?'ok':att[s.name]==='Absent'?'bad':'warn'}">${esc(att[s.name]||'Not marked')}</span>
-  ${['Present','Absent','Leave'].map(x=>`<button class="btn ghost small" onclick="event.stopPropagation();markAttendance('${esc(s.name)}','${x}')">${x}</button>`).join('')}</div>`).join('')}</div>
- <h2>Leave requests</h2><div class="list">
- ${DB.leaveRequests.slice().reverse().map(l=>`<div class="item clickable" onclick="staffDetail('${esc(l.name)}')"><div><b>${esc(l.name)}</b>
-  <div class="mut">${fmt(l.from)} â€“ ${fmt(l.to)} Â· ${esc(l.reason)}</div></div><span class="sp"></span>
-  <span class="pill ${l.status==='Approved'?'ok':l.status==='Rejected'?'bad':'warn'}">${esc(l.status)}</span>
-  ${l.status==='Pending'?`<button class="btn small" onclick="event.stopPropagation();leaveDecision('${l.id}','Approved')">Approve</button>
-  <button class="btn ghost small" onclick="event.stopPropagation();leaveDecision('${l.id}','Rejected')">Reject</button>`:''}</div>`).join('')||'<div class="empty">No leave requests.</div>'}</div>
- <h2>Payroll summary</h2>${canFees()?`<div class="list">${DB.staff.map(s=>`<div class="item clickable" onclick="staffDetail('${esc(s.name)}')"><b>${esc(s.name)}</b><span class="mut">${esc(s.role)}</span><span class="sp"></span><b>${money(s.salary)}</b></div>`).join('')}
- <div class="item"><b>Total monthly payroll</b><span class="sp"></span><b>${money(DB.staff.reduce((s,x)=>s+(x.salary||0),0))}</b></div></div>`
- :'<div class="empty">Payroll is visible to the Owner only.</div>'}`};
-/* archive tab on Files */
-const _filesNew=VIEWS.files;
-VIEWS.files=function(){ensureNew();
- const tabs=`<div class="chips"><button class="${filesTab==='active'?'on':''}" onclick="filesTab='active';render()">Active files</button>
- <button class="${filesTab==='archive'?'on':''}" onclick="filesTab='archive';render()">Archive (${DB.cases.filter(k=>k.archived).length+DB.files.filter(f=>f.archived).length})</button></div>`;
- if(filesTab!=='archive')return tabs+_filesNew();
- const q=archiveQ.toLowerCase();
- const ac=DB.cases.filter(k=>k.archived&&(!q||(caseLabel(k)+' '+clientName(k.client)).toLowerCase().includes(q)));
- const af=DB.files.filter(f=>f.archived&&(!q||(f.no+' '+f.place+' '+caseLabel(caseById(f.case))).toLowerCase().includes(q)));
- return tabs+`<div class="row"><h2 style="margin:0">Archive â€” files &amp; cases</h2><span class="sp"></span>
- <input placeholder="Search archiveâ€¦" value="${esc(archiveQ)}" style="flex:0 1 260px" oninput="archiveQ=this.value;render()"></div>
- <h2>Archived cases (${ac.length})</h2><div class="list">${ac.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b>
- <div class="mut">${esc(clientName(k.client))} Â· ${esc(k.status)} Â· ${esc(k.locker||'')}</div></div><span class="sp"></span>
- <span class="pill grey">Archive</span><button class="btn ghost small" onclick="event.stopPropagation();toggleArchiveCase('${k.id}')">Unarchive</button></div>`).join('')||'<div class="empty">No archived cases match.</div>'}</div>
- <h2>Archived files (${af.length})</h2><div class="list">${af.map(f=>`<div class="item clickable" onclick="caseDetail('${f.case}')"><b>${esc(f.no)}</b>
- <span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)} Â· ${esc(f.status)}</span><span class="sp"></span>
- <button class="btn ghost small" onclick="event.stopPropagation();toggleArchiveFile('${f.id}')">Unarchive file</button></div>`).join('')||'<div class="empty">No archived files match.</div>'}</div>
- <h2>Active files â€” archive from here</h2><div class="list">${DB.files.filter(f=>!f.archived).map(f=>`<div class="item clickable" onclick="caseDetail('${f.case}')"><b>${esc(f.no)}</b>
- <span>${esc(caseLabel(caseById(f.case)))}</span><span class="mut">${esc(f.place)}</span><span class="sp"></span>
- <button class="btn ghost small" onclick="event.stopPropagation();toggleArchiveFile('${f.id}')">Archive file</button></div>`).join('')}</div>`};
-/* reports: client expenses kind */
-const _reportDataNew=reportData;
-reportData=function(){ensureNew();
- if(repType==='expenses'){const rows=DB.expenses.filter(e=>e.date>=repFrom&&e.date<=repTo)
-   .sort((a,b)=>b.date.localeCompare(a.date))
-   .map(e=>[clientName(e.client),caseLabel(caseById(e.case)),e.kind,fmt(e.date),e.by||'â€”',rawMoney(e.amount),e.note||'']);
-  return{title:'Client expenses',cols:['Client','Case','Expense type','Date','Paid by','Amount','Note'],rows}}
- return _reportDataNew()};
-const _reportsNew=VIEWS.reports;
-VIEWS.reports=function(){ensureNew();let html=_reportsNew();
- html=html.replace('<option value="monthly">','<option value="expenses" '+(repType==='expenses'?'selected':'')+'>Client expenses</option><option value="monthly">');
- if(repType==='expenses')html=html.replace(/<option value="register" selected>/,'<option value="register">');
- return html};
-/* client dashboard + gateway */
-function dashClientId(){if(SESSION&&SESSION.role==='Client'&&SESSION.clientId)return SESSION.clientId;
- return dashClient||(DB.clients[0]&&DB.clients[0].id)||''}
-window.setDashClient=id=>{dashClient=id;render()};
-VIEWS.clientdash=function(){ensureNew();const cid=dashClientId();const c=DB.clients.find(x=>x.id===cid);
- if(!c)return '<div class="empty">No client selected.</div>';
- const ks=DB.cases.filter(k=>k.client===cid);ks.forEach(ensureBillingCase);
- const due=ks.reduce((s,k)=>s+caseDue(k),0),exp=expTotal(expForClient(cid));
- const upcoming=ks.filter(k=>k.status==='Running'&&k.next).sort((a,b)=>a.next.localeCompare(b.next));
- const meetings=DB.meetings.filter(m=>m.client===cid&&m.status==='Upcoming').sort((a,b)=>a.date.localeCompare(b.date));
- const hist=clientHistoryEvents(c).slice(0,12);
- return `<div class="row"><h2 style="margin:0">Client dashboard â€” ${esc(c.name)}</h2><span class="sp"></span>
- ${SESSION&&SESSION.role==='Client'?'<span class="pill ok">Signed in as client</span>':
- `<label style="flex:0 1 240px">Preview as client<select onchange="setDashClient(this.value)">${DB.clients.map(x=>`<option value="${x.id}" ${x.id===cid?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`}</div>
- <div class="grid" style="margin-top:16px">
- <div class="card kpi clickable" onclick="page='clientdash';render()"><b>${ks.filter(k=>k.status==='Running').length}</b><span>My running cases</span></div>
- <div class="card kpi"><b>${upcoming.length?fmt(upcoming[0].next):'â€”'}</b><span>Next hearing</span></div>
- <div class="card kpi"><b>${rawMoney(due)}</b><span>Payment due</span></div>
- <div class="card kpi"><b>${rawMoney(exp)}</b><span>Case expenses</span></div></div>
- ${due>0?`<div class="card" style="margin-bottom:16px"><div class="row"><div><h3 style="margin:0">Payment due ${rawMoney(due)}</h3>
- <div class="mut">Pay online by bKash, card or bank. <span class="pill warn">Gateway demo</span></div></div>
- <span class="sp"></span><button class="btn" onclick="gatewayPay('${cid}')">Pay now</button></div></div>`
- :'<div class="card" style="margin-bottom:16px"><b>No payment due.</b> <span class="mut">Thank you â€” your account is clear.</span></div>'}
- <h2>My cases</h2><div class="list">${ks.map(k=>{const miss=(k.checklist||[]).filter(d=>!d.done);
-  return `<div class="item clickable" onclick="caseDetail('${k.id}')"><div><b>${esc(caseLabel(k))}</b> <span class="pill">${esc(k.category||'Active')}</span>
-  <div class="mut">Counsel ${esc(k.handler||'â€”')} Â· Next hearing ${k.next?fmt(k.next)+' ('+esc(k.purpose||'')+')':'to be fixed'} Â· Documents ${miss.length?miss.length+' needed: '+miss.map(d=>esc(d.name)).join(', '):'complete âœ“'} Â· Due ${rawMoney(caseDue(k))}</div></div>
-  <span class="sp"></span>${caseDue(k)>0?`<button class="btn small" onclick="event.stopPropagation();gatewayPay('${cid}','${k.id}')">Pay now</button>`:''}</div>`}).join('')||'<div class="empty">No cases yet.</div>'}</div>
- <h2>Upcoming hearings &amp; meetings</h2><div class="list">
- ${upcoming.map(k=>`<div class="item clickable" onclick="caseDetail('${k.id}')"><span class="pill warn">${fmt(k.next)}</span><div><b>${esc(caseLabel(k))}</b><div class="mut">${esc(k.purpose||'')} Â· ${esc(k.bench||'')}</div></div></div>`).join('')}
- ${meetings.map(m=>`<div class="item clickable" onclick="meetingDetail('${m.id}')"><span class="pill">${fmt(m.date)} ${esc(m.time)}</span><div><b>Meeting</b> Â· ${esc(m.purpose)}<div class="mut">${esc(m.place)} Â· with ${esc(m.with||'â€”')}</div></div></div>`).join('')}
- ${(!upcoming.length&&!meetings.length)?'<div class="empty">Nothing upcoming.</div>':''}</div>
- <h2>My history</h2><div class="list">${hist.map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="caseDetail('${e.case}')"`:''}><span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> â€” ${esc(e.text)}</div></div>`).join('')||'<div class="empty">No history yet.</div>'}</div>`};
-let gwMethod='bKash';
-window.gwPick=function(m,btn){gwMethod=m;document.querySelectorAll('.gw-methods button').forEach(b=>b.classList.toggle('on',b===btn))};
-window.gatewayPay=function(clientId,caseId){ensureNew();
- const ks=DB.cases.filter(k=>k.client===clientId&&(!caseId||k.id===caseId)&&caseDue(k)>0);
- if(!ks.length){toast('No payment due');return}
- const k=ks[0],due=caseDue(k);gwMethod='bKash';
- $('#dlg2body').innerHTML=`<h2>Online payment</h2>
- <p class="mut">${esc(caseLabel(k))} Â· ${esc(clientName(clientId))} Â· Outstanding <b>${rawMoney(due)}</b></p>
- <p><span class="pill warn">Gateway demo</span> <span class="mut">Checkout flow preview â€” live gateway (bKash / card / bank) connects at deployment. No real money moves in this demo.</span></p>
- <div class="gw-methods">
- <button class="on" onclick="gwPick('bKash',this)">ğŸ“± bKash</button>
- <button onclick="gwPick('card',this)">ğŸ’³ Card</button>
- <button onclick="gwPick('bank',this)">ğŸ¦ Bank</button></div>
- <form id="gwform" style="padding:0">
- <label class="full">Amount (à§³)<input id="gw-amount" type="number" min="1" max="${due}" value="${due}" required></label>
- <label class="full">Mobile / card / account reference<input id="gw-ref" placeholder="01XXXXXXXXX or last 4 digits"></label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
- <button class="btn">Confirm payment (demo)</button></div></form>`;
- $('#gwform').onsubmit=e=>{e.preventDefault();const amount=+$('#gw-amount').value;
-  if(!(amount>0)){toast('Enter amount');return}
-  if(amount>due){toast('Amount exceeds outstanding '+rawMoney(due));return}
-  ensureBillingCase(k);
-  const inv=(k.invoices||[]).find(x=>invoicePaid(k,x.id)<x.amount);
-  const pay={id:uid('pay'),date:todayISO(),amount,method:'gateway-'+gwMethod.toLowerCase(),ref:($('#gw-ref').value.trim()||'Gateway demo')+' Â· GW-'+Date.now().toString(36).toUpperCase(),invoiceId:inv?inv.id:''};
-  k.payments.push(pay);k.feeReceived=billTotals(k).paid;
-  DB.paymentRequests.push({id:uid('pr'),client:clientId,case:k.id,amount,method:gwMethod,status:'Paid (gateway demo)',at:todayISO(),ref:pay.ref});
-  logActivity('Client paid online ('+gwMethod+', gateway demo) '+rawMoney(amount),k.id,clientId);
-  save();render();
-  $('#dlg2body').innerHTML=`<h2>âœ… Payment recorded (gateway demo)</h2>
-  <p>${rawMoney(amount)} via ${esc(gwMethod)} for ${esc(caseLabel(k))}.<br>
-  Reference: ${esc(pay.ref)}<br>Remaining due: <b>${rawMoney(caseDue(k))}</b></p>
-  <p class="mut">Demo checkout â€” no real money moved. Live gateway receipt will be issued here after integration.</p>
-  <div class="row" style="justify-content:flex-end"><button class="btn ghost" onclick="printReceipt('${k.id}','${pay.id}')">Print receipt</button>
-  <button class="btn" onclick="document.querySelector('#dlg2').close()">Done</button></div>`;
-  toast('Payment recorded (gateway demo)')};
- $('#dlg2').showModal()};
-/* client login role */
-const chips=document.querySelector('#rolechips');
-if(chips&&!chips.querySelector('[data-role="Client"]')){
- const b=document.createElement('button');b.dataset.role='Client';b.textContent='Client';
- b.onclick=()=>pickRole(b);chips.appendChild(b);
- const sel=document.createElement('label');sel.id='loginclient-wrap';sel.style.display='none';
- sel.innerHTML='Select client<select id="loginclient"></select>';
- chips.after(sel)}
-function fillLoginClients(){const s=$('#loginclient');if(!s)return;ensureNew();
- s.innerHTML=DB.clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
-fillLoginClients();
-const _pickRoleNew=pickRole;
-pickRole=function(b){_pickRoleNew(b);const r=b.dataset.role;
- const wrap=$('#loginclient-wrap');if(wrap)wrap.style.display=r==='Client'?'grid':'none';
- if(r==='Client'){fillLoginClients();$('#loginemail').value='client@chamber.example'}};
-const _doLoginNew=doLogin;
-doLogin=function(){const role=document.querySelector('#rolechips button.on')?.dataset.role;
- _doLoginNew();if(!SESSION)return;
- if(role==='Client'){ensureNew();const cid=($('#loginclient')||{}).value||(DB.clients[0]||{}).id;
-  SESSION.clientId=cid;SESSION.name=clientName(cid)+' (Client)';
-  sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));
-  page='clientdash';applySession();render();toast('Welcome, '+clientName(cid))}};
-const _applySessionNew=applySession;
-applySession=function(){_applySessionNew();
- document.body.classList.toggle('client-mode',!!(SESSION&&SESSION.role==='Client'))};
-/* render: ensure + client restriction + category DOM filter */
-const _renderNew=render;
-render=function(){ensureNew();
- if(SESSION&&SESSION.role==='Client'&&!['clientdash','meetings'].includes(page))page='clientdash';
- _renderNew();
- if((page==='command')&&catFilter!=='All'){
-  document.querySelectorAll('#view table tr.clickable').forEach(tr=>{
-   const m=(tr.getAttribute('onclick')||'').match(/caseDetail\('([^']+)'\)/);
-   if(m){const k=caseById(m[1]);if(k&&(k.category||'Active')!==catFilter)tr.style.display='none'}})}
- applySession()};
-ensureNew();
-})();
-
-/* Sign-in must always work: Enter key submits; a render failure from legacy
-   saved data is caught, data sanitized + retried, and any remaining error is
-   shown on the login card instead of silently doing nothing. */
-(function(){
- const _login=doLogin;
- doLogin=function(){
-  const err=$('#loginerr');if(err)err.textContent='';
-  try{_login()}catch(e){
-   try{sanitizeDB();if(SESSION){applySession();render();toast('Welcome, '+SESSION.name);return}}catch(e2){}
-   if(SESSION){applySession();
-    const v=$('#view');if(v)v.innerHTML='<div class="card"><h2>Workspace data needs repair</h2><p class="mut">Signed in, but saved workspace data could not be displayed. Reset to starting data to continue â€” export a backup first if you can.</p><button class="btn" onclick="resetData()">Reset workspace</button></div>';
-    toast('Signed in â€” workspace data needs repair');return}
-   if(err)err.textContent='Sign-in failed: '+((e&&e.message)||e)+' â€” try Reset workspace or clear site data.'}};
- ['#loginemail','#loginpass','#loginclient'].forEach(sel=>{
-  const el=$(sel);if(el)el.addEventListener('keydown',e=>{
-   if(e.key==='Enter'){e.preventDefault();doLogin()}})});
-})();
-
-applyTheme();
-
-applySession();
-try{render()}catch(e){try{sanitizeDB();render()}catch(e2){
- const err=$('#loginerr');if(err&&!SESSION)err.textContent='Workspace data could not load â€” sign in to repair, or clear site data.'}}
-;
-/* ===== Members & Access â€” full RBAC =====
-   Owner/Admin adds members from the dashboard and chooses per-module
-   view/create/edit/delete + special permissions per member. Role presets
-   fill the matrix; every member can be customized. Enforcement: nav +
-   page guard, fees masking, major action buttons disabled. */
-(function(){
-const RBAC_MODULES=[['oneview','One View'],['cases','Cases'],['diary','Diary'],['clients','Clients'],
- ['files','Files'],['billing','Billing'],['expenses','Expenses'],['hr','HR'],['meetings','Meetings'],
- ['deadlines','Deadlines'],['reports','Reports'],['reminders','Reminders'],['archive','Archive'],
- ['settings','Settings / Members']];
-const RBAC_ACTIONS=['view','create','edit','delete'];
-const RBAC_SPECIAL=[['fees','See fees & billing amounts'],['payroll','See payroll / salaries'],
- ['export','Export / print reports'],['notify','Notify clients'],['approveLeave','Approve leave']];
-const RBAC_ROLES=['Owner','Admin','Counsel','Junior','Clerk','Accountant','Viewer','Client'];
-const PAGE_MODULE={command:'oneview',today:'oneview',activity:'oneview',diary:'diary',courtlists:'diary',
- cases:'cases',matters:'cases',work:'cases',clients:'clients',clientdash:'clients',files:'files',
- chamber:'settings',reminders:'reminders',reports:'reports',deadlines:'deadlines',meetings:'meetings',
- hr:'hr',members:'settings'};
-const blankPerms=()=>{const p={special:{}};RBAC_MODULES.forEach(([m])=>p[m]={view:false,create:false,edit:false,delete:false});
- RBAC_SPECIAL.forEach(([s])=>p.special[s]=false);return p};
-function presetPerms(role){const p=blankPerms();
- const set=(mods,acts)=>mods.forEach(m=>acts.forEach(a=>{if(p[m])p[m][a]=true}));
- const spec=list=>list.forEach(s=>p.special[s]=true);
- if(role==='Owner'||role==='Admin'){RBAC_MODULES.forEach(([m])=>RBAC_ACTIONS.forEach(a=>p[m][a]=true));
-  RBAC_SPECIAL.forEach(([s])=>p.special[s]=true);return p}
- if(role==='Counsel'){set(['oneview','cases','diary','clients','files','meetings','deadlines','reminders','reports','archive'],['view','create','edit']);
-  set(['billing','expenses','hr'],['view']);spec(['export','notify'])}
- else if(role==='Junior'){set(['oneview','cases','diary','clients','files','deadlines','meetings','reminders'],['view','create','edit']);
-  set(['archive'],['view']);spec(['notify'])}
- else if(role==='Clerk'){set(['oneview','diary','cases','clients','files','deadlines','reminders','archive'],['view','create','edit']);
-  spec(['notify'])}
- else if(role==='Accountant'){set(['oneview','clients','billing','expenses','reports','reminders'],['view','create','edit']);
-  set(['cases'],['view']);spec(['fees','export','notify'])}
- else if(role==='Viewer'){set(['oneview','cases','diary','clients','files','reports','deadlines','meetings'],['view'])}
- else if(role==='Client'){set(['clients','meetings'],['view']);spec(['fees'])}
- return p}
-function normalizePerms(raw,role){const base=presetPerms(role||'Viewer');
- if(!raw||typeof raw!=='object')return base;
- RBAC_MODULES.forEach(([m])=>{if(raw[m]&&typeof raw[m]==='object')
-  RBAC_ACTIONS.forEach(a=>{if(typeof raw[m][a]==='boolean')base[m][a]=raw[m][a]})});
- if(raw.special&&typeof raw.special==='object')
-  RBAC_SPECIAL.forEach(([s])=>{if(typeof raw.special[s]==='boolean')base.special[s]=raw.special[s]});
- return base}
-const isCustom=m=>JSON.stringify(normalizePerms(m.perms,m.role))!==JSON.stringify(presetPerms(m.role));
-function seedMembers(){const t=todayISO();const mk=(id,name,email,role,extra)=>Object.assign(
- {id,name,email,role,status:'Active',perms:presetPerms(role),lastActive:addDays(t,-1),inviteToken:''},extra||{});
- const counsel=mk('mb-counsel','Counsel â€” Senior','counsel@chamber.example','Counsel');
- counsel.perms.special.fees=true; /* customized: senior counsel sees fees */
- const acct=mk('mb-acct','Accountant â€” Farhana','accounts@chamber.example','Accountant');
- return [mk('mb-owner','Owner (Advocate)','owner@chamber.example','Owner',{lastActive:t}),
-  counsel,
-  mk('mb-junior','Junior â€” Tanvir','junior@chamber.example','Junior'),
-  mk('mb-clerk','Clerk â€” Mamun','clerk@chamber.example','Clerk'),
-  acct,
-  mk('mb-viewer','Viewer â€” Intern','viewer@chamber.example','Viewer',{lastActive:addDays(t,-4)}),
-  mk('mb-client','Arif Rahman (Client)','client@chamber.example','Client',{clientId:'c1'}),
-  mk('mb-old','Former Clerk â€” Sumon','sumon@chamber.example','Clerk',{status:'Deactivated',lastActive:addDays(t,-40)})]}
-function ensureMembers(){
- if(!Array.isArray(DB.members)||!DB.members.length)DB.members=seedMembers();
- DB.members=DB.members.filter(m=>m&&typeof m==='object');
- DB.members.forEach((m,i)=>{m.id=String(m.id||('mb-'+i));m.name=m.name||'Member';
-  m.email=(m.email||'').toLowerCase();m.role=RBAC_ROLES.includes(m.role)?m.role:'Viewer';
-  m.status=m.status==='Deactivated'?'Deactivated':'Active';
-  m.perms=normalizePerms(m.perms,m.role);m.lastActive=m.lastActive||''});
- if(!DB.members.some(m=>m.role==='Owner'&&m.status==='Active'))
-  DB.members.unshift(seedMembers()[0]);
- return DB.members}
-window.ensureMembers=ensureMembers;
-const memberByEmail=email=>ensureMembers().find(m=>m.email===String(email||'').trim().toLowerCase());
-const currentMember=()=>SESSION&&SESSION.memberId?ensureMembers().find(m=>m.id===SESSION.memberId):null;
-function currentPerms(){
- if(!SESSION)return presetPerms('Owner');
- const m=currentMember();
- if(m)return normalizePerms(m.perms,m.role);
- if(SESSION.role==='Owner')return presetPerms('Owner');
- if(SESSION.role==='Client')return presetPerms('Client');
- return presetPerms(SESSION.role)}
-window.currentPerms=currentPerms;
-const can=(mod,act)=>{const p=currentPerms();return !!(p[mod]&&p[mod][act||'view'])};
-const canSpecial=s=>!!currentPerms().special[s];
-window.rbacCan=can;window.rbacCanSpecial=canSpecial;
-const isOwnerLike=()=>{const m=currentMember();
- return !SESSION||SESSION.role==='Owner'&&(!m||m.role==='Owner'||m.role==='Admin')||can('settings','view')};
-
-/* page + nav registration */
-if(!PAGES.some(p=>p[0]==='members'))PAGES.push(['members','ğŸ”','Members & Access']);
-const _g=NAV_GROUPS.find(x=>x[0]==='chamber-ops');
-if(_g&&!_g[2].includes('members'))_g[2].push('members');
-PAGE_SUB.members='Add members and choose exactly what access each person gets';
-if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{
- 'Members & Access':'à¦¸à¦¦à¦¸à§à¦¯ à¦“ à¦ªà§à¦°à¦¬à§‡à¦¶à¦¾à¦§à¦¿à¦•à¦¾à¦°','Add member':'à¦¸à¦¦à¦¸à§à¦¯ à¦¯à§‹à¦— à¦•à¦°à§à¦¨','Permissions':'à¦…à¦¨à§à¦®à¦¤à¦¿',
- 'Permission matrix':'à¦…à¦¨à§à¦®à¦¤à¦¿à¦° à¦¤à¦¾à¦²à¦¿à¦•à¦¾','Role':'à¦­à§‚à¦®à¦¿à¦•à¦¾','Member':'à¦¸à¦¦à¦¸à§à¦¯','Members':'à¦¸à¦¦à¦¸à§à¦¯',
- 'Active members':'à¦¸à¦•à§à¦°à¦¿à¦¯à¦¼ à¦¸à¦¦à¦¸à§à¦¯','Deactivated':'à¦¨à¦¿à¦·à§à¦•à§à¦°à¦¿à¦¯à¦¼','Deactivate':'à¦¨à¦¿à¦·à§à¦•à§à¦°à¦¿à¦¯à¦¼ à¦•à¦°à§à¦¨',
- 'Activate':'à¦¸à¦•à§à¦°à¦¿à¦¯à¦¼ à¦•à¦°à§à¦¨','Remove member':'à¦¸à¦¦à¦¸à§à¦¯ à¦¸à¦°à¦¾à¦¨','Invite link':'à¦†à¦®à¦¨à§à¦¤à§à¦°à¦£ à¦²à¦¿à¦‚à¦•',
- 'Copy invite link':'à¦†à¦®à¦¨à§à¦¤à§à¦°à¦£ à¦²à¦¿à¦‚à¦• à¦•à¦ªà¦¿ à¦•à¦°à§à¦¨','Last active':'à¦¶à§‡à¦· à¦¸à¦•à§à¦°à¦¿à¦¯à¦¼','Custom access':'à¦•à¦¾à¦¸à§à¦Ÿà¦® à¦ªà§à¦°à¦¬à§‡à¦¶à¦¾à¦§à¦¿à¦•à¦¾à¦°',
- 'Role preset':'à¦­à§‚à¦®à¦¿à¦•à¦¾à¦° à¦ªà§à¦°à¦¿à¦¸à§‡à¦Ÿ','View':'à¦¦à§‡à¦–à§à¦¨','Create':'à¦¤à§ˆà¦°à¦¿ à¦•à¦°à§à¦¨','Delete':'à¦®à§à¦›à§à¦¨',
- 'See fees & billing amounts':'à¦«à¦¿ à¦“ à¦¬à¦¿à¦²à¦¿à¦‚à¦¯à¦¼à§‡à¦° à¦ªà¦°à¦¿à¦®à¦¾à¦£ à¦¦à§‡à¦–à§à¦¨','See payroll / salaries':'à¦¬à§‡à¦¤à¦¨à§‡à¦° à¦¤à¦¥à§à¦¯ à¦¦à§‡à¦–à§à¦¨',
- 'Export / print reports':'à¦ªà§à¦°à¦¤à¦¿à¦¬à§‡à¦¦à¦¨ à¦à¦•à§à¦¸à¦ªà§‹à¦°à§à¦Ÿ / à¦ªà§à¦°à¦¿à¦¨à§à¦Ÿ','Notify clients':'à¦®à¦•à§à¦•à§‡à¦²à¦•à§‡ à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦¦à¦¿à¦¨',
- 'Approve leave':'à¦›à§à¦Ÿà¦¿ à¦…à¦¨à§à¦®à§‹à¦¦à¦¨ à¦•à¦°à§à¦¨','Settings / Members':'à¦¸à§‡à¦Ÿà¦¿à¦‚à¦¸ / à¦¸à¦¦à¦¸à§à¦¯',
- 'Sign in as member':'à¦¸à¦¦à¦¸à§à¦¯ à¦¹à¦¿à¦¸à§‡à¦¬à§‡ à¦¸à¦¾à¦‡à¦¨ à¦‡à¦¨ à¦•à¦°à§à¦¨','Accountant':'à¦¹à¦¿à¦¸à¦¾à¦¬à¦°à¦•à§à¦·à¦•','Viewer':'à¦¦à¦°à§à¦¶à¦•',
- 'Admin':'à¦…à§à¦¯à¦¾à¦¡à¦®à¦¿à¦¨','Client':'à¦®à¦•à§à¦•à§‡à¦²','Save member':'à¦¸à¦¦à¦¸à§à¦¯ à¦¸à¦‚à¦°à¦•à§à¦·à¦£ à¦•à¦°à§à¦¨','Edit member':'à¦¸à¦¦à¦¸à§à¦¯ à¦¸à¦®à§à¦ªà¦¾à¦¦à¦¨à¦¾ à¦•à¦°à§à¦¨'});
+OOØÛÛœİ[YØİ[Y[™Ù][[Y[RY
+ØÜ›ÛY
+NÚYŠ[	‰™[œØÜ›Û[ÕšY]ÊY[œØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰Üİ\	ßJ_K
+NÂˆ[ÙH^İÚ[™İËœØÜ›ÛÊ
+_XØ]Ú
+J^ß_NÂÚ[™İË˜ÙØÜ›ÛZYOØÛÛœİXPÑÕP—ÓÑ–ÚY_
+İš[™ÊY
+Kœİ\ÕÚ]
+	ØÙXØ\ÙKIÊOÉØØ\Ù\ÉÎ›[
+NÂˆYŠX‰‰Ú[™İË˜ÙXˆOO]XŠ^ØÙÙ]XŠX‹Y
+NÜ™]\›ŸBˆÛÛœİ[YØİ[Y[™Ù][[Y[RY
+Y
+NÚYŠ[	‰™[œØÜ›Û[ÕšY]ÊY[œØÜ›Û[ÕšY]ÊØ™Z]š[Ü‰ÜÛ[Ûİ	Ë›ØÚÎ‰Üİ\	ßJ_NÂÚ[™İË˜ÙÙÙÛPØ\ÙOY[˜İ[ÛŠY
+^İÚ[™İË˜ÙÜ[–ÚYOH]Ú[™İË˜ÙÜ[–ÚYNİÚ[™İË˜ÙXIØØ\Ù\ÉÎÜ™[™\Š
+NÂˆÙ][Y[İ]
 
 
-/* declutter helpers: grouped matrix + compact access chips */
-const RBAC_GROUPS=[
- ['Practice',[['oneview','One View'],['cases','Cases'],['diary','Diary'],['clients','Clients'],['files','Files']]],
- ['Operations',[['meetings','Meetings'],['deadlines','Deadlines'],['reminders','Reminders'],['archive','Archive']]],
- ['Finance & admin',[['billing','Billing'],['expenses','Expenses'],['hr','HR'],['reports','Reports'],['settings','Settings / Members']]]];
-const memberInitials=name=>String(name||'M').replace(/\(.*?\)/g,'').split(/[\sâ€”-]+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'M';
-function accessChips(m){const p=normalizePerms(m.perms,m.role);
- const mods=RBAC_MODULES.filter(([mod])=>p[mod].view).map(([,l])=>l);
- const sp=RBAC_SPECIAL.filter(([sp])=>p.special[sp]).map(([,l])=>l.split(' /')[0].replace('See ',''));
- const all=[...mods,...sp];if(!all.length)return '<span class="access-chip muted-chip">No module access</span>';
- const shown=all.slice(0,4),extra=all.length-shown.length;
- return shown.map(x=>`<span class="access-chip">${esc(x)}</span>`).join('')+(extra?`<span class="access-chip more-chip" title="${esc(all.slice(4).join(', '))}">+${extra} more</span>`:'')}
-function groupedMatrixHTML(perms,editable){
- return `<div class="rbac-groups">${RBAC_GROUPS.map(([gname,mods],gi)=>{
-  const on=mods.reduce((n,[mod])=>n+RBAC_ACTIONS.filter(a=>perms[mod][a]).length,0);
-  return `<details class="rbac-group" ${gi===0?'open':''}>
-   <summary><span>${gname}</span><span class="rbac-group-count">${on} on</span></summary>
-   <div class="rbac-matrix-wrap"><table class="rbac-matrix" ${editable&&gi===0?'id="mb-matrix"':''}>
-   <thead><tr><th>Module</th>${RBAC_ACTIONS.map(a=>`<th>${a[0].toUpperCase()+a.slice(1)}</th>`).join('')}</tr></thead>
-   <tbody>${mods.map(([mod,label])=>`<tr><td>${label}</td>${RBAC_ACTIONS.map(a=>editable
-     ?`<td><input type="checkbox" data-perm="${mod}:${a}" ${perms[mod][a]?'checked':''} aria-label="${label} ${a}"></td>`
-     :`<td class="${perms[mod][a]?'perm-yes':'perm-no'}">${perms[mod][a]?'âœ“':'â€”'}</td>`).join('')}</tr>`).join('')}</tbody>
-   </table></div></details>`}).join('')}</div>`}
+OO˜ÙØÜ›Û
+	ØÙXØ\ÙKIÊÚY
+KÌ
+_NÂÚ[™İË˜Ù^[™Ø\ÙOY[˜İ[ÛŠY
+^İÚ[™İË˜ÙÜ[–ÚYO]YNİÚ[™İË˜ÙXIØØ\Ù\ÉÎÜ™[™\Š
+NÜÙ][Y[İ]
 
-/* members page */
-const permSummary=m=>{const p=normalizePerms(m.perms,m.role);
- const mods=RBAC_MODULES.filter(([mod])=>p[mod].view).map(([,l])=>l);
- const sp=RBAC_SPECIAL.filter(([s])=>p.special[s]).map(([,l])=>l.split(' /')[0].replace('See ',''));
- return (mods.length?mods.join(', '):'No module access')+(sp.length?' Â· '+sp.join(', '):'')};
-VIEWS.members=function(){ensureMembers();
- if(!can('settings','view'))return `<div class="empty">ğŸ” Members &amp; Access is owner-only.
-  Ask the chamber Owner/Admin to change your access.</div>`;
- const ms=DB.members.filter(m=>matchQ(m.name+' '+m.email+' '+m.role));
- return `<div class="members-page">
- <div class="members-toolbar">
-  <p class="members-intro">Add your members and choose whom you give what access â€” per module, per person.</p>
-  <button class="btn" onclick="memberForm()">+ Add member</button>
- </div>
- <div class="grid members-kpis">
-  <div class="card kpi"><b>${DB.members.length}</b><span>Members</span><small>People in this workspace</small></div>
-  <div class="card kpi"><b>${DB.members.filter(m=>m.status==='Active').length}</b><span>Active members</span><small>Can sign in now</small></div>
-  <div class="card kpi"><b>${new Set(DB.members.map(m=>m.role)).size}</b><span>Roles in use</span><small>Role presets assigned</small></div>
-  <div class="card kpi"><b>${DB.members.filter(isCustom).length}</b><span>Custom access</span><small>Adjusted beyond preset</small></div>
- </div>
- <div class="member-grid">${ms.map(m=>`<article class="member-card clickable ${m.status!=='Active'?'is-off':''}" onclick="memberDetail('${m.id}')">
-   <div class="member-card-head">
-    <span class="member-avatar" aria-hidden="true">${esc(memberInitials(m.name))}</span>
-    <div class="member-ident">
-     <div class="member-name-row"><b>${esc(m.name)}</b><span class="pill ${m.role==='Owner'?'ok':''}">${esc(m.role)}</span>${isCustom(m)?'<span class="pill warn">Custom</span>':''}</div>
-     <div class="member-meta">${esc(m.email)}</div>
-     <div class="member-meta">Last active ${m.lastActive?fmt(m.lastActive):'never'}</div>
-    </div>
-    <span class="pill ${m.status==='Active'?'ok':'bad'} member-status">${esc(m.status)}</span>
-   </div>
-   <div class="member-access"><span class="member-access-label">Access</span><div class="access-chips">${accessChips(m)}</div></div>
-   <div class="member-actions">
-    <button class="btn small" onclick="event.stopPropagation();memberForm('${m.id}')">Edit</button>
-    <button class="btn ghost small" onclick="event.stopPropagation();memberInvite('${m.id}')">Invite</button>
-    ${m.status==='Active'
-     ?`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Deactivate</button>`
-     :`<button class="btn ghost small" onclick="event.stopPropagation();memberToggle('${m.id}')">Activate</button>`}
-    <button class="btn ghost small danger-btn" onclick="event.stopPropagation();memberRemove('${m.id}')">Remove</button>
-   </div>
-  </article>`).join('')||'<div class="empty">No members match.</div>'}</div>
- <p class="mut members-footnote">Members sign in from the login screen by choosing their name/email.
- Access changes apply at their next sign-in and immediately to page guards.</p></div>`};
-window.memberDetail=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
- const p=normalizePerms(m.perms,m.role);
- openDrawer(`<div class="drawer-section member-drawer-head">
- <div class="row"><span class="pill">${esc(m.role)}</span>
- <span class="pill ${m.status==='Active'?'ok':'bad'}">${esc(m.status)}</span>
- ${isCustom(m)?'<span class="pill warn">Custom access</span>':''}
- <span class="sp"></span><button class="btn ghost small" onclick="closeDrawer()">âœ• Close</button></div>
- <div class="member-drawer-ident"><span class="member-avatar large" aria-hidden="true">${esc(memberInitials(m.name))}</span>
- <div><h2>${esc(m.name)}</h2><div class="mut">${esc(m.email)}</div></div></div></div>
- <div class="drawer-section"><h3>Details</h3>
- <dl class="kv"><dt>Email</dt><dd>${esc(m.email)}</dd><dt>Role</dt><dd>${esc(m.role)}${isCustom(m)?' (custom access)':' (role preset)'}</dd>
- <dt>Last active</dt><dd>${m.lastActive?fmt(m.lastActive):'never'}</dd></dl></div>
- <div class="drawer-section"><h3>Special permissions</h3>
- <div class="access-chips">${RBAC_SPECIAL.filter(([sp])=>p.special[sp]).map(([,l])=>`<span class="access-chip">${esc(l)}</span>`).join('')||'<span class="access-chip muted-chip">None</span>'}</div></div>
- <div class="drawer-section"><h3>Permission matrix</h3>${groupedMatrixHTML(p,false)}</div>
- <div class="drawer-section member-drawer-actions">
- <button class="btn small" onclick="memberForm('${m.id}')">Edit access</button>
- <button class="btn ghost small" onclick="memberInvite('${m.id}')">Copy invite link</button>
- <button class="btn ghost small" onclick="memberToggle('${m.id}');memberDetail('${m.id}')">${m.status==='Active'?'Deactivate':'Activate'}</button>
- </div>`)};
 
-/* add / edit member with matrix */
-function matrixHTML(perms){return `<div id="mb-matrix-root">${groupedMatrixHTML(perms,true)}
- <section class="rbac-special-card"><h3>Special permissions</h3>
- <p class="mut">Sensitive access, granted separately from module permissions.</p>
- <div class="rbac-special">
- ${RBAC_SPECIAL.map(([sp,label])=>`<label class="rbac-check"><input type="checkbox" data-special="${sp}" ${perms.special[sp]?'checked':''}> <span>${label}</span></label>`).join('')}
- </div></section></div>`}
-window.memberPresetFill=function(role){
- const p=presetPerms(role);
- document.querySelectorAll('#mb-matrix-root [data-perm]').forEach(cb=>{
-  const [mod,act]=cb.dataset.perm.split(':');cb.checked=!!p[mod][act]});
- document.querySelectorAll('[data-special]').forEach(cb=>{cb.checked=!!p.special[cb.dataset.special]});
- document.querySelectorAll('.role-preset-chip').forEach(ch=>ch.classList.toggle('on',ch.dataset.role===role));
- document.querySelectorAll('#mb-matrix-root .rbac-group').forEach((g,gi)=>{const mods=RBAC_GROUPS[gi][1];
-  const on=mods.reduce((n,[mod])=>n+RBAC_ACTIONS.filter(a=>p[mod][a]).length,0);
-  const c=g.querySelector('.rbac-group-count');if(c)c.textContent=on+' on'});
- const cw=$('#mb-client-wrap');if(cw)cw.style.display=role==='Client'?'grid':'none'};
-window.memberRoleChip=function(role){const sel=$('#mb-role');if(sel)sel.value=role;memberPresetFill(role)};
-window.memberForm=function(id){ensureMembers();
- if(!can('settings','edit')&&!can('settings','create')){toast('Members & Access is owner-only');return}
- const m=id?DB.members.find(x=>x.id===id):null;
- const role=m?m.role:'Counsel',perms=m?normalizePerms(m.perms,m.role):presetPerms(role);
- $('#dlg2body').innerHTML=`<div class="member-form-head"><h2>${m?'Edit member':'Add member'}</h2>
- <p class="mut">Start from a role preset, then fine-tune exactly what this person may view, create, edit and delete.</p></div>
- <form id="mbform" class="member-form" style="padding:0">
- <label>Full name<input id="mb-name" required value="${esc(m?m.name:'')}" placeholder="e.g. Counsel â€” Rahman"></label>
- <label>Email<input id="mb-email" type="email" required value="${esc(m?m.email:'')}" placeholder="name@chamber.example"></label>
- <div class="full role-preset-field"><span class="field-label">Role preset</span>
-  <div class="role-preset-chips">${RBAC_ROLES.map(r=>`<button type="button" class="role-preset-chip ${r===role?'on':''}" data-role="${r}" onclick="memberRoleChip('${r}')">${r}</button>`).join('')}</div>
-  <label class="role-preset-select">Role<select id="mb-role" onchange="memberPresetFill(this.value)">
-  ${RBAC_ROLES.map(r=>`<option ${r===role?'selected':''}>${r}</option>`).join('')}</select></label></div>
- <label>Status<select id="mb-status">
-  <option ${(!m||m.status==='Active')?'selected':''}>Active</option>
-  <option ${m&&m.status==='Deactivated'?'selected':''}>Deactivated</option></select></label>
- <label id="mb-client-wrap" style="display:${role==='Client'?'grid':'none'}">Linked client
-  <select id="mb-client">${DB.clients.map(c=>`<option value="${c.id}" ${m&&m.clientId===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
- <div class="full member-matrix-head"><h3>Permission matrix</h3>
- <span class="mut">Grouped by area â€” expand a group to adjust its modules.</span></div>
- <div class="full">${matrixHTML(perms)}</div>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
- <button class="btn">${m?'Save member':'Add member'}</button></div></form>`;
- $('#mbform').onsubmit=e=>{e.preventDefault();
-  const name=$('#mb-name').value.trim(),email=$('#mb-email').value.trim().toLowerCase(),
-   newRole=$('#mb-role').value,status=$('#mb-status').value;
-  if(!name||!email.includes('@')){toast('Enter name and valid email');return}
-  if(DB.members.some(x=>x.email===email&&(!m||x.id!==m.id))){toast('A member with this email already exists');return}
-  const p=blankPerms();
-  document.querySelectorAll('#mb-matrix-root [data-perm]').forEach(cb=>{
-   const [mod,act]=cb.dataset.perm.split(':');p[mod][act]=cb.checked});
-  document.querySelectorAll('[data-special]').forEach(cb=>{p.special[cb.dataset.special]=cb.checked});
-  if(newRole==='Owner'){const full=presetPerms('Owner');Object.assign(p,full)}
-  const actor=SESSION?SESSION.name:'Owner (Advocate)';
-  if(m){const before=m.role+'/'+m.status;
-   Object.assign(m,{name,email,role:newRole,status,perms:p,
-    clientId:newRole==='Client'?$('#mb-client').value:undefined});
-   logActivity('Updated member access: '+name+' ('+before+' â†’ '+newRole+'/'+status+')','','',actor);
-   toast('Member access updated')}
-  else{const nm={id:'mb-'+Date.now().toString(36),name,email,role:newRole,status,perms:p,
-    lastActive:'',inviteToken:'',clientId:newRole==='Client'?$('#mb-client').value:undefined};
-   DB.members.push(nm);
-   logActivity('Added member: '+name+' as '+newRole+' ('+email+')','','',actor);
-   toast('Member added â€” copy their invite link')}
-  if(newRole!=='Client'&&!DB.team.some(t=>t.name===name))DB.team.push({name,role:newRole});
-  save();fillMemberLogin();$('#dlg2').close();page='members';render()};
- $('#dlg2').showModal()};
-window.memberInvite=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
- if(!m.inviteToken){const b=new Uint8Array(18);crypto.getRandomValues(b);m.inviteToken='inv-'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
- const link=location.href.split('#')[0]+'#invite='+m.inviteToken+'&email='+encodeURIComponent(m.email);
- logActivity('Created invite link for member '+m.name+' ('+m.role+')','','',SESSION?SESSION.name:'Owner (Advocate)');
- save();
- const done=()=>toast('Invite link copied for '+m.name+' (demo)');
- if(navigator.clipboard&&navigator.clipboard.writeText)
-  navigator.clipboard.writeText(link).then(done).catch(()=>prompt('Copy invite link (demo)',link));
- else prompt('Copy invite link (demo)',link)};
-window.memberToggle=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
- if(SESSION&&SESSION.memberId===id){toast('You cannot deactivate yourself');return}
- if(m.role==='Owner'&&m.status==='Active'&&
-   DB.members.filter(x=>x.role==='Owner'&&x.status==='Active').length<=1){
-  toast('Cannot deactivate the last active Owner');return}
- m.status=m.status==='Active'?'Deactivated':'Active';
- logActivity((m.status==='Active'?'Activated member: ':'Deactivated member: ')+m.name+' ('+m.role+')','','',SESSION?SESSION.name:'Owner (Advocate)');
- save();fillMemberLogin();render();toast(m.name+' '+m.status.toLowerCase())};
-window.memberRemove=function(id){const m=ensureMembers().find(x=>x.id===id);if(!m)return;
- if(SESSION&&SESSION.memberId===id){toast('You cannot remove yourself');return}
- if(m.role==='Owner'&&DB.members.filter(x=>x.role==='Owner').length<=1){
-  toast('Cannot remove the last Owner');return}
- if(!confirm('Remove member '+m.name+' ('+m.role+')? Their access ends immediately.'))return;
- DB.members=DB.members.filter(x=>x.id!==id);
- logActivity('Removed member: '+m.name+' ('+m.role+', '+m.email+')','','',SESSION?SESSION.name:'Owner (Advocate)');
- save();fillMemberLogin();closeDrawer();render();toast('Member removed')};
+OO˜ÙØÜ›Û
+	ØÙXØ\ÙKIÊÚY
+KÌ
+_NÂÚ[™İË˜ÙÙX\˜ÚY[˜İ[ÛŠJ^ÜOTİš[™Ê_	ÉÊKÓİÙ\Ø\ÙJ
+NÛ]ÚİÛLÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	Ë˜ÙXØ\ÙKXØ\™	ÊK™›Ü‘XXÚ
+Ø\™OÂˆÛÛœİ]H\_
+Ø\™™]\Ù]œÙX\˜Ú	ÉÊKš[˜ÛY\ÊJNØØ\™œİ[K™\Ü^OZ]ÉÉÎ‰Û›Û™IÎÚYŠ]
+\ÚİÛŠÊßJNÂˆÛÛœİI
+	ÈØÙ\ÙX\˜ÚXÛİ[	ÊNÚYŠŠ[‹^ÛÛ[\ÚİÛŠÉÈØ\ÙJÊIßNÂÚ[™İË˜Ù\İš[\YOİÚ[™İË˜Ù\İYİÚ[™İË˜ÙXIÛİ™\šY]ÉÎÜ™[™\Š
+NÜÙ][Y[İ]
 
-/* login: member selector by email/role */
-function fillMemberLogin(){ensureMembers();
- let wrap=$('#loginmember-wrap');
- if(!wrap){const chipsEl=document.querySelector('#rolechips');if(!chipsEl)return;
-  wrap=document.createElement('label');wrap.id='loginmember-wrap';
-  wrap.innerHTML='Sign in as member<select id="loginmember"></select>';
-  chipsEl.after(wrap);
-  wrap.querySelector('select').addEventListener('change',e=>{
-   const m=DB.members.find(x=>x.id===e.target.value);if(!m)return;
-   $('#loginemail').value=m.email;
-   const chip=document.querySelector('#rolechips button[data-role="'+
-    (['Owner','Junior','Clerk','Client'].includes(m.role)?m.role:'Owner')+'"]');
-   if(chip)pickRole(chip);
-   $('#loginemail').value=m.email})}
- const sel=wrap.querySelector('select');
- sel.innerHTML='<option value="">â€” choose member (or use role below) â€”</option>'+
-  DB.members.filter(m=>m.status==='Active')
-   .map(m=>`<option value="${m.id}">${esc(m.name)} Â· ${esc(m.role)} Â· ${esc(m.email)}</option>`).join('')}
-window.fillMemberLogin=fillMemberLogin;
-fillMemberLogin();
 
-/* doLogin wrapper: resolve member, block deactivated, fees via role */
-const _doLoginRBAC=doLogin;
-doLogin=function(){ensureMembers();
- const email=($('#loginemail')||{}).value||'';
- const m=memberByEmail(email);
- if(m&&m.status!=='Active'){const err=$('#loginerr');
-  if(err)err.textContent='This member account is deactivated. Ask the chamber Owner/Admin to reactivate it.';
-  toast('Member deactivated');return}
- _doLoginRBAC();
- if(!SESSION)return;
- if(m){SESSION.memberId=m.id;SESSION.displayRole=m.role;SESSION.name=m.name;SESSION.email=m.email;
-  if(m.role==='Client'){SESSION.role='Client';SESSION.clientId=m.clientId||SESSION.clientId||
-   (DB.clients[0]||{}).id;SESSION.name=m.name}
-  else SESSION.role=(m.perms.special.fees||m.role==='Owner'||m.role==='Admin')?'Owner':m.role;
-  m.lastActive=todayISO();save();
-  sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));
-  page=m.role==='Client'?'clientdash':(can('oneview','view')?'command':firstAllowedPage());
-  applySession();render();toast('Welcome, '+m.name+' ('+m.role+')')}
- else if(SESSION.role==='Junior'||SESSION.role==='Clerk'){
-  const seed=DB.members.find(x=>x.role===SESSION.role&&x.status==='Active');
-  if(seed){SESSION.memberId=seed.id;SESSION.displayRole=seed.role;
-   sessionStorage.setItem('mindlegal-session',JSON.stringify(SESSION));applySession();render()}}};
-function firstAllowedPage(){
- const order=['command','today','diary','cases','clients','files','deadlines','meetings',
-  'reminders','reports','hr','members','clientdash'];
- return order.find(p=>can(PAGE_MODULE[p]||'oneview','view'))||'command'}
+OO˜ÙØÜ›Û
+	ØÙZ\İÜIÊKÌ
+_NÂÚ[™İË˜ÙZOY[˜İ[ÛŠY
+^ØÛÛœİÜİYØİ[Y[™Ù][[Y[RY
+	ØÙXZKIÊÚY
+NÚYŠZÜİ
+\™]\›ÂˆYŠÜİš[›™\’S
+^ÚÜİš[›™\’SIÉÎÜ™]\›ŸBˆÜİš[›™\’SXZTİ[[X\JY
+_	ÉßNÂÚ[™İË˜ÙØÕXÚÏY[˜İ[ÛŠØ\ÙRYYÚXÚÙY
+^Ù[œİ\™PÑ
 
-/* applySession: show real role, not fees-mapping role */
-const _applyRBAC=applySession;
-applySession=function(){_applyRBAC();
- const who=$('#whoami');
- if(who&&SESSION)who.innerHTML='<b style="color:#fff">'+esc(SESSION.name)+'</b><br>'+
-  esc(SESSION.displayRole||SESSION.role)+' Â· '+esc(SESSION.email)+'<br>'};
+NØÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+NÚYŠZßZË˜ÚXÚÛ\İÚYJ\™]\›ÂˆÛÛœİZË˜ÚXÚÛ\İÚYNÙ™Û™OHHXÚXÚÙYÂˆYŠÚXÚÙY	‰ˆY\ØYY]
+Y\ØYY]]Ù^RTÓÊ
+NÂˆÙĞXİ]š]J
+ÚXÚÙYÉĞÛY[X\šÙYØİ[Y[™XYNˆ	Î‰ĞÛY[[˜ÚXÚÙYØİ[Y[ˆ	ÊJÙ›˜[YJÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙRYË˜ÛY[ÛY[˜[YJË˜ÛY[
+JÉÈ
+ÛY[
+IÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+ÚXÚÙYÉÑØİ[Y[X\šÙY™XYIÎ‰ÑØİ[Y[[˜ÚXÚÙY	Ê_NÂÚ[™İË˜ÙØÕ\ØYY[˜İ[ÛŠØ\ÙRYY
+^Ù[œİ\™PÑ
 
-/* enforcement in render */
-function guardButtons(){
- if(!SESSION||SESSION.role==='Client')return;
- const p=currentPerms();
- const dis=(btn,why)=>{btn.disabled=true;btn.classList.add('rbac-disabled');
-  btn.title='No permission: '+why;btn.setAttribute('aria-disabled','true')};
- document.querySelectorAll('#view button, .top button').forEach(btn=>{
-  const oc=btn.getAttribute('onclick')||'',tx=btn.textContent.trim();
-  if(/openForm\('case'\)/.test(oc)&&!p.cases.create)dis(btn,'Cases create');
-  else if(/openForm\('client'\)/.test(oc)&&!p.clients.create)dis(btn,'Clients create');
-  else if(/openForm\('matter'\)/.test(oc)&&!p.cases.create)dis(btn,'Cases create');
-  else if(/openForm\('task'\)|openForm\('order'\)/.test(oc)&&!p.cases.create)dis(btn,'Cases create');
-  else if(/openForm\('doc'\)/.test(oc)&&!p.files.create)dis(btn,'Files create');
-  else if(/memberForm\(\)/.test(oc)&&!p.settings.create)dis(btn,'Settings / Members create');
-  else if(/meetingForm/.test(oc)&&!p.meetings.create)dis(btn,'Meetings create');
-  else if(/deadlineForm/.test(oc)&&!p.deadlines.create)dis(btn,'Deadlines create');
-  else if(/expenseForm/.test(oc)&&!p.expenses.create)dis(btn,'Expenses create');
-  else if(/leaveForm/.test(oc)&&!p.hr.create)dis(btn,'HR create');
-  else if(/leaveDecision\([^)]*'Approved'\)/.test(oc)&&!p.special.approveLeave)dis(btn,'Approve leave');
-  else if(/disposeCase|memberRemove|toggleArchive/.test(oc)&&
-    !p.cases.delete&&!p.archive.delete&&!p.settings.delete)dis(btn,'Delete');
-  else if(/export|Export CSV|download/i.test(oc+' '+tx)&&!p.special.export&&
-    /csv|export/i.test(oc+' '+tx))dis(btn,'Export');
-  else if(/notifyComposer|meetingNotify|Send reminder|Notify client/.test(oc+' '+tx)&&
-    !p.special.notify)dis(btn,'Notify clients');
-  else if(/billingForm|convertQuotation|retainer|gatewayPay/.test(oc)&&
-    !p.billing.edit&&SESSION.role!=='Client')dis(btn,'Billing edit')});
- /* payroll masking when fees allowed but payroll not */
- if(page==='hr'&&!p.special.payroll){
-  document.querySelectorAll('#view .item,#view .card').forEach(el=>{
-   if(/payroll|salary/i.test(el.textContent))el.style.display='none'})}
- if(page==='reports'&&!p.special.export){
-  document.querySelectorAll('#view button').forEach(btn=>{
-   if(/csv|print|export/i.test(btn.textContent))dis(btn,'Export')})}}
-function guardNav(){
- if(!SESSION)return;
- document.querySelectorAll('#nav .nav-item').forEach(btn=>{
-  const m=(btn.getAttribute('onclick')||'').match(/page='([^']+)'/);
-  if(!m)return;const pid=m[1];
-  if(SESSION.role==='Client'){if(!['clientdash','meetings'].includes(pid))btn.style.display='none';return}
-  if(!can(PAGE_MODULE[pid]||'oneview','view'))btn.style.display='none'});
- document.querySelectorAll('#nav .nav-group').forEach(gr=>{
-  const visible=[...gr.querySelectorAll('.nav-item')].some(b=>b.style.display!=='none');
-  if(!visible)gr.style.display='none'})}
-const _renderRBAC=render;
-render=function(){ensureMembers();
- if(SESSION&&SESSION.role!=='Client'){
-  const mod=PAGE_MODULE[page];
-  if(mod&&!can(mod,'view')){const dest=firstAllowedPage();
-   if(dest!==page){page=dest;setTimeout(()=>toast('No access to that page â€” ask Owner/Admin'),50)}}}
- _renderRBAC();guardNav();guardButtons()};
+NØÛÛœİÏXØ\ÙPRY
+Ø\ÙRY
+NÚYŠZßZË˜ÚXÚÛ\İÚYJ\™]\›ÂˆÛÛœİ[œYØİ[Y[™Ù][[Y[RY
+	ØÙYØË[˜[YKIÊØØ\ÙRY
+ÉËIÊÚY
+NÂˆÛÛœİ˜[YOJ[œ	‰š[œ˜[YKš[J
+J_Ë˜ÚXÚÛ\İÚYK›˜[YNÂˆÛÛœİZË˜ÚXÚÛ\İÚYNÙ™Û™O]YNÙ\ØYY˜[YO[˜[YNÙ\ØYY]]Ù^RTÓÊ
+NÂˆ‹™ØÜËœ\Ú
+ÚY‰Ù	ÊÑ]K››İÊ
+KÔİš[™ÊÍŠK]N›˜[YK\N‰ĞÛY[\ØY	ËØ\ÙN˜Ø\ÙRYÛY[šË˜ÛY[[šÎ‰ÉËXÙN‰ĞÛY[Ü[\ØY	Ë]NÙ^RTÓÊ
+Kš]™˜[Ù_JNÂˆÙĞXİ]š]J	ĞÛY[\ØYYØİ[Y[ˆ	ÊÛ˜[YJÉÈ8 %	ÊØØ\ÙSX™[
+ÊKØ\ÙRYË˜ÛY[ÛY[˜[YJË˜ÛY[
+JÉÈ
+ÛY[
+IÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÑØİ[Y[\ØYYˆ	ÊÛ˜[YJ_NÂÚ[™İË˜ÙØÑš[OY[˜İ[ÛŠØ\ÙRYY[œ]
+^ØÛÛœİZ[œ]™š[\É‰š[œ]™š[\ÖÌNÚYŠYŠ\™]\›ÂˆÛÛœİ˜[YR[œYØİ[Y[™Ù][[Y[RY
+	ØÙYØË[˜[YKIÊØØ\ÙRY
+ÉËIÊÚY
+NÚYŠ˜[YR[œ
+[˜[YR[œ˜[YOY‹›˜[YNÂˆÙØÕ\ØY
+Ø\ÙRYY
+_NÂÚ[™İË˜ÙYY][™ĞÛÛ™š\›OY[˜İ[ÛŠY
+^Ù[œİ\™PÑ
 
-/* drawer sections: billing/expenses visibility */
-const _caseDetailRBAC=caseDetail;
-caseDetail=function(id){_caseDetailRBAC(id);
- if(!SESSION||SESSION.role==='Client')return;
- const d=$('#drawer');if(!d)return;const p=currentPerms();
- if(!p.billing.view)d.querySelectorAll('h3').forEach(h=>{
-  if(/billing|retainer/i.test(h.textContent)){let n=h;
-   while(n){const nx=n.nextElementSibling;n.style.display='none';
-    if(nx&&nx.tagName==='H3')break;n=nx}}});
- if(!p.expenses.view){const ex=d.querySelector('#case-expenses');if(ex)ex.style.display='none'}};
-const _clientDetailRBAC=clientDetail;
-clientDetail=function(id){_clientDetailRBAC(id);
- if(!SESSION||SESSION.role==='Client')return;
- const d=$('#drawer');if(!d)return;const p=currentPerms();
- if(!p.expenses.view){const ex=d.querySelector('#client-expenses');if(ex)ex.style.display='none'}
- if(!p.billing.view)d.querySelectorAll('h3').forEach(h=>{
-  if(/billing|retainer/i.test(h.textContent))h.style.display='none'})};
+NØÛÛœİOQ‹›YY][™ÜË™š[™
+OšYOOZY
+NÚYŠ[J\™]\›ÂˆK˜ÛY[ÛÛ™š\›YY]YNÛK˜ÛÛ™š\›YY]]Ù^RTÓÊ
+NÙ[]HKœ™\ØÚY[T™\]Y\İÂˆ‹››İYšXØ][ÛœËœ\Ú
+ÚY‰Û‰ÊÑ]K››İÊ
+KÔİš[™ÊÍŠK]Ù^RTÓÊ
+KÚ[›™[‰ÔÜ[	ËÎ‰ĞÚ[X™\‰Ë[\]N‰ÓYY][™ÈÛÛ™š\›YYHÛY[	ËØ\ÙN›K˜Ø\Ù_	ÉËÛY[›K˜ÛY[^˜ÛY[˜[YJK˜ÛY[
+JÉÈÛÛ™š\›YYYY][™È	ÊÙ›]
+K™]JJÉÈ	ÊÛK[Y_JNÂˆÙĞXİ]š]J	ĞÛY[ÛÛ™š\›YYYY][™È	ÊÙ›]
+K™]JJÉÈ	ÊÛK[YJÉÈ8 %	ÊÛKœ\œÜÙKK˜Ø\ÙKK˜ÛY[ÛY[˜[YJK˜ÛY[
+JÉÈ
+ÛY[
+IÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÓYY][™ÈÛÛ™š\›YY8 %Ú[X™\ˆ›İYšYY	Ê_NÂÚ[™İË˜ÙYY][™Ô™\ØÚY[OY[˜İ[ÛŠY
+^Ù[œİ\™PÑ
 
-ensureMembers();fillMemberLogin();
-if(SESSION){applySession();try{render()}catch(e){}}
-})();
-;
-/* ===== Client dashboard v2: client-only nav + interactive rich portal ===== */
-(function(){
-if(typeof BN_MAP!=='undefined')Object.assign(BN_MAP,{
- 'My running cases':'à¦†à¦®à¦¾à¦° à¦šà¦²à¦®à¦¾à¦¨ à¦®à¦¾à¦®à¦²à¦¾','Documents needed':'à¦ªà§à¦°à¦¯à¦¼à§‹à¦œà¦¨à§€à¦¯à¦¼ à¦¨à¦¥à¦¿','My cases':'à¦†à¦®à¦¾à¦° à¦®à¦¾à¦®à¦²à¦¾',
- 'Hearing timeline':'à¦¶à§à¦¨à¦¾à¦¨à¦¿à¦° à¦¸à¦®à¦¯à¦¼à¦°à§‡à¦–à¦¾','Payments & invoices':'à¦ªà¦°à¦¿à¦¶à§‹à¦§ à¦“ à¦‡à¦¨à¦­à¦¯à¦¼à§‡à¦¸','Expense summary':'à¦–à¦°à¦šà§‡à¦° à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª',
- 'Upload documents':'à¦¨à¦¥à¦¿ à¦†à¦ªà¦²à§‹à¦¡ à¦•à¦°à§à¦¨','Upcoming meetings':'à¦†à¦¸à¦¨à§à¦¨ à¦¸à¦¾à¦•à§à¦·à¦¾à§','Message the chamber':'à¦šà§‡à¦®à§à¦¬à¦¾à¦°à§‡ à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦ªà¦¾à¦ à¦¾à¦¨',
- 'Notifications':'à¦¬à¦¿à¦œà§à¦à¦ªà§à¦¤à¦¿','My history':'à¦†à¦®à¦¾à¦° à¦‡à¦¤à¦¿à¦¹à¦¾à¦¸','Search my cases':'à¦†à¦®à¦¾à¦° à¦®à¦¾à¦®à¦²à¦¾ à¦–à§à¦à¦œà§à¦¨',
- 'Confirm meeting':'à¦¸à¦¾à¦•à§à¦·à¦¾à§ à¦¨à¦¿à¦¶à§à¦šà¦¿à¦¤ à¦•à¦°à§à¦¨','Request reschedule':'à¦¸à¦®à¦¯à¦¼ à¦ªà¦°à¦¿à¦¬à¦°à§à¦¤à¦¨à§‡à¦° à¦…à¦¨à§à¦°à§‹à¦§','Send message':'à¦¬à¦¾à¦°à§à¦¤à¦¾ à¦ªà¦¾à¦ à¦¾à¦¨',
- 'Mark uploaded':'à¦†à¦ªà¦²à§‹à¦¡ à¦¹à¦¯à¦¼à§‡à¦›à§‡','Fee paid vs due':'à¦ªà¦°à¦¿à¦¶à§‹à¦§à¦¿à¦¤ à¦¬à¦¨à¦¾à¦® à¦¬à¦•à§‡à¦¯à¦¼à¦¾ à¦«à¦¿','Next action':'à¦ªà¦°à¦¬à¦°à§à¦¤à§€ à¦•à¦°à¦£à§€à¦¯à¦¼',
- 'Preview client dashboard':'à¦®à¦•à§à¦•à§‡à¦² à¦¡à§à¦¯à¦¾à¦¶à¦¬à§‹à¦°à§à¦¡ à¦¦à§‡à¦–à§à¦¨','Exit preview':'à¦ªà§à¦°à¦¿à¦­à¦¿à¦‰ à¦¬à¦¨à§à¦§ à¦•à¦°à§à¦¨','Welcome back':'à¦†à¦¬à¦¾à¦° à¦¸à§à¦¬à¦¾à¦—à¦¤à¦®',
- 'Call counsel':'à¦†à¦‡à¦¨à¦œà§€à¦¬à§€à¦•à§‡ à¦•à¦² à¦•à¦°à§à¦¨','Email counsel':'à¦†à¦‡à¦¨à¦œà§€à¦¬à§€à¦•à§‡ à¦‡à¦®à§‡à¦‡à¦² à¦•à¦°à§à¦¨','WhatsApp counsel':'à¦†à¦‡à¦¨à¦œà§€à¦¬à§€à¦•à§‡ à¦¹à§‹à¦¯à¦¼à¦¾à¦Ÿà¦¸à¦…à§à¦¯à¦¾à¦ª à¦•à¦°à§à¦¨',
- 'All':'à¦¸à¦¬','Payments':'à¦ªà¦°à¦¿à¦¶à§‹à¦§','Documents':'à¦¨à¦¥à¦¿','Meetings':'à¦¸à¦¾à¦•à§à¦·à¦¾à§','Cases':'à¦®à¦¾à¦®à¦²à¦¾',
- 'Overview':'à¦¸à¦¾à¦°à¦¸à¦‚à¦•à§à¦·à§‡à¦ª','My Cases':'à¦†à¦®à¦¾à¦° à¦®à¦¾à¦®à¦²à¦¾','Documents & Meetings':'à¦¨à¦¥à¦¿ à¦“ à¦¸à¦¾à¦•à§à¦·à¦¾à§'});
-const isClient=()=>!!(SESSION&&(SESSION.role==='Client'||SESSION.displayRole==='Client'));
-window._clientPreview=false;window.cdHist='all';window.cdOpen={};window.cdTab='overview';window._cdSessionKey=null;
-const raw=n=>'à§³'+Number(n||0).toLocaleString('en-IN');
-const daysTo=iso=>iso?Math.round((new Date(iso+'T00:00')-new Date(todayISO()+'T00:00'))/864e5):null;
-const cdId=()=>isClient()?(SESSION.clientId||window.dashClient||(DB.clients[0]||{}).id):(window.dashClient||(DB.clients[0]||{}).id);
-function ensureCD(){ensureNew();
- if(!Array.isArray(DB.clientMessages))DB.clientMessages=[];
- if(!Array.isArray(DB.notifications))DB.notifications=[];
- const phones={'Owner (Advocate)':'01700000011','Junior â€” Tanvir':'01700000012','Clerk â€” Mamun':'01700000013','Counsel â€” Senior':'01700000014'};
- (DB.staff||[]).forEach(x=>{if(!x.phone&&phones[x.name])x.phone=phones[x.name]});
- return DB}
-function counselContact(name){ensureCD();
- const st=(DB.staff||[]).find(x=>x.name===name)||{};
- const mb=(DB.members||[]).find(x=>x.name===name)||{};
- const phone=st.phone||'01700000011',email=mb.email||'owner@chamber.example';
- const intl='880'+String(phone).replace(/\D/g,'').replace(/^880/,'').replace(/^0/,'');
- return{phone,email,wa:'https://wa.me/'+intl+'?text='+encodeURIComponent('Assalamu alaikum, I am writing about my case. â€” Client portal')}};
-function historyEvents(c){ensureCD();const ks=DB.cases.filter(k=>k.client===c.id),ev=[];
- ks.forEach(k=>{ev.push({at:k.filed,kind:'cases',text:'Case filed: '+caseLabel(k),case:k.id});
-  if(k.next)ev.push({at:k.next,kind:'cases',text:'Hearing: '+caseLabel(k)+' â€” '+(k.purpose||''),case:k.id});
-  ensureBillingCase(k);
-  (k.invoices||[]).forEach(i=>ev.push({at:i.date,kind:'payments',text:'Invoice '+i.number+' '+raw(i.amount)+' â€” '+caseLabel(k),case:k.id}));
-  (k.payments||[]).forEach(x=>ev.push({at:x.date,kind:'payments',text:'Payment '+raw(x.amount)+' via '+x.method+' â€” '+caseLabel(k),case:k.id}));
-  (k.checklist||[]).filter(d=>d.uploadedAt).forEach(d=>ev.push({at:d.uploadedAt,kind:'documents',text:'Document uploaded: '+(d.uploadedName||d.name)+' â€” '+caseLabel(k),case:k.id}))});
- (DB.expenses||[]).filter(e=>e.client===c.id).forEach(e=>ev.push({at:e.date,kind:'expenses',text:'Expense '+e.kind+' '+raw(e.amount),case:e.case}));
- (DB.meetings||[]).filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.date,kind:'meetings',text:'Meeting '+m.time+' at '+m.place+': '+m.purpose+' ('+m.status+(m.clientConfirmed?', confirmed by you':'')+(m.rescheduleRequest?', reschedule requested':'')+')',case:m.case}));
- (DB.notifications||[]).filter(n=>n.client===c.id).forEach(n=>ev.push({at:n.at,kind:'notifications',text:n.channel+': '+(n.template||n.text||''),case:n.case}));
- (DB.clientMessages||[]).filter(m=>m.client===c.id).forEach(m=>ev.push({at:m.at,kind:'notifications',text:'You messaged the chamber: '+m.text,case:m.case}));
- (DB.docs||[]).filter(x=>x.client===c.id||ks.some(k=>k.id===x.case)).forEach(x=>ev.push({at:x.date,kind:'documents',text:'Document: '+x.title+' ('+x.type+')',case:x.case}));
- (DB.activity||[]).filter(a=>a.client===c.id).forEach(a=>ev.push({at:a.at,kind:'activity',text:a.actor+': '+a.action,case:a.case}));
- return ev.sort((a,b)=>(b.at||'').localeCompare(a.at||''))}
-/* --- nav: client dashboard is client-segment only --- */
-NAV_GROUPS.forEach(g=>{g[2]=g[2].filter(id=>id!=='clientdash')});
-function guardClientNav(){document.querySelectorAll('#nav .nav-item').forEach(btn=>{
- const m=(btn.getAttribute('onclick')||'').match(/page='([^']+)'/);if(!m)return;
- if(m[1]==='clientdash')btn.style.display=isClient()?'':'none'});
- document.querySelectorAll('#nav .nav-group').forEach(gr=>{
-  const vis=[...gr.querySelectorAll('.nav-item')].some(b=>b.style.display!=='none');
-  if(!vis)gr.style.display='none';else if(!isClient())gr.style.display=''});
- /* command palette: hide client dashboard entry for chamber roles */
- document.querySelectorAll('.cmdk-item').forEach(el=>{
-  if(!isClient()&&/Client dashboard/.test(el.textContent))el.style.display='none'})}
-const _renderCD=render;
-render=function(){ensureCD();
- if(!SESSION){window._cdSessionKey=null;window.cdTab='overview'}
- if(page==='clientdash'&&!isClient()&&!window._clientPreview){
-  const order=['command','today','diary','cases','clients','files','deadlines','meetings','reminders','reports','hr','members'];
-  page=order.find(p=>{try{return !window.rbacCan||rbacCan({command:'oneview',today:'oneview',diary:'diary',cases:'cases',clients:'clients',files:'files',deadlines:'deadlines',meetings:'meetings',reminders:'reminders',reports:'reports',hr:'hr',members:'settings'}[p],'view')}catch(e){return p==='command'}})||'command';
-  setTimeout(()=>toast('Client dashboard is for client login only'),50)}
- if(isClient()&&!['clientdash','meetings'].includes(page))page='clientdash';
- _renderCD();guardClientNav()};
-/* preview only from Clients drawer */
-window.previewClientDash=function(id){window.dashClient=id;window._clientPreview=true;window.cdTab='overview';window._cdSessionKey=null;closeDrawer();page='clientdash';render();toast('Previewing client dashboard â€” exit preview to return')};
-window.exitClientPreview=function(){window._clientPreview=false;page='clients';render()};
-const _doLogoutCD=doLogout;
-doLogout=function(){window.cdTab='overview';window._cdSessionKey=null;_doLogoutCD()};
-const _clientDetailCD=clientDetail;
-clientDetail=function(id){_clientDetailCD(id);
- if(isClient())return;const d=$('#drawer');if(!d||d.querySelector('#cd-preview-btn'))return;
- const wrap=document.createElement('div');wrap.className='row';wrap.style.marginTop='14px';
- wrap.innerHTML=`<button class="btn ghost small" id="cd-preview-btn" onclick="previewClientDash('${id}')">ğŸ§‘ Preview client dashboard</button>`;
- d.appendChild(wrap)};
-/* --- interactions (persisted) --- */
-const CD_TAB_OF={'cd-cases':'cases','cd-timeline':'overview','cd-payments':'payments','cd-documents':'docs','cd-meetings':'docs','cd-message':'docs','cd-history':'overview','cd-notifications':'overview'};
-window.cdSetTab=function(tab,scrollId){window.cdTab=['overview','cases','payments','docs'].includes(tab)?tab:'overview';render();
- if(scrollId)setTimeout(()=>{const el=document.getElementById(scrollId);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})},40);
- else try{window.scrollTo(0,0)}catch(e){}};
-window.cdScroll=id=>{const tab=CD_TAB_OF[id]||(String(id).startsWith('cd-case-')?'cases':null);
- if(tab&&window.cdTab!==tab){cdSetTab(tab,id);return}
- const el=document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'})};
-window.cdToggleCase=function(id){window.cdOpen[id]=!window.cdOpen[id];window.cdTab='cases';render();
- setTimeout(()=>cdScroll('cd-case-'+id),30)};
-window.cdExpandCase=function(id){window.cdOpen[id]=true;window.cdTab='cases';render();setTimeout(()=>cdScroll('cd-case-'+id),30)};
-window.cdSearch=function(q){q=String(q||'').toLowerCase();let shown=0;
- document.querySelectorAll('.cd-case-card').forEach(card=>{
-  const hit=!q||(card.dataset.search||'').includes(q);card.style.display=hit?'':'none';if(hit)shown++});
- const n=$('#cd-search-count');if(n)n.textContent=shown+' case(s)'};
-window.cdHistFilter=f=>{window.cdHist=f;window.cdTab='overview';render();setTimeout(()=>cdScroll('cd-history'),30)};
-window.cdAi=function(id){const host=document.getElementById('cd-ai-'+id);if(!host)return;
- if(host.innerHTML){host.innerHTML='';return}
- host.innerHTML=aiSummary(id)||''};
-window.cdDocTick=function(caseId,idx,checked){ensureCD();const k=caseById(caseId);if(!k||!k.checklist[idx])return;
- const d=k.checklist[idx];d.done=!!checked;
- if(checked&&!d.uploadedAt)d.uploadedAt=todayISO();
- logActivity((checked?'Client marked document ready: ':'Client unchecked document: ')+d.name+' â€” '+caseLabel(k),caseId,k.client,clientName(k.client)+' (Client)');
- save();render();toast(checked?'Document marked ready':'Document unchecked')};
-window.cdDocUpload=function(caseId,idx){ensureCD();const k=caseById(caseId);if(!k||!k.checklist[idx])return;
- const inp=document.getElementById('cd-doc-name-'+caseId+'-'+idx);
- const name=(inp&&inp.value.trim())||k.checklist[idx].name;
- const d=k.checklist[idx];d.done=true;d.uploadedName=name;d.uploadedAt=todayISO();
- DB.docs.push({id:'d'+Date.now().toString(36),title:name,type:'Client upload',case:caseId,client:k.client,link:'',place:'Client portal upload',date:todayISO(),priv:false});
- logActivity('Client uploaded document: '+name+' â€” '+caseLabel(k),caseId,k.client,clientName(k.client)+' (Client)');
- save();render();toast('Document uploaded: '+name)};
-window.cdDocFile=function(caseId,idx,input){const f=input.files&&input.files[0];if(!f)return;
- const nameInp=document.getElementById('cd-doc-name-'+caseId+'-'+idx);if(nameInp)nameInp.value=f.name;
- cdDocUpload(caseId,idx)};
-window.cdMeetingConfirm=function(id){ensureCD();const m=DB.meetings.find(x=>x.id===id);if(!m)return;
- m.clientConfirmed=true;m.confirmedAt=todayISO();delete m.rescheduleRequest;
- DB.notifications.push({id:'n'+Date.now().toString(36),at:todayISO(),channel:'Portal',to:'Chamber',template:'Meeting confirmed by client',case:m.case||'',client:m.client,text:clientName(m.client)+' confirmed meeting '+fmt(m.date)+' '+m.time});
- logActivity('Client confirmed meeting '+fmt(m.date)+' '+m.time+' â€” '+m.purpose,m.case,m.client,clientName(m.client)+' (Client)');
- save();render();toast('Meeting confirmed â€” chamber notified')};
-window.cdMeetingReschedule=function(id){ensureCD();const m=DB.meetings.find(x=>x.id===id);if(!m)return;
- $('#dlg2body').innerHTML=`<h2>Request reschedule</h2><p class="mut">${esc(m.purpose)} Â· currently ${fmt(m.date)} ${esc(m.time)} at ${esc(m.place)}</p>
- <form id="cd-rs-form" style="padding:0">
- <label>Preferred date<input id="cd-rs-date" type="date" value="${addDays(m.date,1)}"></label>
- <label>Preferred time<input id="cd-rs-time" type="time" value="${esc(m.time)}"></label>
- <label class="full">Reason<input id="cd-rs-reason" placeholder="Why do you need a new time?"></label>
- <div class="formfoot"><button type="button" class="btn ghost" onclick="document.querySelector('#dlg2').close()">Cancel</button>
- <button class="btn">Send request</button></div></form>`;
- $('#cd-rs-form').onsubmit=e=>{e.preventDefault();
-  m.rescheduleRequest={date:$('#cd-rs-date').value,time:$('#cd-rs-time').value,reason:$('#cd-rs-reason').value.trim(),at:todayISO()};
-  m.clientConfirmed=false;
-  DB.notifications.push({id:'n'+Date.now().toString(36),at:todayISO(),channel:'Portal',to:'Chamber',template:'Meeting reschedule requested',case:m.case||'',client:m.client,text:clientName(m.client)+' asked to move meeting to '+fmt(m.rescheduleRequest.date)+' '+m.rescheduleRequest.time});
-  logActivity('Client requested meeting reschedule to '+fmt(m.rescheduleRequest.date)+' '+m.rescheduleRequest.time,m.case,m.client,clientName(m.client)+' (Client)');
-  save();$('#dlg2').close();render();toast('Reschedule request sent to chamber')};
- $('#dlg2').showModal()};
-window.cdSendMessage=function(){ensureCD();const cid=cdId();
- const text=($('#cd-msg-text')||{}).value||'';const caseId=($('#cd-msg-case')||{}).value||'';
- if(!text.trim()){toast('Write a message first');return}
- const msg={id:'cm'+Date.now().toString(36),client:cid,case:caseId,text:text.trim(),at:todayISO(),status:'Sent to chamber'};
- DB.clientMessages.push(msg);
- DB.notifications.push({id:'n'+Date.now().toString(36),at:todayISO(),channel:'Portal message',to:'Chamber',template:'Client message',case:caseId,client:cid,text:text.trim()});
- logActivity('Client messaged chamber: '+text.trim().slice(0,120),caseId,cid,clientName(cid)+' (Client)');
- save();render();toast('Message sent to chamber')};
-/* --- rich dashboard view --- */
-VIEWS.clientdash=function(){ensureCD();
- if(!isClient()&&!window._clientPreview)
-  return '<div class="empty"><strong>Client dashboard is for client login only.</strong>Chamber roles use One View, Cases and Clients. Preview is available from a client drawer.</div>';
- const cid=cdId(),c=DB.clients.find(x=>x.id===cid);
- const _cdKey=(SESSION?SESSION.email+'|'+(SESSION.displayRole||SESSION.role):'preview')+'|'+cid+'|'+(window._clientPreview?'p':'');
- if(window._cdSessionKey!==_cdKey){window._cdSessionKey=_cdKey;window.cdTab='overview'}
- if(!['overview','cases','payments','docs'].includes(window.cdTab))window.cdTab='overview';
- const tab=window.cdTab;
- if(!c)return '<div class="empty">No client selected.</div>';
- const ks=DB.cases.filter(k=>k.client===cid);ks.forEach(ensureBillingCase);
- const running=ks.filter(k=>k.status==='Running'&&!k.archived);
- const due=ks.reduce((s,k)=>s+caseDue(k),0);
- const paid=ks.reduce((s,k)=>s+billTotals(k).paid,0);
- const agreed=ks.reduce((s,k)=>s+(billTotals(k).invoiced||billTotals(k).agreed),0);
- const exps=(DB.expenses||[]).filter(e=>e.client===cid);
- const expTotal=exps.reduce((s,e)=>s+(+e.amount||0),0);
- const upcoming=running.filter(k=>k.next).sort((a,b)=>a.next.localeCompare(b.next));
- const nextH=upcoming[0],nd=nextH?daysTo(nextH.next):null;
- const missing=ks.flatMap(k=>(k.checklist||[]).map((d,i)=>({k,d,i})).filter(x=>!x.d.done));
- const meetings=(DB.meetings||[]).filter(m=>m.client===cid&&m.status==='Upcoming').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
- const invoices=ks.flatMap(k=>(k.invoices||[]).map(inv=>({k,inv}))).sort((a,b)=>b.inv.date.localeCompare(a.inv.date));
- const feed=[...(DB.notifications||[]).filter(n=>n.client===cid).map(n=>({at:n.at,icon:'ğŸ””',title:n.template||n.channel,text:n.text||'',case:n.case})),
-  ...(DB.clientMessages||[]).filter(m=>m.client===cid).map(m=>({at:m.at,icon:'âœ‰ï¸',title:'You â†’ Chamber',text:m.text,case:m.case})),
-  ...(DB.paymentRequests||[]).filter(p=>p.client===cid).map(p=>({at:p.at,icon:'ğŸ’³',title:p.status,text:raw(p.amount)+' via '+p.method,case:p.case}))]
-  .sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,10);
- const hist=historyEvents(c).filter(e=>window.cdHist==='all'||e.kind===window.cdHist);
- const hour=new Date().getHours(),greet=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening';
- const paidPct=agreed?Math.min(100,Math.round(paid/agreed*100)):100;
- const expByKind={};exps.forEach(e=>expByKind[e.kind]=(expByKind[e.kind]||0)+(+e.amount||0));
- const expMax=Math.max(1,...Object.values(expByKind));
- if(!Object.keys(window.cdOpen).length&&running[0])window.cdOpen[running[0].id]=true;
- const caseCard=k=>{const b=billTotals(k),miss=(k.checklist||[]).filter(d=>!d.done);
-  const doneN=(k.checklist||[]).filter(d=>d.done).length,totN=(k.checklist||[]).length;
-  const prog=totN?Math.round(doneN/totN*100):100,open=!!window.cdOpen[k.id];
-  const ct=counselContact(k.handler||'Owner (Advocate)');
-  const search=(caseLabel(k)+' '+k.petitioner+' '+k.respondent+' '+(k.handler||'')+' '+(k.category||'')).toLowerCase();
-  return `<article class="card cd-case-card" id="cd-case-${k.id}" data-search="${esc(search)}">
-   <div class="row cd-case-head clickable" onclick="cdToggleCase('${k.id}')">
-    <div><b>${esc(caseLabel(k))}</b> <span class="pill">${esc(k.category||'Active')}</span>
-     <span class="pill ${k.status==='Running'?'ok':'grey'}">${esc(k.status)}</span>
-     <div class="mut">${esc(k.petitioner)} vs ${esc(k.respondent)} Â· ${esc(COURTS[k.court]||'')} ${esc(k.bench||'')}</div></div>
-    <span class="sp"></span>
-    <div class="cd-case-meta"><span>Next hearing</span><b>${k.next?fmt(k.next):'To be fixed'}</b>
-     <span>${k.next?(daysTo(k.next)===0?'Today':daysTo(k.next)===1?'Tomorrow':'in '+daysTo(k.next)+' day(s)'):esc(k.purpose||'')}</span></div>
-    <button class="btn ghost small" onclick="event.stopPropagation();cdToggleCase('${k.id}')">${open?'Hide details':'Show details'}</button></div>
-   <div class="cd-progress"><div class="cd-bar"><i style="width:${prog}%"></i></div>
-    <span class="mut">Documents ${doneN}/${totN} ready Â· Fee ${b.pct}% paid Â· Due ${raw(b.outstanding)}</span></div>
-   ${open?`<div class="cd-case-body">
-    <div class="cd-cols">
-     <div><h3>Next action</h3><p>${esc(k.nextAction||'Review file with counsel')}</p>
-      <p class="mut">Purpose: ${esc(k.purpose||'â€”')} Â· Filed ${fmt(k.filed)} Â· File ${esc(k.locker||'â€”')}</p>
-      <h3>Counsel</h3><p><b>${esc(k.handler||'Owner (Advocate)')}</b></p>
-      <div class="row cd-contact">
-       <a class="btn small" href="${ct.wa}" target="_blank" rel="noopener">WhatsApp counsel</a>
-       <a class="btn ghost small" href="tel:${esc(ct.phone)}">Call counsel</a>
-       <a class="btn ghost small" href="mailto:${esc(ct.email)}?subject=${encodeURIComponent(caseLabel(k))}">Email counsel</a></div></div>
-     <div><h3>Document checklist</h3><div class="list">
-      ${(k.checklist||[]).map((d,i)=>`<label class="item cd-doc-row"><input type="checkbox" style="width:auto" ${d.done?'checked':''} onchange="cdDocTick('${k.id}',${i},this.checked)">
-       <span>${esc(d.name)}${d.uploadedName?'<div class="mut">Uploaded: '+esc(d.uploadedName)+' Â· '+fmt(d.uploadedAt)+'</div>':''}</span>
-       <span class="sp"></span><span class="pill ${d.done?'ok':'bad'}">${d.done?'In file':'Missing'}</span></label>`).join('')||'<div class="empty">No checklist yet.</div>'}
-      </div></div>
-    </div>
-    <div class="cd-fee"><div class="row"><b>Fee paid vs due</b><span class="sp"></span><span class="mut">Paid ${raw(b.paid)} Â· Due ${raw(b.outstanding)} Â· Total ${raw(b.invoiced||b.agreed)}</span></div>
-     <div class="cd-stacked"><i class="cd-paid" style="width:${b.pct}%"></i><i class="cd-due" style="width:${100-b.pct}%"></i></div></div>
-    <div class="row" style="margin-top:12px">
-     <button class="btn ghost small" onclick="cdAi('${k.id}')">ğŸ¤– AI Summary</button>
-     ${b.outstanding>0?`<button class="btn small" onclick="gatewayPay('${cid}','${k.id}')">Pay now ${raw(b.outstanding)}</button>`:''}
-     <button class="btn ghost small" onclick="cdScroll('cd-message')">Message the chamber</button></div>
-    <div id="cd-ai-${k.id}"></div>
-   </div>`:''}
-  </article>`};
- return `<div class="cd-wrap">
- ${window._clientPreview&&!isClient()?`<div class="card cd-preview-bar"><b>Previewing client dashboard â€” ${esc(c.name)}</b>
-  <span class="mut">Chamber preview only; this page is not in chamber navigation.</span><span class="sp"></span>
-  <button class="btn ghost small" onclick="exitClientPreview()">Exit preview</button></div>`:''}
- <nav class="cd-tabs" role="tablist" aria-label="Client dashboard">
-  ${[['overview','Overview'],['cases','My Cases'],['payments','Payments'],['docs','Documents & Meetings']]
-   .map(([t,l])=>`<button type="button" role="tab" aria-selected="${tab===t}" class="cd-tab ${tab===t?'on':''}" onclick="cdSetTab('${t}')">${l}</button>`).join('')}
- </nav>
- ${tab==='overview'?` <section class="cd-hero">
-  <div><p class="cd-eyebrow">Client dashboard</p>
-   <h2>${greet}, ${esc(c.name)}</h2>
-   <p>${running.length} running case(s)${nextH?' Â· next hearing '+fmt(nextH.next)+' ('+(nd===0?'today':nd===1?'tomorrow':'in '+nd+' day(s)')+')':''}${missing.length?' Â· '+missing.length+' document(s) needed from you':''}${due>0?' Â· '+raw(due)+' payment due':' Â· no payment due'}.</p>
-   <div class="row cd-hero-actions">
-    ${due>0?`<button class="btn" onclick="gatewayPay('${cid}')">Pay now ${raw(due)}</button>`:''}
-    <button class="btn ghost" onclick="cdScroll('cd-documents')">Upload documents</button>
-    <button class="btn ghost" onclick="cdScroll('cd-message')">Message the chamber</button>
-    <button class="btn ghost" onclick="cdScroll('cd-meetings')">Upcoming meetings</button></div></div>
-  <div class="cd-hero-ring" style="--pct:${paidPct}"><b>${paidPct}%</b><span>fee paid</span></div>
- </section>
- <div class="grid cd-kpis">
-  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-cases')"><b>${running.length}</b><span>My running cases</span><small>${ks.length} total incl. archive</small></button>
-  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-timeline')"><b>${nextH?fmt(nextH.next):'â€”'}</b><span>Next hearing</span><small>${nextH?(nd===0?'Today':nd===1?'Tomorrow':'in '+nd+' day(s)')+' Â· '+esc(caseLabel(nextH)):'No date fixed yet'}</small></button>
-  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-payments')"><b>${raw(due)}</b><span>Payment due</span><small>${paidPct}% of fee paid</small></button>
-  <button type="button" class="card kpi clickable cd-kpi" onclick="cdScroll('cd-documents')"><b>${missing.length}</b><span>Documents needed</span><small>${missing.length?'Tap to upload':'All documents ready âœ“'}</small></button>
- </div>
- <div class="cd-two">
-  <section id="cd-timeline" class="card cd-section"><h2>Hearing timeline</h2>
-   <div class="cd-timeline">${upcoming.map(k=>`<button type="button" class="cd-tl-item" onclick="cdExpandCase('${k.id}')">
-     <span class="cd-tl-dot"></span><span><b>${fmt(k.next)}</b> Â· ${daysTo(k.next)===0?'Today':daysTo(k.next)===1?'Tomorrow':'in '+daysTo(k.next)+' day(s)'}
-     <span class="mut">${esc(caseLabel(k))} â€” ${esc(k.purpose||'')} Â· ${esc(k.bench||'')} Â· Counsel ${esc(k.handler||'â€”')}</span></span></button>`).join('')
-    ||'<div class="empty">No upcoming hearings. Counsel will update you when a date is fixed.</div>'}</div></section>
-  <section id="cd-notifications" class="card cd-section"><h2>Notifications</h2>
-   <div class="list">${feed.map(n=>`<div class="item ${n.case?'clickable':''}" ${n.case?`onclick="cdExpandCase('${n.case}')"`:''}>
-     <span>${n.icon}</span><div><b>${esc(n.title)}</b> <span class="mut">${fmt(n.at)}</span>
-     <div class="mut">${esc(n.text||'')}</div></div></div>`).join('')
-    ||'<div class="empty">No notifications yet. Hearing, payment and document updates will appear here.</div>'}</div>
-  </section>
- 
- </div>
- <section id="cd-history" class="card cd-section"><h2>My history</h2>
-  <div class="hist-filter">${[['all','All'],['cases','Cases'],['payments','Payments'],['expenses','Expenses'],['meetings','Meetings'],['documents','Documents'],['notifications','Notifications'],['activity','Activity']]
-   .map(([v,l])=>`<button class="btn ${window.cdHist===v?'small':'ghost small'}" onclick="cdHistFilter('${v}')">${l}</button>`).join('')}</div>
-  <div class="list">${hist.slice(0,25).map(e=>`<div class="item ${e.case?'clickable':''}" ${e.case?`onclick="cdExpandCase('${e.case}')"`:''}>
-   <span class="pill grey">${esc(e.kind)}</span><div><b>${fmt(e.at)}</b> â€” ${esc(e.text)}</div></div>`).join('')
-   ||'<div class="empty">No history for this filter.</div>'}</div>
- </section>` : tab==='cases'?` <section id="cd-cases" class="cd-section">
-  <div class="row"><h2 style="margin:0">My cases</h2><span class="sp"></span>
-   <input class="cd-search" placeholder="Search my cases" aria-label="Search my cases" oninput="cdSearch(this.value)">
-   <span class="mut" id="cd-search-count">${ks.length} case(s)</span></div>
-  <div class="cd-case-list">${ks.map(caseCard).join('')||'<div class="empty">No cases yet. Message the chamber to get started.</div>'}</div>
- </section>
-` : tab==='payments'?` <div class="cd-two">
-  <section id="cd-payments" class="card cd-section"><h2>Payments &amp; invoices</h2>
-   <div class="cd-fee"><div class="row"><b>Fee paid vs due</b><span class="sp"></span><span class="mut">Paid ${raw(paid)} Â· Due ${raw(due)}</span></div>
-    <div class="cd-stacked"><i class="cd-paid" style="width:${paidPct}%"></i><i class="cd-due" style="width:${100-paidPct}%"></i></div></div>
-   <div class="list" style="margin-top:12px">${invoices.map(({k,inv})=>{const ip=invoicePaid(k,inv.id),st=invoiceStatus(k,inv);
-     return `<div class="item clickable" onclick="cdExpandCase('${k.id}')"><div><b>${esc(inv.number)}</b> Â· ${raw(inv.amount)}
-      <div class="mut">${esc(caseLabel(k))} Â· Issued ${fmt(inv.date)} Â· Due ${fmt(inv.due)} Â· Paid ${raw(ip)}</div></div>
-      <span class="sp"></span><span class="pill ${st==='paid'?'ok':st.includes('overdue')?'bad':'warn'}">${esc(st)}</span>
-      ${ip<inv.amount?`<button class="btn small" onclick="event.stopPropagation();gatewayPay('${cid}','${k.id}')">Pay now</button>`:''}
-      <button class="btn ghost small" onclick="event.stopPropagation();printInvoice('${k.id}','${inv.id}')">Print invoice</button></div>`}).join('')
-    ||'<div class="empty">No invoices yet.</div>'}</div>
-   ${due>0?`<button class="btn" style="margin-top:12px" onclick="gatewayPay('${cid}')">Pay now ${raw(due)} (bKash / card / bank)</button>`:''}
-  </section>
-  <section class="card cd-section"><h2>Expense summary</h2>
-   <p class="mut">Total case expenses <b>${raw(expTotal)}</b> (court fee, process, travel, copies)</p>
-   ${Object.entries(expByKind).map(([kind,amt])=>`<div class="cd-exp-row"><span>${esc(kind)}</span>
-     <div class="cd-bar"><i style="width:${Math.round(amt/expMax*100)}%"></i></div><b>${raw(amt)}</b></div>`).join('')
-    ||'<div class="empty">No expenses recorded.</div>'}
-   <div class="list" style="margin-top:12px">${exps.slice().reverse().slice(0,6).map(e=>`<div class="item clickable" onclick="cdExpandCase('${e.case}')">
-     <div><b>${esc(e.kind)}</b> Â· ${raw(e.amount)}<div class="mut">${fmt(e.date)} Â· ${esc(caseLabel(caseById(e.case)))}${e.note?' Â· '+esc(e.note):''}</div></div></div>`).join('')}</div>
-  </section>
- </div>
-` : ` <section id="cd-documents" class="card cd-section"><h2>Upload documents</h2>
-  <p class="mut">Tick or upload each document counsel needs. Uploads are saved to your case file list and logged for the chamber.</p>
-  <div class="list">${missing.map(({k,d,i})=>`<div class="item cd-upload-row">
-    <div><b>${esc(d.name)}</b><div class="mut">${esc(caseLabel(k))} Â· Counsel ${esc(k.handler||'â€”')}</div></div>
-    <input id="cd-doc-name-${k.id}-${i}" placeholder="File name (e.g. ${esc(d.name)}.pdf)" aria-label="Upload file name">
-    <label class="btn ghost small cd-file-btn">Choose file<input type="file" hidden onchange="cdDocFile('${k.id}',${i},this)"></label>
-    <button class="btn small" onclick="cdDocUpload('${k.id}',${i})">Mark uploaded</button>
-   </div>`).join('')||'<div class="empty">ğŸ‰ All documents are in file. Nothing needed from you right now.</div>'}</div>
- </section>
- <div class="cd-two">
-  <section id="cd-meetings" class="card cd-section"><h2>Upcoming meetings</h2>
-   <div class="list">${meetings.map(m=>`<div class="item cd-meeting">
-     <div><b>${fmt(m.date)} ${esc(m.time)}</b> Â· ${esc(m.purpose)}
-      <div class="mut">${esc(m.place)} Â· with ${esc(m.with||'â€”')}${m.case?' Â· '+esc(caseLabel(caseById(m.case))):''}</div>
-      ${m.clientConfirmed?'<span class="pill ok">Confirmed by you âœ“</span>':''}
-      ${m.rescheduleRequest?`<span class="pill warn">Reschedule requested â†’ ${fmt(m.rescheduleRequest.date)} ${esc(m.rescheduleRequest.time)}</span>`:''}</div>
-     <span class="sp"></span>
-     ${!m.clientConfirmed?`<button class="btn small" onclick="cdMeetingConfirm('${m.id}')">Confirm meeting</button>`:''}
-     <button class="btn ghost small" onclick="cdMeetingReschedule('${m.id}')">Request reschedule</button>
-    </div>`).join('')||'<div class="empty">No upcoming meetings.</div>'}</div></section>
- 
-  <section id="cd-message" class="card cd-section"><h2>Message the chamber</h2>
-   <label>About case<select id="cd-msg-case"><option value="">General</option>
-    ${ks.map(k=>`<option value="${k.id}">${esc(caseLabel(k))}</option>`).join('')}</select></label>
-   <label style="margin-top:10px">Your message<textarea id="cd-msg-text" rows="4" placeholder="Assalamu alaikum, I want to ask aboutâ€¦"></textarea></label>
-   <button class="btn" style="margin-top:12px" onclick="cdSendMessage()">Send message</button>
-   <div class="list" style="margin-top:14px">${(DB.clientMessages||[]).filter(m=>m.client===cid).slice().reverse().slice(0,5)
-     .map(m=>`<div class="item"><div><b>You</b> Â· ${fmt(m.at)}<div class="mut">${esc(m.text)}</div></div><span class="sp"></span><span class="pill ok">${esc(m.status||'Sent')}</span></div>`).join('')}</div>
-  </section>
- </div>
-`}</div>`};
-ensureCD();guardClientNav();
-if(SESSION)try{render()}catch(e){}
-})();
-;
-/* Navigation: login landing + page-change scroll-to-top.
-   Chamber roles always land on One View (page id 'command'); Client lands
-   on Client Dashboard only. Any page switch starts at the top; same-page
-   re-renders preserve scroll position. */
-(function(){
- let lastPage=null;
- const _renderNav=render;
- const isClientSession=()=>!!(SESSION&&(SESSION.role==='Client'||SESSION.displayRole==='Client'));
- render=function(){
-  /* Client segment only: no chamber pages (incl. Meetings) for client login;
-     meetings live as a section inside the Client Dashboard. */
-  if(isClientSession()&&page!=='clientdash')page='clientdash';
-  _renderNav();
-  document.querySelectorAll('#nav .nav-item').forEach(btn=>{
-   const mm=(btn.getAttribute('onclick')||'').match(/page='([^']+)'/);if(!mm)return;
-   if(isClientSession())btn.style.display=(mm[1]==='clientdash')?'':'none';
-   else if(mm[1]==='clientdash')btn.style.display='none'});
-  document.querySelectorAll('#nav .nav-group').forEach(gr=>{
-   const vis=[...gr.querySelectorAll('.nav-item')].some(b=>b.style.display!=='none');
-   gr.style.display=vis?'':'none'});
-  if(page!==lastPage){lastPage=page;
-   try{window.scrollTo(0,0)}catch(e){}
-   const m=document.querySelector('.main');if(m)m.scrollTop=0;
-   if(document.documentElement)document.documentElement.scrollTop=0;
-   if(document.body)document.body.scrollTop=0}};
- const _doLoginNav=doLogin;
- doLogin=function(){
-  try{
-   const email=($('#loginemail')||{}).value||'';
-   const m=(typeof memberByEmail==='function')?memberByEmail(email):null;
-   const role=m?m.role:((document.querySelector('#rolechips button.on')||{}).dataset||{}).role;
-   window._clientPreview=false;
-   page=(role==='Client')?'clientdash':'command';
-   lastPage=null;
-  }catch(e){}
-  _doLoginNav();
-  if(SESSION){
-   const want=(SESSION.role==='Client'||SESSION.displayRole==='Client')?'clientdash':'command';
-   if(page!==want){page=want;lastPage=null;render()}}};
-})();
-;
-/* Permission: Reset workspace + backup export/restore are Super Admin/Owner only.
-   Effective role uses displayRole first: RBAC maps fee-capable members to
-   SESSION.role='Owner' for fee visibility, so Admin/Counsel-with-fees must
-   not inherit reset rights from that mapping. */
-(function(){
- const isSuperAdminOwner=function(){
-  if(!SESSION)return false;
-  const role=SESSION.displayRole||SESSION.role;
-  return role==='Owner'||role==='Super Admin'||role==='SuperAdmin'};
- window.isSuperAdminOwner=isSuperAdminOwner;
- const deny=function(){toast('No permission â€” Super Admin / Owner only');return false};
- function syncResetVisibility(){
-  const ok=isSuperAdminOwner();
-  document.querySelectorAll('#reset-workspace-btn,[onclick*="resetData()"],#export-workspace,#import-workspace-file').forEach(el=>{
-   const target=(el.id==='import-workspace-file'&&el.closest('label'))?el.closest('label'):el;
-   target.style.display=ok?'':'none'})}
- window.syncResetVisibility=syncResetVisibility;
- const _resetData=resetData;
- resetData=function(){if(!isSuperAdminOwner())return deny();return _resetData.apply(this,arguments)};
- if(typeof window.exportWorkspace==='function'){const _export=window.exportWorkspace;
-  window.exportWorkspace=function(){if(!isSuperAdminOwner())return deny();return _export.apply(this,arguments)}}
- if(typeof window.restoreWorkspaceData==='function'){const _restore=window.restoreWorkspaceData;
-  window.restoreWorkspaceData=function(){if(!isSuperAdminOwner())return deny();return _restore.apply(this,arguments)}}
- if(typeof window.importWorkspaceFile==='function'){const _import=window.importWorkspaceFile;
-  window.importWorkspaceFile=function(input){if(!isSuperAdminOwner()){if(input)input.value='';return deny()}
-   return _import.apply(this,arguments)}}
- const _applySessionReset=applySession;
- applySession=function(){_applySessionReset();syncResetVisibility()};
- const _renderReset=render;
- render=function(){_renderReset();syncResetVisibility()};
- syncResetVisibility();
-})();
-;
-/* PWA: register only over http(s); file:// demo and failures stay silent */
-if(('serviceWorker' in navigator)&&/^https?:$/.test(location.protocol)){
-  addEventListener('load',()=>{navigator.serviceWorker.register('pwa/service-worker.js').catch(()=>{});});
-}
-;
-/* ===== UI-API wiring (product step 1) =====
-   Connect API: Supabase email/password -> JWT, workspace header, live
-   One View board / Cases / Clients / Diary from /v1/legal/*. Demo login and
-   localStorage data are untouched until a successful connect; any failure
-   keeps local data with a clear Offline badge. Disconnect restores the
-   pre-connect local snapshot. Token lives in sessionStorage only. */
-(function(){
- const API={connected:false,email:'',workspace:'',role:'',permissions:null,fees:false,lastSync:'',empty:false};
- window.MINDLEGAL_API=API;
- const uuidRe=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
- const rows=x=>Array.isArray(x)?x:(x&&(x.rows||x.items||x.entries))||[];
- function badge(){
-  let b=document.querySelector('#api-badge');
-  if(!b){const top=document.querySelector('.top');if(!top)return;
-   b=document.createElement('span');b.id='api-badge';
-   const btn=[...top.querySelectorAll('button')].find(x=>/Connect API|API/.test(x.textContent));
-   if(btn){btn.id='api-connect-btn';top.insertBefore(b,btn)}else top.appendChild(b)}
-  b.textContent=API.connected?('â— Connected'+(API.empty?' Â· empty workspace, local shown':'')+(API.role?' Â· '+API.role:'')):'â—‹ Offline Â· local data';
-  b.title=API.connected?('Live API Â· '+API.email+' Â· workspace '+API.workspace+' Â· synced '+API.lastSync):'Demo/local workspace. Use Connect API for live server data.';
-  b.style.cssText='align-self:center;font-size:12px;font-weight:650;padding:6px 10px;border-radius:999px;white-space:nowrap;'+
-   (API.connected?'background:#e7f6ee;color:#137547;border:1px solid #bfe6cf':'background:#f3f4f8;color:#667085;border:1px solid #e2e5ee');
-  const btn=document.querySelector('#api-connect-btn');
-  if(btn)btn.textContent=API.connected?'API âœ“':'Connect API'}
- window.apiBadge=badge;
- const _renderApi=render;render=function(){_renderApi();badge()};
- async function apiFetch(path,opts){
-  const tok=sessionStorage.getItem('mindlegal-api-token');
-  const r=await fetch(path,{...(opts||{}),headers:{'Content-Type':'application/json',
-   ...(tok?{Authorization:'Bearer '+tok}:{}),
-   ...(API.workspace?{'X-Workspace':API.workspace}:{}),...((opts&&opts.headers)||{})}});
-  let body=null;try{body=await r.json()}catch(e){}
-  if(!r.ok)throw new Error(path+' '+r.status+((body&&body.message)?' â€” '+(Array.isArray(body.message)?body.message.join(', '):body.message):''));
-  return body}
- window.apiFetch=apiFetch;
- function mapClient(c){return{id:c.id,name:c.legal_name||c.name||'Client',
-  type:{individual:'Individual',company:'Company',other:'Other'}[c.client_type]||c.client_type||'Individual',
-  phone:c.phone||'',email:c.email||'',referred:c.referred_by||'',
-  pref:{whatsapp:'WhatsApp',phone:'Phone call',email:'Email'}[c.contact_pref]||c.contact_pref||'WhatsApp',
-  notes:c.notes||'',_api:true}}
- function mapCase(k,prev){prev=prev||{};return{...prev,id:k.case_id||k.id,
-  court:k.court_system,type:k.case_type,no:k.case_no,year:k.case_year,
-  petitioner:k.party_a||'',respondent:k.party_b||'',
-  side:k.appear_for==='party_b'?(k.party_b||'Respondent'):k.appear_for==='other'?'Other':(k.party_a||'Petitioner'),
-  client:k.client_id||k.party_id||prev.client||'',instructed:k.instructing_advocate||prev.instructed||'',
-  section:k.section_law||'',district:k.district||'',bench:k.court_name||'',
-  filed:(k.filing_date||prev.filed||todayISO()).slice(0,10),
-  next:k.next_date?String(k.next_date).slice(0,10):'',purpose:k.next_purpose||'',
-  status:k.status==='disposed'?'Disposed':'Running',
-  feeAgreed:k.fee_agreed!==undefined?+k.fee_agreed:(prev.feeAgreed||0),
-  feeReceived:k.fee_received!==undefined?+k.fee_received:(prev.feeReceived||0),
-  tell:k.tell_client!==undefined?k.tell_client:true,own:k.is_own_case!==undefined?k.is_own_case:true,
-  oppAdv:k.opposite_advocate||prev.oppAdv||'',
-  handler:k.handler_name||prev.handler||'Owner (Advocate)',
-  locker:k.file_place?((k.file_no?k.file_no+' Â· ':'')+k.file_place):(prev.locker||'â€”'),
-  nextAction:k.next_action||prev.nextAction||'Review file and set next step',
-  checklist:prev.checklist||[],_api:true}}
- async function refreshFromApi(){
-  const [board,clients,cases,diary]=await Promise.all([
-   apiFetch('/v1/legal/board?limit=100'),apiFetch('/v1/legal/clients?limit=100'),
-   apiFetch('/v1/legal/cases?limit=100'),
-   apiFetch('/v1/legal/diary?view=month&date='+todayISO())]);
-  const bRows=rows(board),cRows=rows(clients),kRows=rows(cases);
-  API.empty=!bRows.length&&!cRows.length&&!kRows.length;
-  if(!API.empty){
-   if(!sessionStorage.getItem('mindlegal-local-snapshot'))
-    sessionStorage.setItem('mindlegal-local-snapshot',JSON.stringify(DB));
-   const prevById={};DB.cases.forEach(k=>prevById[k.id]=k);
-   const byId={};
-   kRows.forEach(k=>byId[k.id]=mapCase(k,prevById[k.id]));
-   bRows.forEach(k=>byId[k.case_id]=mapCase(k,byId[k.case_id]||prevById[k.case_id]));
-   rows(diary).forEach(e=>{const k=e.case_id&&byId[e.case_id];
-    if(k&&e.entry_date&&(!k.next||String(e.entry_date).slice(0,10)<k.next)){
-     k.next=String(e.entry_date).slice(0,10);k.purpose=e.purpose||k.purpose}});
-   if(cRows.length)DB.clients=cRows.map(mapClient);
-   if(Object.keys(byId).length)DB.cases=Object.values(byId);
-   sanitizeDB();save()}
-  API.lastSync=new Date().toLocaleTimeString();badge();render();
-  return{board:bRows.length,clients:cRows.length,cases:kRows.length,diary:rows(diary).length}}
- window.refreshFromApi=refreshFromApi;
- async function connectWith(email,password,workspace){
-  const cfg=await apiFetch('/v1/config');
-  if(!cfg.supabaseUrl||!cfg.anonKey)throw new Error('Server has no Supabase auth configured');
-  const ws=(workspace||cfg.defaultWorkspace||'').trim();
-  if(!uuidRe.test(ws))throw new Error('Workspace ID (tenant UUID) required');
-  const r=await fetch(cfg.supabaseUrl.replace(/\/$/,'')+'/auth/v1/token?grant_type=password',
-   {method:'POST',headers:{apikey:cfg.anonKey,'Content-Type':'application/json'},
-    body:JSON.stringify({email,password})});
-  const tok=await r.json().catch(()=>null);
-  if(!r.ok||!tok||!tok.access_token)
-   throw new Error('Supabase sign-in failed '+r.status+((tok&&(tok.error_description||tok.msg))?' â€” '+(tok.error_description||tok.msg):''));
-  sessionStorage.setItem('mindlegal-api-token',tok.access_token);
-  API.workspace=ws;API.email=email;
-  try{
-   const me=await apiFetch('/v1/me');
-   API.role=me.role||'';API.permissions=me.permissions;
-   API.fees=me.permissions===null||(Array.isArray(me.permissions)&&me.permissions.some(p=>p.permission==='legal:fees'));
-   const counts=await refreshFromApi();
-   API.connected=true;
-   sessionStorage.setItem('mindlegal-api',JSON.stringify({email,workspace:ws,role:API.role}));
-   badge();render();
-   toast('Connected â€” live workspace loaded ('+counts.cases+' cases, '+counts.clients+' clients'+(API.empty?', empty workspace: local data shown':'')+')');
-   return counts;
-  }catch(e){sessionStorage.removeItem('mindlegal-api-token');API.workspace='';throw e}}
- window.connectApiWith=connectWith;
- function disconnectApi(){
-  const snap=sessionStorage.getItem('mindlegal-local-snapshot');
-  sessionStorage.removeItem('mindlegal-api-token');sessionStorage.removeItem('mindlegal-api');
-  sessionStorage.removeItem('mindlegal-local-snapshot');
-  Object.assign(API,{connected:false,email:'',workspace:'',role:'',permissions:null,fees:false,empty:false});
-  if(snap){try{DB=JSON.parse(snap);sanitizeDB();save()}catch(e){}}
-  badge();render();toast('Disconnected â€” local workspace restored')}
- window.disconnectApi=disconnectApi;
- connectApi=function(){
-  const saved=(()=>{try{return JSON.parse(sessionStorage.getItem('mindlegal-api'))||{}}catch(e){return{}}})();
-  $('#dlg2body').innerHTML='<div class="row"><h2 style="margin:0">Connect API</h2><span class="sp"></span>'+
-   '<button class="btn ghost small" onclick="document.querySelector(\'#dlg2\').close()">Close</button></div>'+
-   '<p class="mut">Sign in with your chamber account. Live One View, Cases, Clients and Diary load from the server; demo/local data stays as fallback until connected.</p>'+
-   (API.connected?'<p><b>â— Connected</b> as '+esc(API.email)+' Â· '+esc(API.role)+' Â· synced '+esc(API.lastSync)+'</p>'+
-    '<div class="row"><button class="btn small" id="api-refresh">Refresh from server</button>'+
-    '<button class="btn ghost small" id="api-disconnect">Disconnect</button></div>':'')+
-   '<form id="api-form" style="display:grid;gap:12px;margin-top:14px">'+
-   '<label>Email<input id="api-email" type="email" required autocomplete="username" value="'+esc(saved.email||'')+'" placeholder="adittya.mindnetik@gmail.com"></label>'+
-   '<label>Password<input id="api-pass" type="password" required autocomplete="current-password"></label>'+
-   '<label>Workspace ID <span class="mut">(blank = server default)</span><input id="api-ws" value="'+esc(saved.workspace||'')+'" placeholder="tenant UUID"></label>'+
-   '<div class="loginerr" id="api-err"></div>'+
-   '<button class="btn" id="api-submit">Connect</button></form>';
-  $('#dlg2').showModal();
-  const rf=$('#api-refresh');if(rf)rf.onclick=async()=>{try{await refreshFromApi();toast('Refreshed from server')}catch(e){toast('Refresh failed: '+e.message)}};
-  const dc=$('#api-disconnect');if(dc)dc.onclick=()=>{disconnectApi();$('#dlg2').close()};
-  $('#api-form').onsubmit=async e=>{e.preventDefault();
-   const btn=$('#api-submit');btn.disabled=true;btn.textContent='Connectingâ€¦';$('#api-err').textContent='';
-   try{await connectWith($('#api-email').value.trim(),$('#api-pass').value,$('#api-ws').value);
-    $('#dlg2').close()}
-   catch(err){$('#api-err').textContent=err.message+' â€” local workspace unchanged.';badge()}
-   finally{btn.disabled=false;btn.textContent='Connect'}}};
- /* Sync add client/case to API when connected (local save first, never blocks demo) */
- const _openFormApi=openForm;
- openForm=function(kind){_openFormApi(kind);
-  if(!API.connected||(kind!=='client'&&kind!=='case'))return;
-  const form=$('#form'),orig=form.onsubmit;
-  form.onsubmit=async e=>{const d=Object.fromEntries(new FormData(form));
-   const beforeClient=kind==='client'?DB.clients[0]:null;
-   const beforeCase=kind==='case'?DB.cases[0]:null;
-   orig(e);
-   try{
-    if(kind==='client'){
-     const created=await apiFetch('/v1/legal/clients',{method:'POST',body:JSON.stringify({
-      legal_name:d.name,email:d.email||null,phone:d.phone||null,
-      client_type:(d.type||'Individual').toLowerCase(),
-      contact_pref:{WhatsApp:'whatsapp','Phone call':'phone',Email:'email'}[d.pref]||'phone',
-      referred_by:d.referred||null})});
-     const local=DB.clients.find(c=>beforeClient&&c.id!==beforeClient.id)||DB.clients[0];
-     if(local&&created.id){const old=local.id;local.id=created.id;local._api=true;
-      DB.cases.forEach(k=>{if(k.client===old)k.client=created.id});save();render()}
-     toast('Client saved to server âœ“');
-    }else{
-     const body={court_system:d.court,case_type:d.type,case_no:d.no,
-      case_year:+d.year||new Date().getFullYear(),party_a:d.petitioner,party_b:d.respondent||null,
-      appear_for:/respond|defend|accus/i.test(d.side||'')?'party_b':'party_a',
-      district:d.district||null,court_name:d.bench||null,section_law:d.section||null,
-      next_date:d.next||null,next_purpose:d.purpose||null,
-      instructing_advocate:d.instructed||null};
-     if(uuidRe.test(d.client||''))body.party_id=d.client;
-     if(API.fees){body.fee_agreed=String(+d.feeAgreed||0);body.fee_received=String(+d.feeReceived||0)}
-     const created=await apiFetch('/v1/legal/cases',{method:'POST',body:JSON.stringify(body)});
-     const local=DB.cases.find(k=>beforeCase&&k.id!==beforeCase.id)||DB.cases[0];
-     if(local&&created.id){local.id=created.id;local._api=true;save();render()}
-     toast('Case saved to server âœ“'+(body.party_id?'':' (client not on server yet â€” link after client sync)'))}
-   }catch(err){toast('Saved locally; server sync failed: '+err.message)}}};
- badge();
- /* Silent restore: token from this tab session only; failure = Offline badge */
- (async()=>{try{
-   const saved=JSON.parse(sessionStorage.getItem('mindlegal-api')||'null');
-   if(!saved||!sessionStorage.getItem('mindlegal-api-token'))return;
-   API.email=saved.email||'';API.workspace=saved.workspace||'';API.role=saved.role||'';
-   const me=await apiFetch('/v1/me');API.role=me.role||API.role;API.permissions=me.permissions;
-   API.fees=me.permissions===null||(Array.isArray(me.permissions)&&me.permissions.some(p=>p.permission==='legal:fees'));
-   await refreshFromApi();API.connected=true;badge();render();
-  }catch(e){API.connected=false;badge()}})();
-})();
+NØÛÛœİOQ‹›YY][™ÜË™š[™
+OšYOOZY
+NÚYŠ[J\™]\›Âˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SX”™\]Y\İ™\ØÚY[OÚÛ\ÜÏH›]]‰Ù\ØÊKœ\œÜÙJ_H0­Èİ\œ™[H	Ù›]
+K™]J_H	Ù\ØÊK[YJ_H]	Ù\ØÊKœXÙJ_OÜ‚ˆ›Ü›HYH˜Ù\œËY›Ü›Hˆİ[OHœY[™ÎŒ‚ˆX™[”™Y™\œ™Y]O[œ]YH˜Ù\œËY]Hˆ\OH™]Hˆ˜[YOH‰ØY^\ÊK™]KJ_HÛX™[‚ˆX™[”™Y™\œ™Y[YO[œ]YH˜Ù\œË][YHˆ\OH[YHˆ˜[YOH‰Ù\ØÊK[YJ_HÛX™[‚ˆX™[Û\ÜÏH™[”™X\ÛÛ[œ]YH˜Ù\œË\™X\ÛÛˆˆXÙZÛ\H•ÚHÈ[İH™YYH™]È[YOÈÛX™[‚ˆ]ˆÛ\ÜÏH™›Ü›Y›Ûİ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ‰ÊK˜ÛÜÙJ
+HØ[˜Ù[Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆ”Ù[™™\]Y\İØ]ÛÙ]Ù›Ü›O˜Âˆ	
+	ÈØÙ\œËY›Ü›IÊK›ÛœİX›Z]YOOÙKœ™]™[Y˜][
+
+NÂˆKœ™\ØÚY[T™\]Y\İ^Ù]N‰
+	ÈØÙ\œËY]IÊK˜[YK[YN‰
+	ÈØÙ\œË][YIÊK˜[YK™X\ÛÛ‰
+	ÈØÙ\œË\™X\ÛÛ‰ÊK˜[YKš[J
+K]Ù^RTÓÊ
+_NÂˆK˜ÛY[ÛÛ™š\›YYY˜[ÙNÂˆ‹››İYšXØ][ÛœËœ\Ú
+ÚY‰Û‰ÊÑ]K››İÊ
+KÔİš[™ÊÍŠK]Ù^RTÓÊ
+KÚ[›™[‰ÔÜ[	ËÎ‰ĞÚ[X™\‰Ë[\]N‰ÓYY][™È™\ØÚY[H™\]Y\İY	ËØ\ÙN›K˜Ø\Ù_	ÉËÛY[›K˜ÛY[^˜ÛY[˜[YJK˜ÛY[
+JÉÈ\ÚÙYÈ[İ™HYY][™ÈÈ	ÊÙ›]
+Kœ™\ØÚY[T™\]Y\İ™]JJÉÈ	ÊÛKœ™\ØÚY[T™\]Y\İ[Y_JNÂˆÙĞXİ]š]J	ĞÛY[™\]Y\İYYY][™È™\ØÚY[HÈ	ÊÙ›]
+Kœ™\ØÚY[T™\]Y\İ™]JJÉÈ	ÊÛKœ™\ØÚY[T™\]Y\İ[YKK˜Ø\ÙKK˜ÛY[ÛY[˜[YJK˜ÛY[
+JÉÈ
+ÛY[
+IÊNÂˆØ]™J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+NÜ™[™\Š
+NİØ\İ
+	Ô™\ØÚY[H™\]Y\İÙ[ÈÚ[X™\‰Ê_NÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+_NÂÚ[™İË˜ÙÙ[™Y\ÜØYÙOY[˜İ[ÛŠ
+^Ù[œİ\™PÑ
+
+NØÛÛœİÚYXÙY
+
+NÂˆÛÛœİ^J	
+	ÈØÙ[\ÙË]^	Ê_ßJK˜[Y_	ÉÎØÛÛœİØ\ÙRYJ	
+	ÈØÙ[\ÙËXØ\ÙIÊ_ßJK˜[Y_	ÉÎÂˆYŠ]^š[J
+J^İØ\İ
+	ÕÜš]HHY\ÜØYÙHš\œİ	ÊNÜ™]\›ŸBˆÛÛœİ\ÙÏ^ÚY‰ØÛIÊÑ]K››İÊ
+KÔİš[™ÊÍŠKÛY[˜ÚYØ\ÙN˜Ø\ÙRY^^š[J
+K]Ù^RTÓÊ
+Kİ]\Î‰ÔÙ[ÈÚ[X™\‰ßNÂˆ‹˜ÛY[Y\ÜØYÙ\Ëœ\Ú
+\ÙÊNÂˆ‹››İYšXØ][ÛœËœ\Ú
+ÚY‰Û‰ÊÑ]K››İÊ
+KÔİš[™ÊÍŠK]Ù^RTÓÊ
+KÚ[›™[‰ÔÜ[Y\ÜØYÙIËÎ‰ĞÚ[X™\‰Ë[\]N‰ĞÛY[Y\ÜØYÙIËØ\ÙN˜Ø\ÙRYÛY[˜ÚY^^š[J
+_JNÂˆÙĞXİ]š]J	ĞÛY[Y\ÜØYÙYÚ[X™\ˆ	Êİ^š[J
+KœÛXÙJLŒ
+KØ\ÙRYÚYÛY[˜[YJÚY
+JÉÈ
+ÛY[
+IÊNÂˆØ]™J
+NÜ™[™\Š
+NİØ\İ
+	ÓY\ÜØYÙHÙ[ÈÚ[X™\‰Ê_NÂ‹ÊˆKKHšXÚ\Ú›Ø\™šY]ÈKKH
+‹Â•’QUÔË˜ÛY[\ÚY[˜İ[ÛŠ
+^Ù[œİ\™PÑ
+
+NÂˆYŠZ\ĞÛY[
+
+I‰ˆ]Ú[™İË—ØÛY[™]šY]ÊBˆ™]\›ˆ	Ï]ˆÛ\ÜÏH™[\Hİ›Û™ÏÛY[\Ú›Ø\™\È›ÜˆÛY[ÙÚ[ˆÛ›KÜİ›Û™ÏÚ[X™\ˆ›Û\È\ÙHÛ™HšY]ËØ\Ù\È[™ÛY[Ëˆ™]šY]È\È]˜Z[X›Hœ›ÛHHÛY[˜]Ù\‹Ù]‰ÎÂˆÛÛœİÚYXÙY
+
+KÏQ‹˜ÛY[Ë™š[™
+OšYOOXÚY
+NÂˆÛÛœİØÙÙ^OJÑTÔÒSÓÔÑTÔÒSÓ‹™[XZ[
+Éß	ÊÊÑTÔÒSÓ‹™\Ü^T›Û_ÑTÔÒSÓ‹œ›ÛJN‰Ü™]šY]ÉÊJÉß	ÊØÚY
+Éß	ÊÊÚ[™İË—ØÛY[™]šY]ÏÉÜ	Î‰ÉÊNÂˆYŠÚ[™İË—ØÙÙ\ÜÚ[Û’Ù^HOOWØÙÙ^J^İÚ[™İË—ØÙÙ\ÜÚ[Û’Ù^OWØÙÙ^NİÚ[™İË˜ÙXIÛİ™\šY]ÉßBˆYŠVÉÛİ™\šY]ÉË	ØØ\Ù\ÉË	Ü^[Y[ÉË	ÙØÜÉ×Kš[˜ÛY\ÊÚ[™İË˜ÙXŠJ]Ú[™İË˜ÙXIÛİ™\šY]ÉÎÂˆÛÛœİX]Ú[™İË˜ÙXÂˆYŠXÊ\™]\›ˆ	Ï]ˆÛ\ÜÏH™[\H“›ÈÛY[Ù[XİYÙ]‰ÎÂˆÛÛœİÜÏQ‹˜Ø\Ù\Ë™š[\ŠÏOšË˜ÛY[OOXÚY
+NÚÜË™›Ü‘XXÚ
+[œİ\™Pš[[™ĞØ\ÙJNÂˆÛÛœİ[›š[™ÏZÜË™š[\ŠÏOšËœİ]\ÏOOIÔ[›š[™ÉÉ‰ˆZË˜\˜Ú]™Y
+NÂˆÛÛœİYOZÜËœ™YXÙJ
+ËÊOOœÊØØ\ÙQYJÊK
+NÂˆÛÛœİZYZÜËœ™YXÙJ
+ËÊOOœÊØš[İ[ÊÊKœZY
+NÂˆÛÛœİYÜ™YYZÜËœ™YXÙJ
+ËÊOOœÊÊš[İ[ÊÊKš[›ÚXÙYš[İ[ÊÊK˜YÜ™YY
+K
+NÂˆÛÛœİ^ÏJ‹™^[œÙ\ß×JK™š[\ŠOO™K˜ÛY[OOXÚY
+NÂˆÛÛœİ^İ[Y^Ëœ™YXÙJ
+ËJOOœÊÊ
+ÙK˜[[İ[
+K
+NÂˆÛÛœİ\ÛÛZ[™Ï\[›š[™Ë™š[\ŠÏOšË›™^
+KœÛÜ
+
+KŠOO˜K›™^›ØØ[PÛÛ\\™J‹›™^
+JNÂˆÛÛœİ™^]\ÛÛZ[™ÖÌK™[™^Ù^\ÕÊ™^›™^
+N›[ÂˆÛÛœİZ\ÜÚ[™ÏZÜË™›]X\
+ÏOŠË˜ÚXÚÛ\İ×JK›X\
+
+JOOŠÚË_JJK™š[\ŠOˆ^™™Û™JJNÂˆÛÛœİYY][™ÜÏJ‹›YY][™Üß×JK™š[\ŠOO›K˜ÛY[OOXÚY	‰›Kœİ]\ÏOOIÕ\ÛÛZ[™ÉÊKœÛÜ
+
+KŠOOŠK™]JØK[YJK›ØØ[PÛÛ\\™J‹™]JØ‹[YJJNÂˆÛÛœİ[›ÚXÙ\ÏZÜË™›]X\
+ÏOŠËš[›ÚXÙ\ß×JK›X\
+[OŠÚË[ŸJJJKœÛÜ
+
+KŠOO˜‹š[‹™]K›ØØ[PÛÛ\\™JKš[‹™]JJNÂˆÛÛœİ™YYVË‹‹Š‹››İYšXØ][Ûœß×JK™š[\ŠO›‹˜ÛY[OOXÚY
+K›X\
+OŠØ]›‹˜]XÛÛ‰ü'å%	Ë]N›‹[\]_‹˜Ú[›™[^›‹^	ÉËØ\ÙN›‹˜Ø\Ù_JJKˆ‹‹Š‹˜ÛY[Y\ÜØYÙ\ß×JK™š[\ŠOO›K˜ÛY[OOXÚY
+K›X\
+OOŠØ]›K˜]XÛÛ‰ø§"{î#ÉË]N‰Ö[İH8¡¤ˆÚ[X™\‰Ë^›K^Ø\ÙN›K˜Ø\Ù_JJKˆ‹‹Š‹œ^[Y[™\]Y\İß×JK™š[\ŠOœ˜ÛY[OOXÚY
+K›X\
+OŠØ]œ˜]XÛÛ‰ü'ä¬ÉË]Nœœİ]\Ë^œ˜]Ê˜[[İ[
+JÉÈšXH	ÊÜ›Y]ÙØ\ÙNœ˜Ø\Ù_JJWBˆœÛÜ
+
+KŠOOŠ‹˜]	ÉÊK›ØØ[PÛÛ\\™JK˜]	ÉÊJKœÛXÙJL
+NÂˆÛÛœİ\İZ\İÜQ]™[ÊÊK™š[\ŠOOÚ[™İË˜Ù\İOOIØ[	ßKšÚ[™OO]Ú[™İË˜Ù\İ
+NÂˆÛÛœİİ\[™]È]J
+K™Ù]İ\œÊ
+KÜ™Y]Zİ\LÉÑÛÛÙ[Ü›š[™ÉÎšİ\MÏÉÑÛÛÙY\››ÛÛ‰Î‰ÑÛÛÙ]™[š[™ÉÎÂˆÛÛœİZYİXYÜ™YYÓX]›Z[ŠLX]œ›İ[™
+ZYØYÜ™YY
+ŒL
+JNŒLÂˆÛÛœİ^RÚ[™^ßNÙ^Ë™›Ü‘XXÚ
+OO™^RÚ[™ÙKšÚ[™OJ^RÚ[™ÙKšÚ[™_
+JÊ
+ÙK˜[[İ[
+JNÂˆÛÛœİ^X^SX]›X^
+K‹‹“Øš™Xİ˜[Y\Ê^RÚ[™
+JNÂˆYŠSØš™XİšÙ^\ÊÚ[™İË˜ÙÜ[ŠK›[™İ	‰œ[›š[™ÖÌJ]Ú[™İË˜ÙÜ[–Ü[›š[™ÖÌKšYO]YNÂˆÛÛœİØ\ÙPØ\™ZÏOØÛÛœİXš[İ[ÊÊKZ\ÜÏJË˜ÚXÚÛ\İ×JK™š[\ŠOˆY™Û™JNÂˆÛÛœİÛ™SJË˜ÚXÚÛ\İ×JK™š[\ŠO™™Û™JK›[™İİJË˜ÚXÚÛ\İ×JK›[™İÂˆÛÛœİ›ÙÏ]İÓX]œ›İ[™
+Û™S‹İİŠŒL
+NŒLÜ[HH]Ú[™İË˜ÙÜ[–ÚËšYNÂˆÛÛœİİXÛİ[œÙ[ÛÛXİ
+Ëš[™\Ÿ	ÓİÛ™\ˆ
+Y›ØØ]JIÊNÂˆÛÛœİÙX\˜ÚJØ\ÙSX™[
+ÊJÉÈ	ÊÚËœ]][Û™\ŠÉÈ	ÊÚËœ™\ÜÛ™[
+ÉÈ	ÊÊËš[™\Ÿ	ÉÊJÉÈ	ÊÊË˜Ø]YÛÜ_	ÉÊJKÓİÙ\Ø\ÙJ
+NÂˆ™]\›ˆ\XÛHÛ\ÜÏH˜Ø\™ÙXØ\ÙKXØ\™ˆYH˜ÙXØ\ÙKIÚËšYHˆ]K\ÙX\˜ÚH‰Ù\ØÊÙX\˜Ú
+_H‚ˆ]ˆÛ\ÜÏHœ›İÈÙXØ\ÙKZXYÛXÚØX›HˆÛ˜ÛXÚÏH˜ÙÙÙÛPØ\ÙJ	ÉÚËšYIÊH‚ˆ]‰Ù\ØÊØ\ÙSX™[
+ÊJ_OØˆÜ[ˆÛ\ÜÏHœ[‰Ù\ØÊË˜Ø]YÛÜ_	ĞXİ]™IÊ_OÜÜ[‚ˆÜ[ˆÛ\ÜÏHœ[	ÚËœİ]\ÏOOIÔ[›š[™ÉÏÉÛÚÉÎ‰ÙÜ™^IßH‰Ù\ØÊËœİ]\Ê_OÜÜ[‚ˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊËœ]][Û™\Š_HœÈ	Ù\ØÊËœ™\ÜÛ™[
+_H0­È	Ù\ØÊÓÕT•ÖÚË˜Ûİ\_	ÉÊ_H	Ù\ØÊË˜™[˜Ú	ÉÊ_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ˆÛ\ÜÏH˜ÙXØ\ÙK[Y]HÜ[“™^X\š[™ÏÜÜ[‰ÚË›™^Ù›]
+Ë›™^
+N‰ÕÈ™Hš^Y	ßOØ‚ˆÜ[‰ÚË›™^Ê^\ÕÊË›™^
+OOOLÉÕÙ^IÎ™^\ÕÊË›™^
+OOOLOÉÕÛ[Üœ›İÉÎ‰Ú[ˆ	ÊÙ^\ÕÊË›™^
+JÉÈ^JÊIÊN™\ØÊËœ\œÜÙ_	ÉÊ_OÜÜ[Ù]‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NØÙÙÙÛPØ\ÙJ	ÉÚËšYIÊH‰ÛÜ[ÉÒYH]Z[ÉÎ‰ÔÚİÈ]Z[ÉßOØ]ÛÙ]‚ˆ]ˆÛ\ÜÏH˜Ù\›ÙÜ™\ÜÈ]ˆÛ\ÜÏH˜ÙX˜\ˆHİ[OHÚY‰Ü›ÙßIHÚOÙ]‚ˆÜ[ˆÛ\ÜÏH›]]‘Øİ[Y[È	ÙÛ™SŸKÉİİŸH™XYH0­È™YH	Ø‹œİIHZY0­ÈYH	Ü˜]Ê‹›İ]İ[™[™Ê_OÜÜ[Ù]‚ˆ	ÛÜ[Ø]ˆÛ\ÜÏH˜ÙXØ\ÙKX›ÙH‚ˆ]ˆÛ\ÜÏH˜ÙXÛÛÈ‚ˆ]Ï“™^Xİ[ÛÚÏ‰Ù\ØÊË›™^Xİ[ÛŸ	Ô™]šY]Èš[HÚ]Ûİ[œÙ[	Ê_OÜ‚ˆÛ\ÜÏH›]]”\œÜÙNˆ	Ù\ØÊËœ\œÜÙ_	ø %	Ê_H0­Èš[Y	Ù›]
+Ë™š[Y
+_H0­Èš[H	Ù\ØÊË›ØÚÙ\Ÿ	ø %	Ê_OÜ‚ˆÏÛİ[œÙ[ÚÏ‰Ù\ØÊËš[™\Ÿ	ÓİÛ™\ˆ
+Y›ØØ]JIÊ_OØÜ‚ˆ]ˆÛ\ÜÏHœ›İÈÙXÛÛXİ‚ˆHÛ\ÜÏH˜ˆÛX[ˆ™YH‰ØİØ_Hˆ\™Ù]H—Ø›[šÈˆ™[H››ÛÜ[™\ˆ•Ú]Ğ\Ûİ[œÙ[ØO‚ˆHÛ\ÜÏH˜ˆÚÜİÛX[ˆ™YH[‰Ù\ØÊİœÛ™J_HØ[Ûİ[œÙ[ØO‚ˆHÛ\ÜÏH˜ˆÚÜİÛX[ˆ™YH›XZ[Î‰Ù\ØÊİ™[XZ[
+_OÜİXš™XİIÙ[˜ÛÙUT’PÛÛ\Û™[
+Ø\ÙSX™[
+ÊJ_H‘[XZ[Ûİ[œÙ[ØOÙ]Ù]‚ˆ]Ï‘Øİ[Y[ÚXÚÛ\İÚÏ]ˆÛ\ÜÏH›\İ‚ˆ	ÊË˜ÚXÚÛ\İ×JK›X\
+
+JOO˜X™[Û\ÜÏHš][HÙYØË\›İÈ[œ]\OH˜ÚXÚØ›Şˆİ[OHÚY˜]]Èˆ	Ù™Û™OÉØÚXÚÙY	Î‰ÉßHÛ˜Ú[™ÙOH˜ÙØÕXÚÊ	ÉÚËšYIË	Ú_K\Ë˜ÚXÚÙY
+H‚ˆÜ[‰Ù\ØÊ›˜[YJ_IÙ\ØYY˜[YOÉÏ]ˆÛ\ÜÏH›]]•\ØYYˆ	ÊÙ\ØÊ\ØYY˜[YJJÉÈ0­È	ÊÙ›]
+\ØYY]
+JÉÏÙ]‰Î‰ÉßOÜÜ[‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	Ù™Û™OÉÛÚÉÎ‰Ø˜Y	ßH‰Ù™Û™OÉÒ[ˆš[IÎ‰ÓZ\ÜÚ[™ÉßOÜÜ[ÛX™[˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈÚXÚÛ\İY]Ù]‰ßBˆÙ]Ù]‚ˆÙ]‚ˆ]ˆÛ\ÜÏH˜ÙY™YH]ˆÛ\ÜÏHœ›İÈ‘™YHZYœÈYOØÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏH›]]”ZY	Ü˜]Ê‹œZY
+_H0­ÈYH	Ü˜]Ê‹›İ]İ[™[™Ê_H0­Èİ[	Ü˜]Ê‹š[›ÚXÙY‹˜YÜ™YY
+_OÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ù\İXÚÙYHÛ\ÜÏH˜Ù\ZYˆİ[OHÚY‰Ø‹œİIHÚOHÛ\ÜÏH˜ÙYYHˆİ[OHÚY‰ÌLX‹œİIHÚOÙ]Ù]‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[‹]ÜŒLœ‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÙZJ	ÉÚËšYIÊH¼'é%ˆRHİ[[X\OØ]Û‚ˆ	Ø‹›İ]İ[™[™ÏŒØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™Ø]]Ø^T^J	ÉØÚYIË	ÉÚËšYIÊH”^H›İÈ	Ü˜]Ê‹›İ]İ[™[™Ê_OØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙ[Y\ÜØYÙIÊH“Y\ÜØYÙHHÚ[X™\Ø]ÛÙ]‚ˆ]ˆYH˜ÙXZKIÚËšYHÙ]‚ˆÙ]˜‰ÉßBˆØ\XÛO˜NÂˆ™]\›ˆ]ˆÛ\ÜÏH˜Ù]Ü˜\‚ˆ	İÚ[™İË—ØÛY[™]šY]É‰ˆZ\ĞÛY[
+
+OØ]ˆÛ\ÜÏH˜Ø\™Ù\™]šY]ËX˜\ˆ”™]šY]Ú[™ÈÛY[\Ú›Ø\™8 %	Ù\ØÊË›˜[YJ_OØ‚ˆÜ[ˆÛ\ÜÏH›]]Ú[X™\ˆ™]šY]ÈÛ›NÈ\ÈYÙH\È›İ[ˆÚ[X™\ˆ˜]šYØ][Û‹ÜÜ[Ü[ˆÛ\ÜÏHœÜÜÜ[‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™^]ÛY[™]šY]Ê
+H‘^]™]šY]ÏØ]ÛÙ]˜‰ÉßBˆ˜]ˆÛ\ÜÏH˜Ù]XœÈˆ›ÛOHX›\İˆ\šXK[X™[HÛY[\Ú›Ø\™‚ˆ	ÖÖÉÛİ™\šY]ÉË	Óİ™\šY]É×KÉØØ\Ù\ÉË	Ó^HØ\Ù\É×KÉÜ^[Y[ÉË	Ô^[Y[É×KÉÙØÜÉË	ÑØİ[Y[È	ˆYY][™ÜÉ×WBˆ›X\
+
+İJOO˜]Ûˆ\OH˜]Ûˆˆ›ÛOHXˆˆ\šXK\Ù[XİYH‰İXOO]HˆÛ\ÜÏH˜Ù]Xˆ	İXOO]ÉÛÛ‰Î‰ÉßHˆÛ˜ÛXÚÏH˜ÙÙ]XŠ	ÉİIÊH‰ÛOØ]Û˜
+Kš›Ú[Š	ÉÊ_BˆÛ˜]‚ˆ	İXOOIÛİ™\šY]ÉÏØÙXİ[ÛˆÛ\ÜÏH˜ÙZ\›È‚ˆ]Û\ÜÏH˜ÙY^YXœ›İÈÛY[\Ú›Ø\™Ü‚ˆ‰ÙÜ™Y]K	Ù\ØÊË›˜[YJ_OÚ‚ˆ‰Ü[›š[™Ë›[™İH[›š[™ÈØ\ÙJÊIÛ™^ÉÈ0­È™^X\š[™È	ÊÙ›]
+™^›™^
+JÉÈ
+	ÊÊ™OOLÉİÙ^IÎ›™OOLOÉİÛ[Üœ›İÉÎ‰Ú[ˆ	ÊÛ™
+ÉÈ^JÊIÊJÉÊIÎ‰ÉßIÛZ\ÜÚ[™Ë›[™İÉÈ0­È	ÊÛZ\ÜÚ[™Ë›[™İ
+ÉÈØİ[Y[
+ÊH™YYYœ›ÛH[İIÎ‰ÉßIÙYOŒÉÈ0­È	ÊÜ˜]ÊYJJÉÈ^[Y[YIÎ‰È0­È›È^[Y[YIßKÜ‚ˆ]ˆÛ\ÜÏHœ›İÈÙZ\›ËXXİ[ÛœÈ‚ˆ	ÙYOŒØ]ÛˆÛ\ÜÏH˜ˆˆÛ˜ÛXÚÏH™Ø]]Ø^T^J	ÉØÚYIÊH”^H›İÈ	Ü˜]ÊYJ_OØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙYØİ[Y[ÉÊH•\ØYØİ[Y[ÏØ]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙ[Y\ÜØYÙIÊH“Y\ÜØYÙHHÚ[X™\Ø]Û‚ˆ]ÛˆÛ\ÜÏH˜ˆÚÜİˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙ[YY][™ÜÉÊH•\ÛÛZ[™ÈYY][™ÜÏØ]ÛÙ]Ù]‚ˆ]ˆÛ\ÜÏH˜ÙZ\›Ë\š[™Èˆİ[OH‹K\İ‰ÜZYİH‰ÜZYİIOØÜ[™™YHZYÜÜ[Ù]‚ˆÜÙXİ[Û‚ˆ]ˆÛ\ÜÏH™ÜšYÙZÜ\È‚ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HÙZÜHˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙXØ\Ù\ÉÊH‰Ü[›š[™Ë›[™İOØÜ[“^H[›š[™ÈØ\Ù\ÏÜÜ[ÛX[‰ÚÜË›[™İHİ[[˜Ûˆ\˜Ú]™OÜÛX[Ø]Û‚ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HÙZÜHˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙ][Y[[™IÊH‰Û™^Ù›]
+™^›™^
+N‰ø %	ßOØÜ[“™^X\š[™ÏÜÜ[ÛX[‰Û™^Ê™OOLÉÕÙ^IÎ›™OOLOÉÕÛ[Üœ›İÉÎ‰Ú[ˆ	ÊÛ™
+ÉÈ^JÊIÊJÉÈ0­È	ÊÙ\ØÊØ\ÙSX™[
+™^
+JN‰Ó›È]Hš^YY]	ßOÜÛX[Ø]Û‚ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HÙZÜHˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙ\^[Y[ÉÊH‰Ü˜]ÊYJ_OØÜ[”^[Y[YOÜÜ[ÛX[‰ÜZYİIHÙˆ™YHZYÜÛX[Ø]Û‚ˆ]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜Ø\™ÜHÛXÚØX›HÙZÜHˆÛ˜ÛXÚÏH˜ÙØÜ›Û
+	ØÙYØİ[Y[ÉÊH‰ÛZ\ÜÚ[™Ë›[™İOØÜ[‘Øİ[Y[È™YYYÜÜ[ÛX[‰ÛZ\ÜÚ[™Ë›[™İÉÕ\È\ØY	Î‰Ğ[Øİ[Y[È™XYH8§$ÉßOÜÛX[Ø]Û‚ˆÙ]‚ˆ]ˆÛ\ÜÏH˜Ù]ÛÈ‚ˆÙXİ[ÛˆYH˜Ù][Y[[™HˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ’X\š[™È[Y[[™OÚ‚ˆ]ˆÛ\ÜÏH˜Ù][Y[[™H‰İ\ÛÛZ[™Ë›X\
+ÏO˜]Ûˆ\OH˜]ÛˆˆÛ\ÜÏH˜Ù]Z][HˆÛ˜ÛXÚÏH˜Ù^[™Ø\ÙJ	ÉÚËšYIÊH‚ˆÜ[ˆÛ\ÜÏH˜Ù]YİÜÜ[Ü[‰Ù›]
+Ë›™^
+_OØˆ0­È	Ù^\ÕÊË›™^
+OOOLÉÕÙ^IÎ™^\ÕÊË›™^
+OOOLOÉÕÛ[Üœ›İÉÎ‰Ú[ˆ	ÊÙ^\ÕÊË›™^
+JÉÈ^JÊIßBˆÜ[ˆÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H8 %	Ù\ØÊËœ\œÜÙ_	ÉÊ_H0­È	Ù\ØÊË˜™[˜Ú	ÉÊ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÜÜ[ÜÜ[Ø]Û˜
+Kš›Ú[Š	ÉÊBˆ	Ï]ˆÛ\ÜÏH™[\H“›È\ÛÛZ[™ÈX\š[™ÜËˆÛİ[œÙ[Ú[\]H[İHÚ[ˆH]H\Èš^YÙ]‰ßOÙ]ÜÙXİ[Û‚ˆÙXİ[ÛˆYH˜Ù[›İYšXØ][ÛœÈˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ“›İYšXØ][ÛœÏÚ‚ˆ]ˆÛ\ÜÏH›\İ‰Ù™YY›X\
+O˜]ˆÛ\ÜÏHš][H	Û‹˜Ø\ÙOÉØÛXÚØX›IÎ‰ÉßHˆ	Û‹˜Ø\ÙOØÛ˜ÛXÚÏH˜Ù^[™Ø\ÙJ	ÉÛ‹˜Ø\Ù_IÊH˜‰ÉßO‚ˆÜ[‰Û‹šXÛÛŸOÜÜ[]‰Ù\ØÊ‹]J_OØˆÜ[ˆÛ\ÜÏH›]]‰Ù›]
+‹˜]
+_OÜÜ[‚ˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊ‹^	ÉÊ_OÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊBˆ	Ï]ˆÛ\ÜÏH™[\H“›È›İYšXØ][ÛœÈY]ˆX\š[™Ë^[Y[[™Øİ[Y[\]\ÈÚ[\X\ˆ\™KÙ]‰ßOÙ]‚ˆÜÙXİ[Û‚ˆˆÙ]‚ˆÙXİ[ÛˆYH˜ÙZ\İÜHˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ“^H\İÜOÚ‚ˆ]ˆÛ\ÜÏHš\İYš[\ˆ‰ÖÖÉØ[	Ë	Ğ[	×KÉØØ\Ù\ÉË	ĞØ\Ù\É×KÉÜ^[Y[ÉË	Ô^[Y[É×KÉÙ^[œÙ\ÉË	Ñ^[œÙ\É×KÉÛYY][™ÜÉË	ÓYY][™ÜÉ×KÉÙØİ[Y[ÉË	ÑØİ[Y[É×KÉÛ›İYšXØ][ÛœÉË	Ó›İYšXØ][ÛœÉ×KÉØXİ]š]IË	ĞXİ]š]I×WBˆ›X\
+
+İ‹JOO˜]ÛˆÛ\ÜÏH˜ˆ	İÚ[™İË˜Ù\İOO]ÉÜÛX[	Î‰ÙÚÜİÛX[	ßHˆÛ˜ÛXÚÏH˜Ù\İš[\Š	ÉİŸIÊH‰ÛOØ]Û˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆ]ˆÛ\ÜÏH›\İ‰Ú\İœÛXÙJJK›X\
+OO˜]ˆÛ\ÜÏHš][H	ÙK˜Ø\ÙOÉØÛXÚØX›IÎ‰ÉßHˆ	ÙK˜Ø\ÙOØÛ˜ÛXÚÏH˜Ù^[™Ø\ÙJ	ÉÙK˜Ø\Ù_IÊH˜‰ÉßO‚ˆÜ[ˆÛ\ÜÏHœ[Ü™^H‰Ù\ØÊKšÚ[™
+_OÜÜ[]‰Ù›]
+K˜]
+_OØˆ8 %	Ù\ØÊK^
+_OÙ]Ù]˜
+Kš›Ú[Š	ÉÊBˆ	Ï]ˆÛ\ÜÏH™[\H“›È\İÜH›Üˆ\Èš[\‹Ù]‰ßOÙ]‚ˆÜÙXİ[Û˜ˆXOOIØØ\Ù\ÉÏØÙXİ[ÛˆYH˜ÙXØ\Ù\ÈˆÛ\ÜÏH˜Ù\ÙXİ[Ûˆ‚ˆ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[Œ“^HØ\Ù\ÏÚÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ[œ]Û\ÜÏH˜Ù\ÙX\˜ÚˆXÙZÛ\H”ÙX\˜Ú^HØ\Ù\Èˆ\šXK[X™[H”ÙX\˜Ú^HØ\Ù\ÈˆÛš[œ]H˜ÙÙX\˜Ú
+\Ë˜[YJH‚ˆÜ[ˆÛ\ÜÏH›]]ˆYH˜Ù\ÙX\˜ÚXÛİ[‰ÚÜË›[™İHØ\ÙJÊOÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜ÙXØ\ÙK[\İ‰ÚÜË›X\
+Ø\ÙPØ\™
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›ÈØ\Ù\ÈY]ˆY\ÜØYÙHHÚ[X™\ˆÈÙ]İ\YÙ]‰ßOÙ]‚ˆÜÙXİ[Û‚˜ˆXOOIÜ^[Y[ÉÏØ]ˆÛ\ÜÏH˜Ù]ÛÈ‚ˆÙXİ[ÛˆYH˜Ù\^[Y[ÈˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ”^[Y[È	˜[\È[›ÚXÙ\ÏÚ‚ˆ]ˆÛ\ÜÏH˜ÙY™YH]ˆÛ\ÜÏHœ›İÈ‘™YHZYœÈYOØÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏH›]]”ZY	Ü˜]ÊZY
+_H0­ÈYH	Ü˜]ÊYJ_OÜÜ[Ù]‚ˆ]ˆÛ\ÜÏH˜Ù\İXÚÙYHÛ\ÜÏH˜Ù\ZYˆİ[OHÚY‰ÜZYİIHÚOHÛ\ÜÏH˜ÙYYHˆİ[OHÚY‰ÌL\ZYİIHÚOÙ]Ù]‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒLœ‰Ú[›ÚXÙ\Ë›X\
+
+ÚË[ŸJOOØÛÛœİ\Z[›ÚXÙTZY
+Ë[‹šY
+KİZ[›ÚXÙTİ]\ÊË[ŠNÂˆ™]\›ˆ]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ù^[™Ø\ÙJ	ÉÚËšYIÊH]‰Ù\ØÊ[‹›[X™\Š_OØˆ0­È	Ü˜]Ê[‹˜[[İ[
+_Bˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H0­È\ÜİYY	Ù›]
+[‹™]J_H0­ÈYH	Ù›]
+[‹™YJ_H0­ÈZY	Ü˜]Ê\
+_OÙ]Ù]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[	ÜİOOIÜZY	ÏÉÛÚÉÎœİš[˜ÛY\Ê	Ûİ™\™YIÊOÉØ˜Y	Î‰İØ\›‰ßH‰Ù\ØÊİ
+_OÜÜ[‚ˆ	Ú\[‹˜[[İ[Ø]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÙØ]]Ø^T^J	ÉØÚYIË	ÉÚËšYIÊH”^H›İÏØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™]™[œİÜ›ÜYØ][ÛŠ
+NÜš[[›ÚXÙJ	ÉÚËšYIË	ÉÚ[‹šYIÊH”š[[›ÚXÙOØ]ÛÙ]˜JKš›Ú[Š	ÉÊBˆ	Ï]ˆÛ\ÜÏH™[\H“›È[›ÚXÙ\ÈY]Ù]‰ßOÙ]‚ˆ	ÙYOŒØ]ÛˆÛ\ÜÏH˜ˆˆİ[OH›X\™Ú[‹]ÜŒLœˆÛ˜ÛXÚÏH™Ø]]Ø^T^J	ÉØÚYIÊH”^H›İÈ	Ü˜]ÊYJ_H
+’Ø\ÚÈØ\™È˜[šÊOØ]Û˜‰ÉßBˆÜÙXİ[Û‚ˆÙXİ[ÛˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ‘^[œÙHİ[[X\OÚ‚ˆÛ\ÜÏH›]]•İ[Ø\ÙH^[œÙ\È‰Ü˜]Ê^İ[
+_OØˆ
+Ûİ\™YK›ØÙ\ÜË˜]™[ÛÜY\ÊOÜ‚ˆ	ÓØš™Xİ™[šY\Ê^RÚ[™
+K›X\
+
+ÚÚ[™[]JOO˜]ˆÛ\ÜÏH˜ÙY^\›İÈÜ[‰Ù\ØÊÚ[™
+_OÜÜ[‚ˆ]ˆÛ\ÜÏH˜ÙX˜\ˆHİ[OHÚY‰ÓX]œ›İ[™
+[]Ù^X^
+ŒL
+_IHÚOÙ]‰Ü˜]Ê[]
+_OØÙ]˜
+Kš›Ú[Š	ÉÊBˆ	Ï]ˆÛ\ÜÏH™[\H“›È^[œÙ\È™XÛÜ™YÙ]‰ßBˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒLœ‰Ù^ËœÛXÙJ
+Kœ™]™\œÙJ
+KœÛXÙJŠK›X\
+OO˜]ˆÛ\ÜÏHš][HÛXÚØX›HˆÛ˜ÛXÚÏH˜Ù^[™Ø\ÙJ	ÉÙK˜Ø\Ù_IÊH‚ˆ]‰Ù\ØÊKšÚ[™
+_OØˆ0­È	Ü˜]ÊK˜[[İ[
+_O]ˆÛ\ÜÏH›]]‰Ù›]
+K™]J_H0­È	Ù\ØÊØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJJ_IÙK››İOÉÈ0­È	ÊÙ\ØÊK››İJN‰ÉßOÙ]Ù]Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆÜÙXİ[Û‚ˆÙ]‚˜ˆÙXİ[ÛˆYH˜ÙYØİ[Y[ÈˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ•\ØYØİ[Y[ÏÚ‚ˆÛ\ÜÏH›]]•XÚÈÜˆ\ØYXXÚØİ[Y[Ûİ[œÙ[™YYËˆ\ØYÈ\™HØ]™YÈ[İ\ˆØ\ÙHš[H\İ[™ÙÙÙY›ÜˆHÚ[X™\‹Ü‚ˆ]ˆÛ\ÜÏH›\İ‰ÛZ\ÜÚ[™Ë›X\
+
+ÚË_JOO˜]ˆÛ\ÜÏHš][HÙ]\ØY\›İÈ‚ˆ]‰Ù\ØÊ›˜[YJ_OØ]ˆÛ\ÜÏH›]]‰Ù\ØÊØ\ÙSX™[
+ÊJ_H0­ÈÛİ[œÙ[	Ù\ØÊËš[™\Ÿ	ø %	Ê_OÙ]Ù]‚ˆ[œ]YH˜ÙYØË[˜[YKIÚËšYKIÚ_HˆXÙZÛ\H‘š[H˜[YH
+K™Ëˆ	Ù\ØÊ›˜[YJ_KœŠHˆ\šXK[X™[H•\ØYš[H˜[YH‚ˆX™[Û\ÜÏH˜ˆÚÜİÛX[ÙYš[KXˆÚÛÜÙHš[O[œ]\OH™š[HˆY[ˆÛ˜Ú[™ÙOH˜ÙØÑš[J	ÉÚËšYIË	Ú_K\ÊHÛX™[‚ˆ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜ÙØÕ\ØY
+	ÉÚËšYIË	Ú_JH“X\šÈ\ØYYØ]Û‚ˆÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H¼'ã¢H[Øİ[Y[È\™H[ˆš[Kˆ›İ[™È™YYYœ›ÛH[İHšYÚ›İËÙ]‰ßOÙ]‚ˆÜÙXİ[Û‚ˆ]ˆÛ\ÜÏH˜Ù]ÛÈ‚ˆÙXİ[ÛˆYH˜Ù[YY][™ÜÈˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ•\ÛÛZ[™ÈYY][™ÜÏÚ‚ˆ]ˆÛ\ÜÏH›\İ‰ÛYY][™ÜË›X\
+OO˜]ˆÛ\ÜÏHš][HÙ[YY][™È‚ˆ]‰Ù›]
+K™]J_H	Ù\ØÊK[YJ_OØˆ0­È	Ù\ØÊKœ\œÜÙJ_Bˆ]ˆÛ\ÜÏH›]]‰Ù\ØÊKœXÙJ_H0­ÈÚ]	Ù\ØÊKÚ]	ø %	Ê_IÛK˜Ø\ÙOÉÈ0­È	ÊÙ\ØÊØ\ÙSX™[
+Ø\ÙPRY
+K˜Ø\ÙJJJN‰ÉßOÙ]‚ˆ	ÛK˜ÛY[ÛÛ™š\›YYÉÏÜ[ˆÛ\ÜÏHœ[ÚÈÛÛ™š\›YYH[İH8§$ÏÜÜ[‰Î‰ÉßBˆ	ÛKœ™\ØÚY[T™\]Y\İØÜ[ˆÛ\ÜÏHœ[Ø\›ˆ”™\ØÚY[H™\]Y\İY8¡¤ˆ	Ù›]
+Kœ™\ØÚY[T™\]Y\İ™]J_H	Ù\ØÊKœ™\ØÚY[T™\]Y\İ[YJ_OÜÜ[˜‰ÉßOÙ]‚ˆÜ[ˆÛ\ÜÏHœÜÜÜ[‚ˆ	È[K˜ÛY[ÛÛ™š\›YYØ]ÛˆÛ\ÜÏH˜ˆÛX[ˆÛ˜ÛXÚÏH˜ÙYY][™ĞÛÛ™š\›J	ÉÛKšYIÊHÛÛ™š\›HYY][™ÏØ]Û˜‰ÉßBˆ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH˜ÙYY][™Ô™\ØÚY[J	ÉÛKšYIÊH”™\]Y\İ™\ØÚY[OØ]Û‚ˆÙ]˜
+Kš›Ú[Š	ÉÊ_	Ï]ˆÛ\ÜÏH™[\H“›È\ÛÛZ[™ÈYY][™ÜËÙ]‰ßOÙ]ÜÙXİ[Û‚ˆˆÙXİ[ÛˆYH˜Ù[Y\ÜØYÙHˆÛ\ÜÏH˜Ø\™Ù\ÙXİ[Ûˆ“Y\ÜØYÙHHÚ[X™\Ú‚ˆX™[X›İ]Ø\ÙOÙ[XİYH˜Ù[\ÙËXØ\ÙHÜ[Ûˆ˜[YOHˆ‘Ù[™\˜[ÛÜ[Û‚ˆ	ÚÜË›X\
+ÏO˜Ü[Ûˆ˜[YOH‰ÚËšYH‰Ù\ØÊØ\ÙSX™[
+ÊJ_OÛÜ[Û˜
+Kš›Ú[Š	ÉÊ_OÜÙ[XİÛX™[‚ˆX™[İ[OH›X\™Ú[‹]ÜŒL–[İ\ˆY\ÜØYÙO^\™XHYH˜Ù[\ÙË]^ˆ›İÜÏHˆXÙZÛ\H\ÜØ[[]H[ZZİ[KHØ[È\ÚÈX›İ]8 )ˆİ^\™XOÛX™[‚ˆ]ÛˆÛ\ÜÏH˜ˆˆİ[OH›X\™Ú[‹]ÜŒLœˆÛ˜ÛXÚÏH˜ÙÙ[™Y\ÜØYÙJ
+H”Ù[™Y\ÜØYÙOØ]Û‚ˆ]ˆÛ\ÜÏH›\İˆİ[OH›X\™Ú[‹]ÜŒM‰Ê‹˜ÛY[Y\ÜØYÙ\ß×JK™š[\ŠOO›K˜ÛY[OOXÚY
+KœÛXÙJ
+Kœ™]™\œÙJ
+KœÛXÙJJBˆ›X\
+OO˜]ˆÛ\ÜÏHš][H]–[İOØˆ0­È	Ù›]
+K˜]
+_O]ˆÛ\ÜÏH›]]‰Ù\ØÊK^
+_OÙ]Ù]Ü[ˆÛ\ÜÏHœÜÜÜ[Ü[ˆÛ\ÜÏHœ[ÚÈ‰Ù\ØÊKœİ]\ß	ÔÙ[	Ê_OÜÜ[Ù]˜
+Kš›Ú[Š	ÉÊ_OÙ]‚ˆÜÙXİ[Û‚ˆÙ]‚˜OÙ]˜NÂ™[œİ\™PÑ
+
+NÙİX\™ÛY[˜]Š
+NÂšYŠÑTÔÒSÓŠ]^Ü™[™\Š
+_XØ]Ú
+J^ßBŸJJ
+NÂÂ‹Êˆ˜]šYØ][ÛˆÙÚ[ˆ[™[™È
+ÈYÙKXÚ[™ÙHØÜ›Û]Ë]Ü‚ˆÚ[X™\ˆ›Û\È[Ø^\È[™ÛˆÛ™HšY]È
+YÙHY	ØÛÛ[X[™	ÊNÈÛY[[™ÂˆÛˆÛY[\Ú›Ø\™Û›Kˆ[HYÙHİÚ]Úİ\È]HÜÈØ[YK\YÙBˆ™K\™[™\œÈ™\Ù\™HØÜ›ÛÜÚ][Û‹ˆ
+‹ÂŠ[˜İ[ÛŠ
+^Âˆ]\İYÙO[[ÂˆÛÛœİÜ™[™\“˜]\™[™\ÂˆÛÛœİ\ĞÛY[Ù\ÜÚ[ÛJ
+OOˆHJÑTÔÒSÓ‰‰ŠÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	ßÑTÔÒSÓ‹™\Ü^T›ÛOOOIĞÛY[	ÊJNÂˆ™[™\Y[˜İ[ÛŠ
+^ÂˆÊˆÛY[ÙYÛY[Û›Nˆ›ÈÚ[X™\ˆYÙ\È
+[˜ÛˆYY][™ÜÊH›ÜˆÛY[ÙÚ[ÂˆYY][™ÜÈ]™H\ÈHÙXİ[Ûˆ[œÚYHHÛY[\Ú›Ø\™ˆ
+‹ÂˆYŠ\ĞÛY[Ù\ÜÚ[ÛŠ
+I‰œYÙHOOIØÛY[\Ú	Ê\YÙOIØÛY[\Ú	ÎÂˆÜ™[™\“˜]Š
+NÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛ˜]ˆ›˜]‹Z][IÊK™›Ü‘XXÚ
+OÂˆÛÛœİ[OJ‹™Ù]]šX]J	ÛÛ˜ÛXÚÉÊ_	ÉÊK›X]Ú
+ÜYÙOIÊ×‰×JÊIËÊNÚYŠ[[J\™]\›ÂˆYŠ\ĞÛY[Ù\ÜÚ[ÛŠ
+JX‹œİ[K™\Ü^OJ[VÌWOOOIØÛY[\Ú	ÊOÉÉÎ‰Û›Û™IÎÂˆ[ÙHYŠ[VÌWOOOIØÛY[\Ú	ÊX‹œİ[K™\Ü^OIÛ›Û™IßJNÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÛ˜]ˆ›˜]‹YÜ›İ\	ÊK™›Ü‘XXÚ
+ÜOÂˆÛÛœİš\ÏVË‹‹™Ü‹œ]Y\TÙ[XİÜ[
+	Ë›˜]‹Z][IÊWKœÛÛYJO˜‹œİ[K™\Ü^HOOIÛ›Û™IÊNÂˆÜ‹œİ[K™\Ü^O]š\ÏÉÉÎ‰Û›Û™IßJNÂˆYŠYÙHOO[\İYÙJ^Û\İYÙO\YÙNÂˆ^İÚ[™İËœØÜ›ÛÊ
+_XØ]Ú
+J^ßBˆÛÛœİOYØİ[Y[œ]Y\TÙ[XİÜŠ	Ë›XZ[‰ÊNÚYŠJ[KœØÜ›ÛÜLÂˆYŠØİ[Y[™Øİ[Y[[[Y[
+YØİ[Y[™Øİ[Y[[[Y[œØÜ›ÛÜLÂˆYŠØİ[Y[˜›ÙJYØİ[Y[˜›ÙKœØÜ›ÛÜL_NÂˆÛÛœİÙÓÙÚ[“˜]YÓÙÚ[ÂˆÓÙÚ[Y[˜İ[ÛŠ
+^Âˆ^ÂˆÛÛœİ[XZ[J	
+	ÈÛÙÚ[™[XZ[	Ê_ßJK˜[Y_	ÉÎÂˆÛÛœİOJ\[ÙˆY[X™\Q[XZ[OOIÙ[˜İ[Û‰ÊOÛY[X™\Q[XZ[
+[XZ[
+N›[ÂˆÛÛœİ›ÛO[OÛKœ›ÛNŠ
+Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÜ›ÛXÚ\È]Û‹›Û‰Ê_ßJK™]\Ù]ßJKœ›ÛNÂˆÚ[™İË—ØÛY[™]šY]ÏY˜[ÙNÂˆYÙOJ›ÛOOOIĞÛY[	ÊOÉØÛY[\Ú	Î‰ØÛÛ[X[™	ÎÂˆ\İYÙO[[ÂˆXØ]Ú
+J^ßBˆÙÓÙÚ[“˜]Š
+NÂˆYŠÑTÔÒSÓŠ^ÂˆÛÛœİØ[JÑTÔÒSÓ‹œ›ÛOOOIĞÛY[	ßÑTÔÒSÓ‹™\Ü^T›ÛOOOIĞÛY[	ÊOÉØÛY[\Ú	Î‰ØÛÛ[X[™	ÎÂˆYŠYÙHOO]Ø[
+^ÜYÙO]Ø[Û\İYÙO[[Ü™[™\Š
+___NÂŸJJ
+NÂÂ‹Êˆ\›Z\ÜÚ[Ûˆ™\Ù]ÛÜšÜÜXÙH
+È˜XÚİ\^ÜÜ™\İÜ™H\™Hİ\\ˆYZ[‹ÓİÛ™\ˆÛ›K‚ˆY™™Xİ]™H›ÛH\Ù\È\Ü^T›ÛHš\œİˆPÈX\È™YKXØ\X›HY[X™\œÈÂˆÑTÔÒSÓ‹œ›ÛOIÓİÛ™\‰È›Üˆ™YHš\ÚXš[]KÛÈYZ[‹ĞÛİ[œÙ[]Ú]Y™Y\È]\İˆ›İ[š\š]™\Ù]šYÚÈœ›ÛH]X\[™Ëˆ
+‹ÂŠ[˜İ[ÛŠ
+^ÂˆÛÛœİ\Ôİ\\YZ[“İÛ™\Y[˜İ[ÛŠ
+^ÂˆYŠTÑTÔÒSÓŠ\™]\›ˆ˜[ÙNÂˆÛÛœİ›ÛOTÑTÔÒSÓ‹™\Ü^T›Û_ÑTÔÒSÓ‹œ›ÛNÂˆ™]\›ˆ›ÛOOOIÓİÛ™\‰ß›ÛOOOIÔİ\\ˆYZ[‰ß›ÛOOOIÔİ\\YZ[‰ßNÂˆÚ[™İËš\Ôİ\\YZ[“İÛ™\Z\Ôİ\\YZ[“İÛ™\ÂˆÛÛœİ[OY[˜İ[ÛŠ
+^İØ\İ
+	Ó›È\›Z\ÜÚ[Ûˆ8 %İ\\ˆYZ[ˆÈİÛ™\ˆÛ›IÊNÜ™]\›ˆ˜[Ù_NÂˆ[˜İ[ÛˆŞ[˜Ô™\Ù]š\ÚXš[]J
+^ÂˆÛÛœİÚÏZ\Ôİ\\YZ[“İÛ™\Š
+NÂˆØİ[Y[œ]Y\TÙ[XİÜ[
+	ÈÜ™\Ù]]ÛÜšÜÜXÙKX‹ÛÛ˜ÛXÚÊHœ™\Ù]]J
+H—KÙ^Ü]ÛÜšÜÜXÙKÚ[\Ü]ÛÜšÜÜXÙKYš[IÊK™›Ü‘XXÚ
+[OÂˆÛÛœİ\™Ù]J[šYOOIÚ[\Ü]ÛÜšÜÜXÙKYš[IÉ‰™[˜ÛÜÙ\İ
+	ÛX™[	ÊJOÙ[˜ÛÜÙ\İ
+	ÛX™[	ÊN™[Âˆ\™Ù]œİ[K™\Ü^O[ÚÏÉÉÎ‰Û›Û™IßJ_BˆÚ[™İËœŞ[˜Ô™\Ù]š\ÚXš[]O\Ş[˜Ô™\Ù]š\ÚXš[]NÂˆÛÛœİÜ™\Ù]]O\™\Ù]]NÂˆ™\Ù]]OY[˜İ[ÛŠ
+^ÚYŠZ\Ôİ\\YZ[“İÛ™\Š
+J\™]\›ˆ[J
+NÜ™]\›ˆÜ™\Ù]]K˜\J\Ë\™İ[Y[Ê_NÂˆYŠ\[ÙˆÚ[™İË™^ÜÛÜšÜÜXÙOOOIÙ[˜İ[Û‰Ê^ØÛÛœİÙ^Ü]Ú[™İË™^ÜÛÜšÜÜXÙNÂˆÚ[™İË™^ÜÛÜšÜÜXÙOY[˜İ[ÛŠ
+^ÚYŠZ\Ôİ\\YZ[“İÛ™\Š
+J\™]\›ˆ[J
+NÜ™]\›ˆÙ^Ü˜\J\Ë\™İ[Y[Ê__BˆYŠ\[ÙˆÚ[™İËœ™\İÜ™UÛÜšÜÜXÙQ]OOOIÙ[˜İ[Û‰Ê^ØÛÛœİÜ™\İÜ™O]Ú[™İËœ™\İÜ™UÛÜšÜÜXÙQ]NÂˆÚ[™İËœ™\İÜ™UÛÜšÜÜXÙQ]OY[˜İ[ÛŠ
+^ÚYŠZ\Ôİ\\YZ[“İÛ™\Š
+J\™]\›ˆ[J
+NÜ™]\›ˆÜ™\İÜ™K˜\J\Ë\™İ[Y[Ê__BˆYŠ\[ÙˆÚ[™İËš[\ÜÛÜšÜÜXÙQš[OOOIÙ[˜İ[Û‰Ê^ØÛÛœİÚ[\Ü]Ú[™İËš[\ÜÛÜšÜÜXÙQš[NÂˆÚ[™İËš[\ÜÛÜšÜÜXÙQš[OY[˜İ[ÛŠ[œ]
+^ÚYŠZ\Ôİ\\YZ[“İÛ™\Š
+J^ÚYŠ[œ]
+Z[œ]˜[YOIÉÎÜ™]\›ˆ[J
+_Bˆ™]\›ˆÚ[\Ü˜\J\Ë\™İ[Y[Ê__BˆÛÛœİØ\TÙ\ÜÚ[Û”™\Ù]X\TÙ\ÜÚ[ÛÂˆ\TÙ\ÜÚ[ÛY[˜İ[ÛŠ
+^×Ø\TÙ\ÜÚ[Û”™\Ù]
+
+NÜŞ[˜Ô™\Ù]š\ÚXš[]J
+_NÂˆÛÛœİÜ™[™\”™\Ù]\™[™\Âˆ™[™\Y[˜İ[ÛŠ
+^×Ü™[™\”™\Ù]
+
+NÜŞ[˜Ô™\Ù]š\ÚXš[]J
+_NÂˆŞ[˜Ô™\Ù]š\ÚXš[]J
+NÂŸJJ
+NÂÂ‹ÊˆĞNˆ™YÚ\İ\ˆÛ›Hİ™\ˆ
+ÊNÈš[N‹ËÈ[[È[™˜Z[\™\Èİ^HÚ[[
+‹ÂšYŠ
+	ÜÙ\šXÙUÛÜšÙ\‰È[ˆ˜]šYØ]ÜŠI‰‹×šÏÎ‰Ë\İ
+ØØ][Û‹œ›İØÛÛ
+J^ÂˆY]™[\İ[™\Š	ÛØY	Ë
+
+OOÛ˜]šYØ]Ü‹œÙ\šXÙUÛÜšÙ\‹œ™YÚ\İ\Š	ÜØKÜÙ\šXÙK]ÛÜšÙ\‹šœÉÊK˜Ø]Ú
+
+
+OOßJNßJNÂŸBÂ‹ÊˆOOOOHRKPTHÚ\š[™È
+›ÙXİİ\JHOOOOBˆÛÛ›™XİTNˆİ\X˜\ÙH[XZ[Ü\ÜİÛÜ™Oˆ•ÕÛÜšÜÜXÙHXY\‹]™BˆÛ™HšY]È›Ø\™ÈØ\Ù\ÈÈÛY[ÈÈX\Hœ›ÛHİŒKÛYØ[Ê‹ˆ[[ÈÙÚ[ˆ[™ˆØØ[İÜ˜YÙH]H\™H[İXÚY[[HİXØÙ\ÜÙ[ÛÛ›™XİÈ[H˜Z[\™BˆÙY\ÈØØ[]HÚ]HÛX\ˆÙ™›[™H˜YÙKˆ\ØÛÛ›™Xİ™\İÜ™\ÈBˆ™KXÛÛ›™XİØØ[Û˜\ÚİˆÚÙ[ˆ]™\È[ˆÙ\ÜÚ[Û”İÜ˜YÙHÛ›Kˆ
+‹ÂŠ[˜İ[ÛŠ
+^ÂˆÛÛœİTO^ØÛÛ›™XİY™˜[ÙK[XZ[‰ÉËÛÜšÜÜXÙN‰ÉË›ÛN‰ÉË\›Z\ÜÚ[ÛœÎ›[™Y\Î™˜[ÙK\İŞ[˜Î‰ÉË[\N™˜[Ù_NÂˆÚ[™İË“RS‘QĞSĞTOPTNÂˆÛÛœİ]ZY™OK×–ÌNXKY—^ÎKVÌNXKY—^ÍKVÌNXKY—^ÍKVÌNXKY—^ÍKVÌNXKY—^ÌLŸIÚNÂˆÛÛœİ›İÜÏ^O\œ˜^Kš\Ğ\œ˜^J
+OŞŠ	‰Šœ›İÜßš][\ß™[šY\ÊJ_×NÂˆ[˜İ[Ûˆ˜YÙJ
+^Âˆ]YØİ[Y[œ]Y\TÙ[XİÜŠ	ÈØ\KX˜YÙIÊNÂˆYŠXŠ^ØÛÛœİÜYØİ[Y[œ]Y\TÙ[XİÜŠ	ËÜ	ÊNÚYŠ]Ü
+\™]\›ÂˆYØİ[Y[˜Ü™X]Q[[Y[
+	ÜÜ[‰ÊNØ‹šYIØ\KX˜YÙIÎÂˆÛÛœİVË‹‹Üœ]Y\TÙ[XİÜ[
+	Ø]Û‰ÊWK™š[™
+O‹ĞÛÛ›™XİT_TKË\İ
+^ÛÛ[
+JNÂˆYŠŠ^Ø‹šYIØ\KXÛÛ›™XİX‰ÎİÜš[œÙ\™Y›Ü™J‹Š_Y[ÙHÜ˜\[™Ú[
+Š_Bˆ‹^ÛÛ[PTK˜ÛÛ›™XİYÊ	ø¥ãÈÛÛ›™XİY	ÊÊTK™[\OÉÈ0­È[\HÛÜšÜÜXÙKØØ[ÚİÛ‰Î‰ÉÊJÊTKœ›ÛOÉÈ0­È	ÊĞTKœ›ÛN‰ÉÊJN‰ø¥âÈÙ™›[™H0­ÈØØ[]IÎÂˆ‹]OPTK˜ÛÛ›™XİYÊ	Ó]™HTH0­È	ÊĞTK™[XZ[
+ÉÈ0­ÈÛÜšÜÜXÙH	ÊĞTKÛÜšÜÜXÙJÉÈ0­ÈŞ[˜ÙY	ÊĞTK›\İŞ[˜ÊN‰Ñ[[ËÛØØ[ÛÜšÜÜXÙKˆ\ÙHÛÛ›™XİTH›Üˆ]™HÙ\™\ˆ]K‰ÎÂˆ‹œİ[K˜ÜÜÕ^IØ[YÛ‹\Ù[˜Ù[\Ù›Û\Ú^™NŒLœÙ›Û]ÙZYÚLÜY[™ÎœLØ›Ü™\‹\˜Y]\ÎNN\İÚ]K\ÜXÙN››İÜ˜\ÉÊÂˆ
+TK˜ÛÛ›™XİYÉØ˜XÚÙÜ›İ[™ˆÙMÙ™YNØÛÛÜˆÌLÍÍMÎØ›Ü™\Œ\ÛÛYØ™™M˜Ù‰Î‰Ø˜XÚÙÜ›İ[™ˆÙŒÙØÛÛÜˆÍÌNØ›Ü™\Œ\ÛÛYÙL™MYYIÊNÂˆÛÛœİYØİ[Y[œ]Y\TÙ[XİÜŠ	ÈØ\KXÛÛ›™XİX‰ÊNÂˆYŠŠX‹^ÛÛ[PTK˜ÛÛ›™XİYÉĞTH8§$ÉÎ‰ĞÛÛ›™XİTIßBˆÚ[™İË˜\P˜YÙOX˜YÙNÂˆÛÛœİÜ™[™\\O\™[™\Ü™[™\Y[˜İ[ÛŠ
+^×Ü™[™\\J
+NØ˜YÙJ
+_NÂˆ\Ş[˜È[˜İ[Ûˆ\Q™]Ú
+]ÜÊ^ÂˆÛÛœİÚÏ\Ù\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[X\K]ÚÙ[‰ÊNÂˆÛÛœİX]ØZ]™]Ú
+]Ë‹‹ŠÜßßJKXY\œÎÉĞÛÛ[U\IÎ‰Ø\XØ][Û‹ÚœÛÛ‰Ëˆ‹‹ŠÚÏŞĞ]]Üš^˜][Û‰Ğ™X\™\ˆ	ÊİÚßNßJKˆ‹‹ŠTKÛÜšÜÜXÙOŞÉÖUÛÜšÜÜXÙIÎTKÛÜšÜÜXÙ_NßJK‹‹Š
+ÜÉ‰›ÜËšXY\œÊ_ßJ__JNÂˆ]›ÙO[[İ^Ø›ÙOX]ØZ]‹šœÛÛŠ
+_XØ]Ú
+J^ßBˆYŠ\‹›ÚÊ]›İÈ™]È\œ›ÜŠ]
+ÉÈ	ÊÜ‹œİ]\ÊÊ
+›ÙI‰˜›ÙK›Y\ÜØYÙJOÉÈ8 %	ÊÊ\œ˜^Kš\Ğ\œ˜^J›ÙK›Y\ÜØYÙJOØ›ÙK›Y\ÜØYÙKš›Ú[Š	Ë	ÊN˜›ÙK›Y\ÜØYÙJN‰ÉÊJNÂˆ™]\›ˆ›Ù_BˆÚ[™İË˜\Q™]ÚX\Q™]ÚÂˆ\Ş[˜È[˜İ[Ûˆ™]Ú[
+][Z]
+^ØÛÛœİ™\İ[V×NÛ]Ù™œÙ]LÂˆ›ÜŠ]YÙOLÜYÙOLÜYÙJÊÊ^ÂˆÛÛœİÙ\\]š[˜ÛY\Ê	ÏÉÊOÉÉ‰Î‰ÏÉË\\›İÜÊ]ØZ]\Q™]Ú
+	ËİŒKÛYØ[ÉÊÜ]
+ÜÙ\
+ÉÛ[Z]IÊÛ[Z]
+ÉÉ›Ù™œÙ]IÊÛÙ™œÙ]
+JNÂˆ™\İ[œ\Ú
+‹‹œ\
+NÚYŠ\›[™İ[Z]
+Xœ™XZÎÛÙ™œÙ]
+Ï[[Z]ÂˆBˆ™]\›ˆ™\İ[Bˆ[˜İ[ÛˆX\ÛY[
+Ê^Ü™]\›ÚY˜ËšY˜[YN˜Ë›YØ[Û˜[Y_Ë›˜[Y_	ĞÛY[	Ëˆ\NÚ[™]šYX[‰Ò[™]šYX[	ËÛÛ\[N‰ĞÛÛ\[IËİ\‰Óİ\‰ßVØË˜ÛY[İ\W_Ë˜ÛY[İ\_	Ò[™]šYX[	ËˆÛ™N˜ËœÛ™_	ÉË[XZ[˜Ë™[XZ[	ÉË™Y™\œ™Y˜Ëœ™Y™\œ™YØ_	ÉËˆ™YİÚ]Ø\‰ÕÚ]Ğ\	ËÛ™N‰ÔÛ™HØ[	Ë[XZ[‰Ñ[XZ[	ßVØË˜ÛÛXİÜ™Y—_Ë˜ÛÛXİÜ™YŸ	ÕÚ]Ğ\	Ëˆ›İ\Î˜Ë››İ\ß	ÉËXİ]™N˜Ë˜Xİ]™HOOY˜[ÙKØ\NYKİ™\œÚ[Û˜Ë™\œÚ[ÛŸ__Bˆ[˜İ[ÛˆX\Ø\ÙJË™]Š^Ü™]\™]ŸßNÜ™]\›Ë‹‹œ™]‹YšË˜Ø\ÙWÚYËšYˆÛİ\šË˜Ûİ\ÜŞ\İ[K\NšË˜Ø\ÙWİ\K›ÎšË˜Ø\ÙWÛ›ËYX\šË˜Ø\ÙWŞYX\‹ˆ]][Û™\šËœ\WØ_	ÉË™\ÜÛ™[šËœ\WØŸ	ÉËˆÚYNšË˜\X\—Ù›ÜOOIÜ\WØ‰ÏÊËœ\WØŸ	Ô™\ÜÛ™[	ÊNšË˜\X\—Ù›ÜOOIÛİ\‰ÏÉÓİ\‰ÎŠËœ\WØ_	Ô]][Û™\‰ÊKˆÛY[šË˜ÛY[ÚYËœ\WÚY™]‹˜ÛY[	ÉË[œİXİYšËš[œİXİ[™×ØY›ØØ]_™]‹š[œİXİY	ÉËˆÙXİ[ÛšËœÙXİ[Û—Û]ß	ÉË\İšXİšË™\İšXİ	ÉË™[˜ÚšË˜Ûİ\Û˜[Y_	ÉËˆš[YŠË™š[[™×Ù]_™]‹™š[YÙ^RTÓÊ
+JKœÛXÙJL
+Kˆ™^šË›™^Ù]OÔİš[™ÊË›™^Ù]JKœÛXÙJL
+N‰ÉË\œÜÙNšË›™^Ü\œÜÙ_	ÉËˆİ]\ÎšËœİ]\ÏOOIÙ\ÜÜÙY	ÏÉÑ\ÜÜÙY	Î‰Ô[›š[™ÉËˆ™YPYÜ™YYTK™™Y\ÏÊË™™YWØYÜ™YYOO][™Yš[™YÊÚË™™YWØYÜ™YYŠ™]‹™™YPYÜ™YY
+JNŒˆ™YT™XÙZ]™YTK™™Y\ÏÊË™™YWÜ™XÙZ]™YOO][™Yš[™YÊÚË™™YWÜ™XÙZ]™YŠ™]‹™™YT™XÙZ]™Y
+JNŒˆ[šË[ØÛY[OO][™Yš[™YÚË[ØÛY[YKİÛšËš\×ÛİÛ—ØØ\ÙHOO][™Yš[™YÚËš\×ÛİÛ—ØØ\ÙNYKˆÜYšË›ÜÜÚ]WØY›ØØ]_™]‹›ÜYŸ	ÉËˆ[™\šËš[™\—Û˜[Y_™]‹š[™\Ÿ	ÓİÛ™\ˆ
+Y›ØØ]JIËˆØÚÙ\šË™š[WÜXÙOÊ
+Ë™š[WÛ›ÏÚË™š[WÛ›ÊÉÈ0­È	Î‰ÉÊJÚË™š[WÜXÙJNŠ™]‹›ØÚÙ\Ÿ	ø %	ÊKˆ™^Xİ[ÛšË›™^ØXİ[ÛŸ™]‹›™^Xİ[ÛŸ	Ô™]šY]Èš[H[™Ù]™^İ\	ËˆÚXÚÛ\İœ™]‹˜ÚXÚÛ\İ×K\˜Ú]™YˆHZË˜\˜Ú]™YØ]Ø\NYKİ™\œÚ[ÛšË™\œÚ[ÛŸ__Bˆ[˜İ[ÛˆX\X]\ŠJ^Ü™]\›ÚY›KšY]N›K]KÛY[›Kœ\WÚY	ÉËÜÜÚ]N›K›ÜÜÚ]WÜ\_	ÉËˆ˜]\™N›K›˜]\™_	ÉËİ]\ÎŠÛ™]Î‰Ó™]ÉË[—Ü›ÙÜ™\ÜÎ‰Ò[ˆ›ÙÜ™\ÜÉËØZ][™Î‰ÕØZ][™ÉËš[Y‰Ñš[Y	ËÛÜÙY‰ĞÛÜÙY	ßJVÛKœİ]\×_Kœİ]\ËˆÜ[™Y›K›Ü[™YÛÛÔİš[™ÊK›Ü[™YÛÛŠKœÛXÙJL
+NÙ^RTÓÊ
+KØ\ÙN›K˜Ø\ÙWÚY	ÉËØ\NYKİ™\œÚ[Û›K™\œÚ[ÛŸ__Bˆ[˜İ[ÛˆX\\ÚÊ
+^Ü™]\›ÚYšY]N]KØ\ÙN˜Ø\ÙWÚY	ÉË\ÜÚYÛ™YN˜\ÜÚYÛ™Y_	ÉËˆYN”İš[™Ê™YWÙ]_	ÉÊKœÛXÙJL
+Kİ]\ÎŠÛÜ[‰ÓÜ[‰Ë›Ü—Ü™]šY]Î‰Ñ›Üˆ™]šY]ÉËÛ™N‰ÑÛ™IßJVİœİ]\×_	ÓÜ[‰Ëˆ›İ\Î››İ\ß	ÉËØ\NYKİ™\œÚ[Û™\œÚ[ÛŸKØ\ÜÚYÛ™YRY˜\ÜÚYÛ™YWÚY_Bˆ[˜İ[ÛˆX\\\‘š[JŠ^Ü™]\›ÚY™‹šY›Î™‹™š[WÛ›ËØ\ÙN™‹˜Ø\ÙWÚY	ÉËXÙN™‹œXÙ_	ÉËˆİ]\ÎŠÚ[—ÜXÙN‰Ò[ˆXÙIËİ]‰Óİ]	ËZ\ÜÚ[™Î‰ÓZ\ÜÚ[™ÉßJVÙ‹œİ]\×_	Ò[ˆXÙIËˆİ]Î‰ÉËÚ[˜ÙN‰ÉË\˜Ú]™YˆHY‹˜\˜Ú]™YØ]Ø\NYKİ™\œÚ[Û™‹™\œÚ[ÛŸ__Bˆ[˜İ[ÛˆX\Øİ[Y[
+
+^Ü™]\›ÚY™šY]N™]K\N™™Ø×İ\_	Ûİ\‰ËØ\ÙN™˜Ø\ÙWÚY	ÉËˆÛY[™œ\WÚY	ÉË[šÎ™›[š×İ\›	ÉËXÙN™œ\\—ÛØØ][ÛŸ	ÉË]N™™Ø×Ù]OÔİš[™Ê™Ø×Ù]JKœÛXÙJL
+N‰ÉËˆš]ˆHYš\×Üš]˜]K\˜Ú]™YˆHY˜\˜Ú]™YØ]Ø\NYKİ™\œÚ[Û™™\œÚ[ÛŸ__Bˆ\Ş[˜È[˜İ[Ûˆ™Yœ™\Úœ›ÛP\J
+^ÂˆÛÛœİØ›Ø\™ÛY[ËØ\Ù\ËX\WOX]ØZ]›ÛZ\ÙK˜[
+Âˆ\Q™]Ú
+	ËİŒKÛYØ[Ø›Ø\™Û[Z]LL	ÊK™]Ú[
+	ØÛY[ÉËL
+Kˆ™]Ú[
+	ØØ\Ù\ÉËL
+Kˆ\Q™]Ú
+	ËİŒKÛYØ[ÙX\OİšY]Ï[[Û	™]OIÊİÙ^RTÓÊ
+JWJNÂˆÛÛœİ”›İÜÏ\›İÜÊ›Ø\™
+KÔ›İÜÏ\›İÜÊÛY[ÊKÔ›İÜÏ\›İÜÊØ\Ù\ÊNÂˆTK™[\OHX”›İÜË›[™İ	‰ˆXÔ›İÜË›[™İ	‰ˆZÔ›İÜË›[™İÂˆYŠPTK™[\J^ÂˆYŠ\Ù\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[[ØØ[\Û˜\Úİ	ÊJBˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[[ØØ[\Û˜\Úİ	Ë”ÓÓ‹œİš[™ÚYJŠJNÂˆÛÛœİ™]RY^ßNÑ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOœ™]RYÚËšYOZÊNÂˆÛÛœİRY^ßNÂˆÔ›İÜË™›Ü‘XXÚ
+ÏO˜RYÚËšYO[X\Ø\ÙJË™]RYÚËšYJJNÂˆ”›İÜË™›Ü‘XXÚ
+ÏO˜RYÚË˜Ø\ÙWÚYO[X\Ø\ÙJËRYÚË˜Ø\ÙWÚY_™]RYÚË˜Ø\ÙWÚYJJNÂˆ›İÜÊX\JK™›Ü‘XXÚ
+OOØÛÛœİÏYK˜Ø\ÙWÚY	‰˜RYÙK˜Ø\ÙWÚYNÂˆYŠÉ‰™K™[WÙ]I‰ŠZË›™^İš[™ÊK™[WÙ]JKœÛXÙJL
+OË›™^
+J^ÂˆË›™^Tİš[™ÊK™[WÙ]JKœÛXÙJL
+NÚËœ\œÜÙOYKœ\œÜÙ_Ëœ\œÜÙ__JNÂˆYŠÔ›İÜË›[™İ
+Q‹˜ÛY[ÏXÔ›İÜË›X\
+X\ÛY[
+NÂˆYŠØš™XİšÙ^\ÊRY
+K›[™İ
+Q‹˜Ø\Ù\ÏSØš™Xİ˜[Y\ÊRY
+NÂˆÛÛœİœ›ÛOXY^\ÊÙ^RTÓÊ
+KNL
+KÏXY^\ÊÙ^RTÓÊ
+KL
+NÂˆÛÛœİ^˜R›ØœÏVÊ
+OO™™]Ú[
+	ÛX]\œÉËL
+K
+
+OO™™]Ú[
+	İÛÜšË]\ÚÜÉËŒ
+Kˆ
+
+OO™™]Ú[
+	Ü\\‹Yš[\ÉËL
+K
+
+OO™™]Ú[
+	ÙØİ[Y[ÉËL
+Kˆ
+
+OO˜\Q™]Ú
+	ËİŒKÛYØ[Ú‹ÜİY™‰ÊK
+
+OO™™]Ú[
+	Ú‹Ø][™[˜ÙOÙœ›ÛOIÊÙœ›ÛJÉÉÏIÊİËŒ
+Kˆ
+
+OO™™]Ú[
+	Ú‹ÛX]™IËŒ
+WNÂˆÛÛœİ^˜OX]ØZ]›ÛZ\ÙK˜[Ù]Y
+^˜R›ØœË›X\
+[Oœ[Š
+JJNÂˆÛÛœİÙ]^˜OZOO™^˜VÚWKœİ]\ÏOOIÙ[š[Y	ÏÊ\œ˜^Kš\Ğ\œ˜^J^˜VÚWK˜[YJOÙ^˜VÚWK˜[YNœ›İÜÊ^˜VÚWK˜[YJJN›[ÂˆÛÛœİT›İÜÏYÙ]^˜J
+K›İÜÏYÙ]^˜JJK”›İÜÏYÙ]^˜JŠK›İÜÏYÙ]^˜JÊKÔ›İÜÏYÙ]^˜J
+KT›İÜÏYÙ]^˜JJK›İÜÏYÙ]^˜JŠNÂˆYŠT›İÜÉ‰›T›İÜË›[™İ
+Q‹›X]\œÏ[T›İÜË›X\
+X\X]\ŠNÂˆYŠ›İÜÉ‰›İÜË›[™İ
+Q‹\ÚÜÏ]›İÜË›X\
+X\\ÚÊNÂˆYŠ”›İÜÉ‰™”›İÜË›[™İ
+Q‹™š[\ÏY”›İÜË›X\
+X\\\‘š[JNÂˆYŠ›İÜÉ‰™›İÜË›[™İ
+Q‹™ØÜÏY›İÜË›X\
+X\Øİ[Y[
+NÂˆYŠÔ›İÜÉ‰œÔ›İÜË›[™İ
+^ÂˆÛÛœİØØ[İY™Q‹œİY™‹œÛXÙJ
+KØØ[X[OQ‹X[KœÛXÙJ
+NÂˆ‹X[O\Ô›İÜË™š[\ŠO˜Xİ]™HOOY˜[ÙJK›X\
+OŠÛ˜[YN™\Ü^WÛ˜[YKˆ›ÛN›ØØ[X[K™š[™
+OO›K›˜[YOOO^™\Ü^WÛ˜[YJOËœ›Û_™\ÚYÛ˜][ÛŸ	ÓY[X™\‰ËÛY[X™\’Y›Y[X™\—ÚYJJNÂˆ‹œİY™\Ô›İÜË›X\
+OØÛÛœİÛ[ØØ[İY™‹™š[™
+OOK›˜[YOOO^™\Ü^WÛ˜[YJ_ßNÜ™]\›Âˆ˜[YN™\Ü^WÛ˜[YK›ÛN™\ÚYÛ˜][ÛŸÛœ›Û_	ÔİY™‰ËØ[\NTK™™Y\ÏÊ›[ÛWÜØ[\HO[[Ó[X™\Š›[ÛWÜØ[\JN›ÛœØ[\_
+NŒˆÛ™NœÛ™_ÛœÛ™_	ÉË›Ú[™Yš›Ú[™YÛÛÔİš[™Êš›Ú[™YÛÛŠKœÛXÙJL
+N›Ûš›Ú[™Y	ÉËˆİ]\ÎŠØXİ]™N‰ĞXİ]™IËÛ—ÛX]™N‰ÓÛˆX]™IË^]Y‰Ñ^]Y	ßJVŞœİ]\×_	ĞXİ]™IËÛY[X™\’Y›Y[X™\—ÚYØ\NY__JNÂˆBˆYŠT›İÜÉ‰˜T›İÜË›[™İ
+^Ñ‹˜][™[˜ÙO^ßNØT›İÜË™›Ü‘XXÚ
+OÂˆÛÛœİ˜[YO^™\Ü^WÛ˜[Y_‹œİY™‹™š[™
+ÏOœË—ÛY[X™\’YOO^›Y[X™\—ÚY
+OË›˜[YNÚYŠ[˜[YJ\™]\›ÂˆÛÛœİ]OTİš[™ÊÛÜš×Ù]JKœÛXÙJL
+NÑ‹˜][™[˜ÙVÙ]WOQ‹˜][™[˜ÙVÙ]W_ßNÂˆ‹˜][™[˜ÙVÙ]WVÛ˜[YWOJÜ™\Ù[‰Ô™\Ù[	ËXœÙ[‰ĞXœÙ[	Ë]N‰Ó]IË[—Ù^N‰Ò[ˆ^IËX]™N‰ÓX]™IË™[[İN‰Ô™[[İIËÛY^N‰ÒÛY^IßJVŞœİ]\×_œİ]\ÎÂˆJ_BˆYŠ›İÜÉ‰››İÜË›[™İ
+Q‹›X]™T™\]Y\İÏ[›İÜË›X\
+OŠÚYšYØ\RYšYİ™\œÚ[Û™\œÚ[ÛŸKˆ˜[YN™\Ü^WÛ˜[Y_‹œİY™‹™š[™
+ÏOœË—ÛY[X™\’YOO^›Y[X™\—ÚY
+OË›˜[Y_	ÉËœ›ÛN”İš[™Ê™œ›ÛWÙ]JKœÛXÙJL
+KˆÎ”İš[™Ê×Ù]JKœÛXÙJL
+K™X\ÛÛœ™X\ÛÛŸ	ÉËİ]\ÎŠœİ]\ß	Ü[™[™ÉÊKœ™\XÙJ×‹‹ËÏO˜ËÕ\\Ø\ÙJ
+JKÛY[X™\’Y›Y[X™\—ÚYJJNÂˆØ[š]^™QŠ
+NÜØ]™J
+_BˆTK›\İŞ[˜Ï[™]È]J
+KÓØØ[U[YTİš[™Ê
+NØ˜YÙJ
+NÜ™[™\Š
+NÂˆ™]\›Ø›Ø\™˜”›İÜË›[™İÛY[Î˜Ô›İÜË›[™İØ\Ù\ÎšÔ›İÜË›[™İX\Nœ›İÜÊX\JK›[™İ_BˆÚ[™İËœ™Yœ™\Úœ›ÛP\O\™Yœ™\Úœ›ÛP\NÂˆ\Ş[˜È[˜İ[ÛˆÛÛ›™XİÚ]
+[XZ[\ÜİÛÜ™ÛÜšÜÜXÙJ^ÂˆÛÛœİÙ™ÏX]ØZ]\Q™]Ú
+	ËİŒKØÛÛ™šYÉÊNÂˆYŠXÙ™Ëœİ\X˜\ÙU\›XÙ™Ë˜[›Û’Ù^J]›İÈ™]È\œ›ÜŠ	ÔÙ\™\ˆ\È›Èİ\X˜\ÙH]]ÛÛ™šYİ\™Y	ÊNÂˆÛÛœİÜÏJÛÜšÜÜXÙ_Ù™Ë™Y˜][ÛÜšÜÜXÙ_	ÉÊKš[J
+NÂˆYŠ]]ZY™K\İ
+ÜÊJ]›İÈ™]È\œ›ÜŠ	ÕÛÜšÜÜXÙHQ
+[˜[URQ
+H™\]Z\™Y	ÊNÂˆÛÛœİX]ØZ]™]Ú
+Ù™Ëœİ\X˜\ÙU\›œ™\XÙJ×ÉË	ÉÊJÉËØ]]İŒKİÚÙ[ÙÜ˜[İ\O\\ÜİÛÜ™	ËˆÛY]Ù‰ÔÔÕ	ËXY\œÎØ\ZÙ^N˜Ù™Ë˜[›Û’Ù^K	ĞÛÛ[U\IÎ‰Ø\XØ][Û‹ÚœÛÛ‰ßKˆ›ÙN’”ÓÓ‹œİš[™ÚYJÙ[XZ[\ÜİÛÜ™J_JNÂˆÛÛœİÚÏX]ØZ]‹šœÛÛŠ
+K˜Ø]Ú
+
+
+OO›[
+NÂˆYŠ\‹›Úß]Úß]ÚË˜XØÙ\Ü×İÚÙ[ŠBˆ›İÈ™]È\œ›ÜŠ	Ôİ\X˜\ÙHÚYÛ‹Z[ˆ˜Z[Y	ÊÜ‹œİ]\ÊÊ
+ÚÉ‰ŠÚË™\œ›Ü—Ù\ØÜš\[ÛŸÚË›\ÙÊJOÉÈ8 %	ÊÊÚË™\œ›Ü—Ù\ØÜš\[ÛŸÚË›\ÙÊN‰ÉÊJNÂˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[X\K]ÚÙ[‰ËÚË˜XØÙ\Ü×İÚÙ[ŠNÂˆTKÛÜšÜÜXÙO]ÜÎĞTK™[XZ[Y[XZ[Âˆ^ÂˆÛÛœİYOX]ØZ]\Q™]Ú
+	ËİŒKÛYIÊNÂˆTKœ›ÛO[YKœ›Û_	ÉÎĞTKœ\›Z\ÜÚ[ÛœÏ[YKœ\›Z\ÜÚ[ÛœÎÂˆTK™™Y\Ï[YKœ\›Z\ÜÚ[ÛœÏOO[[
+\œ˜^Kš\Ğ\œ˜^JYKœ\›Z\ÜÚ[ÛœÊI‰›YKœ\›Z\ÜÚ[ÛœËœÛÛYJOœœ\›Z\ÜÚ[ÛOOIÛYØ[™™Y\ÉÊJNÂˆÛÛœİÛİ[ÏX]ØZ]™Yœ™\Úœ›ÛP\J
+NÂˆTK˜ÛÛ›™XİY]YNÂˆÙ\ÜÚ[Û”İÜ˜YÙKœÙ]][J	ÛZ[™YØ[X\IË”ÓÓ‹œİš[™ÚYJÙ[XZ[ÛÜšÜÜXÙNÜË›ÛNTKœ›Û_JJNÂˆ˜YÙJ
+NÜ™[™\Š
+NÂˆØ\İ
+	ĞÛÛ›™XİY8 %]™HÛÜšÜÜXÙHØYY
+	ÊØÛİ[Ë˜Ø\Ù\ÊÉÈØ\Ù\Ë	ÊØÛİ[Ë˜ÛY[ÊÉÈÛY[ÉÊÊTK™[\OÉË[\HÛÜšÜÜXÙNˆØØ[]HÚİÛ‰Î‰ÉÊJÉÊIÊNÂˆ™]\›ˆÛİ[ÎÂˆXØ]Ú
+J^ÜÙ\ÜÚ[Û”İÜ˜YÙKœ™[[İ™R][J	ÛZ[™YØ[X\K]ÚÙ[‰ÊNĞTKÛÜšÜÜXÙOIÉÎİ›İÈ__BˆÚ[™İË˜ÛÛ›™Xİ\UÚ]XÛÛ›™XİÚ]Âˆ[˜İ[Ûˆ\ØÛÛ›™Xİ\J
+^ÂˆÛÛœİÛ˜\\Ù\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[[ØØ[\Û˜\Úİ	ÊNÂˆÙ\ÜÚ[Û”İÜ˜YÙKœ™[[İ™R][J	ÛZ[™YØ[X\K]ÚÙ[‰ÊNÜÙ\ÜÚ[Û”İÜ˜YÙKœ™[[İ™R][J	ÛZ[™YØ[X\IÊNÂˆÙ\ÜÚ[Û”İÜ˜YÙKœ™[[İ™R][J	ÛZ[™YØ[[ØØ[\Û˜\Úİ	ÊNÂˆØš™Xİ˜\ÜÚYÛŠTKØÛÛ›™XİY™˜[ÙK[XZ[‰ÉËÛÜšÜÜXÙN‰ÉË›ÛN‰ÉË\›Z\ÜÚ[ÛœÎ›[™Y\Î™˜[ÙK[\N™˜[Ù_JNÂˆYŠÛ˜\
+^İ^ÑR”ÓÓ‹œ\œÙJÛ˜\
+NÜØ[š]^™QŠ
+NÜØ]™J
+_XØ]Ú
+J^ß_Bˆ˜YÙJ
+NÜ™[™\Š
+NİØ\İ
+	Ñ\ØÛÛ›™XİY8 %ØØ[ÛÜšÜÜXÙH™\İÜ™Y	Ê_BˆÚ[™İË™\ØÛÛ›™Xİ\OY\ØÛÛ›™Xİ\NÂˆÛÛ›™Xİ\OY[˜İ[ÛŠ
+^ÂˆÛÛœİØ]™YJ
+
+OOİ^Ü™]\›ˆ”ÓÓ‹œ\œÙJÙ\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[X\IÊJ_ß_XØ]Ú
+J^Ü™]\›ß__JJ
+NÂˆ	
+	ÈÙÌ˜›ÙIÊKš[›™\’SIÏ]ˆÛ\ÜÏHœ›İÈˆİ[OH›X\™Ú[ŒÛÛ›™XİTOÚÜ[ˆÛ\ÜÏHœÜÜÜ[‰ÊÂˆ	Ï]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆÛ˜ÛXÚÏH™Øİ[Y[œ]Y\TÙ[XİÜŠ	ÈÙÌ—	ÊK˜ÛÜÙJ
+HÛÜÙOØ]ÛÙ]‰ÊÂˆ	ÏÛ\ÜÏH›]]”ÚYÛˆ[ˆÚ][İ\ˆÚ[X™\ˆXØÛİ[ˆ]™HÛ™HšY]ËØ\Ù\ËÛY[È[™X\HØYœ›ÛHHÙ\™\È[[ËÛØØ[]Hİ^\È\È˜[˜XÚÈ[[ÛÛ›™XİYÜ‰ÊÂˆ
+TK˜ÛÛ›™XİYÉÏ¸¥ãÈÛÛ›™XİYØˆ\È	ÊÙ\ØÊTK™[XZ[
+JÉÈ0­È	ÊÙ\ØÊTKœ›ÛJJÉÈ0­ÈŞ[˜ÙY	ÊÙ\ØÊTK›\İŞ[˜ÊJÉÏÜ‰ÊÂˆ	Ï]ˆÛ\ÜÏHœ›İÈ]ÛˆÛ\ÜÏH˜ˆÛX[ˆYH˜\K\™Yœ™\Ú”™Yœ™\Úœ›ÛHÙ\™\Ø]Û‰ÊÂˆ	Ï]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆYH˜\KY\ØÛÛ›™Xİ‘\ØÛÛ›™XİØ]ÛÙ]‰Î‰ÉÊJÂˆ	Ï›Ü›HYH˜\KY›Ü›Hˆİ[OH™\Ü^N™ÜšYÙØ\ŒLœÛX\™Ú[‹]ÜŒM‰ÊÂˆ	ÏX™[‘[XZ[[œ]YH˜\KY[XZ[ˆ\OH™[XZ[ˆ™\]Z\™Y]]ØÛÛ\]OH\Ù\›˜[YHˆ˜[YOH‰ÊÙ\ØÊØ]™Y™[XZ[	ÉÊJÉÈˆXÙZÛ\H˜Y]XK›Z[™™]ZĞÛXZ[˜ÛÛHÛX™[‰ÊÂˆ	ÏX™[”\ÜİÛÜ™[œ]YH˜\K\\ÜÈˆ\OHœ\ÜİÛÜ™ˆ™\]Z\™Y]]ØÛÛ\]OH˜İ\œ™[\\ÜİÛÜ™ÛX™[‰ÊÂˆ	ÏX™[•ÛÜšÜÜXÙHQÜ[ˆÛ\ÜÏH›]]Š›[šÈHÙ\™\ˆY˜][
+OÜÜ[[œ]YH˜\K]ÜÈˆ˜[YOH‰ÊÙ\ØÊØ]™YÛÜšÜÜXÙ_	ÉÊJÉÈˆXÙZÛ\H[˜[URQÛX™[‰ÊÂˆ	Ï]ˆÛ\ÜÏH›ÙÚ[™\œˆˆYH˜\KY\œˆÙ]‰ÊÂˆ	Ï]ÛˆÛ\ÜÏH˜ˆˆYH˜\K\İX›Z]ÛÛ›™XİØ]ÛÙ›Ü›O‰ÎÂˆ	
+	ÈÙÌ‰ÊKœÚİÓ[Ù[
+
+NÂˆÛÛœİ™I
+	ÈØ\K\™Yœ™\Ú	ÊNÚYŠ™Š\™‹›Û˜ÛXÚÏX\Ş[˜Ê
+OOİ^Ø]ØZ]™Yœ™\Úœ›ÛP\J
+NİØ\İ
+	Ô™Yœ™\ÚYœ›ÛHÙ\™\‰Ê_XØ]Ú
+J^İØ\İ
+	Ô™Yœ™\Ú˜Z[Yˆ	ÊÙK›Y\ÜØYÙJ__NÂˆÛÛœİÏI
+	ÈØ\KY\ØÛÛ›™Xİ	ÊNÚYŠÊYË›Û˜ÛXÚÏJ
+OOÙ\ØÛÛ›™Xİ\J
+NÉ
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+_NÂˆ	
+	ÈØ\KY›Ü›IÊK›ÛœİX›Z]X\Ş[˜ÈOOÙKœ™]™[Y˜][
+
+NÂˆÛÛœİI
+	ÈØ\K\İX›Z]	ÊNØ‹™\ØX›Y]YNØ‹^ÛÛ[IĞÛÛ›™Xİ[™ø )‰ÎÉ
+	ÈØ\KY\œ‰ÊK^ÛÛ[IÉÎÂˆ^Ø]ØZ]ÛÛ›™XİÚ]
+	
+	ÈØ\KY[XZ[	ÊK˜[YKš[J
+K	
+	ÈØ\K\\ÜÉÊK˜[YK	
+	ÈØ\K]ÜÉÊK˜[YJNÂˆ	
+	ÈÙÌ‰ÊK˜ÛÜÙJ
+_BˆØ]Ú
+\œŠ^É
+	ÈØ\KY\œ‰ÊK^ÛÛ[Y\œ‹›Y\ÜØYÙJÉÈ8 %ØØ[ÛÜšÜÜXÙH[˜Ú[™ÙY‰ÎØ˜YÙJ
+_Bˆš[˜[^Ø‹™\ØX›YY˜[ÙNØ‹^ÛÛ[IĞÛÛ›™Xİ	ß__NÂˆÊˆØØ[Yš\œİÜš]\ÎˆÙ\™\ˆ˜Z[\™HX]™\ÈH^\İ[™ÈØØ[ÛÜšÜÜXÙH\ØX›Kˆ
+‹ÂˆÛÛœİÛÜ[‘›Ü›P\O[Ü[‘›Ü›NÂˆÜ[‘›Ü›OY[˜İ[ÛŠÚ[™
+^×ÛÜ[‘›Ü›P\JÚ[™
+NÂˆYŠPTK˜ÛÛ›™XİYVÉØÛY[	Ë	ØØ\ÙIË	ÛX]\‰Ë	İ\ÚÉË	Ùš[IË	ÙØÉ×Kš[˜ÛY\ÊÚ[™
+J\™]\›ÂˆÛÛœİ›Ü›OI
+	ÈÙ›Ü›IÊKÜšYÏY›Ü›K›ÛœİX›Z]Âˆ›Ü›K›ÛœİX›Z]X\Ş[˜ÈOOØÛÛœİSØš™Xİ™œ›ÛQ[šY\Ê™]È›Ü›Q]J›Ü›JJNÂˆÛÛœİÛÛXİ[Û^ØÛY[‰ØÛY[ÉËØ\ÙN‰ØØ\Ù\ÉËX]\‰ÛX]\œÉË\ÚÎ‰İ\ÚÜÉËš[N‰Ùš[\ÉËØÎ‰ÙØÜÉßVÚÚ[™NÂˆÛÛœİ™Y›Ü™OQ–ØÛÛXİ[Û—VÌNÂˆÜšYÊJNÂˆ^ÂˆÛÛœİØØ[Q–ØÛÛXİ[Û—K™š[™
+O˜™Y›Ü™I‰šYOOX™Y›Ü™KšY
+_–ØÛÛXİ[Û—VÌNÚYŠ[ØØ[
+\™]\›Âˆ]]›ÙKÜ™X]YÂˆYŠÚ[™OOIØÛY[	Ê^Âˆ]IËİŒKÛYØ[ØÛY[ÉÎØ›ÙO^ÂˆYØ[Û˜[YN™›˜[YK[XZ[™™[XZ[[Û™N™œÛ™_[ˆÛY[İ\NŠ\_	Ò[™]šYX[	ÊKÓİÙ\Ø\ÙJ
+KˆÛÛXİÜ™YÕÚ]Ğ\‰İÚ]Ø\	Ë	ÔÛ™HØ[	Î‰ÜÛ™IË[XZ[‰Ù[XZ[	ßVÙœ™Y—_	ÜÛ™IËˆ™Y™\œ™YØN™œ™Y™\œ™Y[NÂˆY[ÙHYŠÚ[™OOIØØ\ÙIÊ^Âˆ]IËİŒKÛYØ[ØØ\Ù\ÉÎØ›ÙO^ØÛİ\ÜŞ\İ[N™˜Ûİ\Ø\ÙWİ\N™\KØ\ÙWÛ›Î™››ËˆØ\ÙWŞYX\ŠÙYX\Ÿ™]È]J
+K™Ù][YX\Š
+K\WØN™œ]][Û™\‹\WØ™œ™\ÜÛ™[[ˆ\X\—Ù›Ü‹Ü™\ÜÛ™Y™[™XØİ\ËÚK\İ
+œÚY_	ÉÊOÉÜ\WØ‰Î‰Ü\WØIËˆ\İšXİ™™\İšXİ[Ûİ\Û˜[YN™˜™[˜Ú[ÙXİ[Û—Û]Î™œÙXİ[ÛŸ[ˆ™^Ù]N™›™^[™^Ü\œÜÙN™œ\œÜÙ_[ˆ[œİXİ[™×ØY›ØØ]N™š[œİXİY[š[[™×Ù]N›ØØ[™š[YÙ^RTÓÊ
+Kˆİ]\Î‰Ü[›š[™ÉË[ØÛY[YK\×ÛİÛ—ØØ\ÙNY_NÂˆYŠ]ZY™K\İ
+˜ÛY[	ÉÊJX›ÙKœ\WÚYY˜ÛY[ÂˆYŠTK™™Y\Ê^Ø›ÙK™™YWØYÜ™YYTİš[™Ê
+Ù™™YPYÜ™YY
+NØ›ÙK™™YWÜ™XÙZ]™YTİš[™Ê
+Ù™™YT™XÙZ]™Y
+_BˆY[ÙHYŠÚ[™OOIÛX]\‰Ê^Âˆ]IËİŒKÛYØ[ÛX]\œÉÎØ›ÙO^İ]N™]KÜÜÚ]WÜ\N™›ÜÜÚ]_[˜]\™N™›˜]\™_[ˆİ]\Î‰Ú[—Ü›ÙÜ™\ÜÉËÜ[™YÛÛ›ØØ[›Ü[™YÙ^RTÓÊ
+_NÚYŠ]ZY™K\İ
+˜ÛY[	ÉÊJX›ÙKœ\WÚYY˜ÛY[ÂˆY[ÙHYŠÚ[™OOIİ\ÚÉÊ^ÂˆÛÛœİY[X™\Q‹X[K™š[™
+OO›K›˜[YOOOY˜\ÜÚYÛ™YI‰›K—ÛY[X™\’Y
+NÂˆYŠ[Y[X™\Š]›İÈ™]È\œ›ÜŠ	ĞÚÛÜÙHHÚ[X™\ˆY[X™\ˆ™\Ù[[ˆHÛÛ›™XİYÛÜšÜÜXÙIÊNÂˆ]IËİŒKÛYØ[İÛÜšË]\ÚÜÉÎØ›ÙO^İ]N™]KYWÙ]N™™Y_Ù^RTÓÊ
+K\ÜÚYÛ™YWÚY›Y[X™\‹—ÛY[X™\’Yˆİ]\Î‰ÛÜ[‰ËØ\ÙWÚY]ZY™K\İ
+˜Ø\Ù_	ÉÊOÙ˜Ø\ÙN›[NÂˆY[ÙHYŠÚ[™OOIÙš[IÊ^Âˆ]IËİŒKÛYØ[Ü\\‹Yš[\ÉÎØ›ÙO^Ùš[WÛ›Î™››Ë]N›[XÙN™œXÙ_[ˆİ]\ÎŠÉÒ[ˆXÙIÎ‰Ú[—ÜXÙIË	Óİ]	Î‰Ûİ]	Ë	ÓZ\ÜÚ[™ÉÎ‰ÛZ\ÜÚ[™ÉßJVÙœİ]\×_	Ú[—ÜXÙIËˆØ\ÙWÚY]ZY™K\İ
+˜Ø\Ù_	ÉÊOÙ˜Ø\ÙN›[NÂˆY[Ù^Âˆ]IËİŒKÛYØ[ÙØİ[Y[ÉÎØ›ÙO^İ]N™]KØ×İ\NŠ\_	Óİ\‰ÊKÓİÙ\Ø\ÙJ
+Kˆ\\—ÛØØ][Û™œXÙ_[Ø\ÙWÚY]ZY™K\İ
+˜Ø\Ù_	ÉÊOÙ˜Ø\ÙN›[ˆ\WÚY]ZY™K\İ
+ØØ[˜ÛY[	ÉÊOÛØØ[˜ÛY[‚ˆ
+]ZY™K\İ
+
+Ø\ÙPRY
+˜Ø\ÙJ_ßJK˜ÛY[	ÉÊOÊØ\ÙPRY
+˜Ø\ÙJ_ßJK˜ÛY[›[
+Kˆ\×Üš]˜]NˆH[ØØ[œš]‹Ø×Ù]N›ØØ[™]_Ù^RTÓÊ
+_NÂˆBˆÜ™X]YX]ØZ]\Q™]Ú
+]ÛY]Ù‰ÔÔÕ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJ›ÙJ_JNÂˆYŠÜ™X]Y	‰˜Ü™X]YšY
+^ØÛÛœİÛ[ØØ[šYÛØØ[šYXÜ™X]YšYÛØØ[—Ø\O]YNÛØØ[—İ™\œÚ[ÛXÜ™X]Y™\œÚ[ÛŸNÂˆYŠÚ[™OOIØÛY[	ÊQ‹˜Ø\Ù\Ë™›Ü‘XXÚ
+ÏOÚYŠË˜ÛY[OO[Û
+ZË˜ÛY[XÜ™X]YšYJNÂˆYŠÚ[™OOIÛX]\‰Ê[ØØ[˜ÛY[XÜ™X]Yœ\WÚYØØ[˜ÛY[ÂˆØ]™J
+NÜ™[™\Š
+_BˆØ\İ
+
+Ú[™ÌKÕ\\Ø\ÙJ
+JÚÚ[™œÛXÙJJJJÉÈØ]™YÈÙ\™\ˆ8§$ÉÊNÂˆXØ]Ú
+\œŠ^İØ\İ
+	ÔØ]™YØØ[NÈÙ\™\ˆŞ[˜È˜Z[Yˆ	ÊÙ\œ‹›Y\ÜØYÙJ___NÂ‚ˆÛÛœİ\PØ[•Üš]OJ
+OOˆPTK˜ÛÛ›™XİYTKœ\›Z\ÜÚ[ÛœÏOO[[ˆ
+\œ˜^Kš\Ğ\œ˜^JTKœ\›Z\ÜÚ[ÛœÊI‰TKœ\›Z\ÜÚ[ÛœËœÛÛYJOœœ\›Z\ÜÚ[ÛOOIÛYØ[Üš]IÊJNÂˆ[˜İ[Ûˆ\QY]ÛY[
+Y
+^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NÚYŠXßX\PØ[•Üš]J
+_]Ú[™İËœ˜˜XĞØ[Š	ØÛY[ÉË	ÙY]	ÊJ\™]\›ÂˆÛÜ[‘›Ü›P\J	ØÛY[	ÊNØÛÛœİ›Ü›OI
+	ÈÙ›Ü›IÊNÂˆ›Ü›Kœ]Y\TÙ[XİÜŠ	Ú‰ÊK^ÛÛ[IÑY]ÛY[	ÎÙ›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YO[˜[YWIÊK˜[YOXË›˜[Y_	ÉÎÂˆ›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YO]\WIÊK˜[YOXË\_	Ò[™]šYX[	ÎÂˆ›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YO\™Y—IÊK˜[YOXËœ™YŸ	ÔÛ™HØ[	ÎÂˆ›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YO\Û™WIÊK˜[YOXËœÛ™_	ÉÎÙ›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YOY[XZ[IÊK˜[YOXË™[XZ[	ÉÎÂˆ›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YO\™Y™\œ™YIÊK˜[YOXËœ™Y™\œ™Y	ÉÎÂˆ›Ü›K›ÛœİX›Z]X\Ş[˜ÈOOÙKœ™]™[Y˜][
+
+NØÛÛœİSØš™Xİ™œ›ÛQ[šY\Ê™]È›Ü›Q]J›Ü›JJNÂˆØš™Xİ˜\ÜÚYÛŠËÛ˜[YN™›˜[YKš[J
+_Ë›˜[YK\N™\K™Y™œ™Y‹Û™N™œÛ™Kš[J
+K[XZ[™™[XZ[š[J
+K™Y™\œ™Y™œ™Y™\œ™Yš[J
+_JNÂˆØ]™J
+NÉ
+	ÈÙÉÊK˜ÛÜÙJ
+NÜ™[™\Š
+NØÛY[]Z[
+Y
+NÂˆYŠTK˜ÛÛ›™XİY	‰˜Ë—Ø\J]^ØÛÛœİX]ØZ]\Q™]Ú
+	ËİŒKÛYØ[ØÛY[ËÉÊÚYÛY]Ù‰ÔUÒ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJİ™\œÚ[Û˜Ë—İ™\œÚ[ÛŸKÚ[™Ù\ÎÂˆYØ[Û˜[YN˜Ë›˜[YKÛY[İ\N˜Ë\KÓİÙ\Ø\ÙJ
+KÛÛXİÜ™YÕÚ]Ğ\‰İÚ]Ø\	Ë	ÔÛ™HØ[	Î‰ÜÛ™IË[XZ[‰Ù[XZ[	ßVØËœ™Y—_	ÜÛ™IËˆÛ™N˜ËœÛ™_[[XZ[˜Ë™[XZ[[™Y™\œ™YØN˜Ëœ™Y™\œ™Y[_J_JNØË—İ™\œÚ[Û^™\œÚ[ÛŸË—İ™\œÚ[ÛÜØ]™J
+NİØ\İ
+	ĞÛY[Ú[™Ù\ÈŞ[˜ÙY	Ê_BˆØ]Ú
+\œŠ^İØ\İ
+	ĞÛY[Ú[™Ù\ÈÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙ\œ‹›Y\ÜØYÙJ_Bˆ[ÙHØ\İ
+	ĞÛY[Ú[™Ù\ÈØ]™YØØ[IÊ_NÂˆ	
+	ÈÙÉÊKœÚİÓ[Ù[
+
+_BˆÚ[™İË™Y]ÛY[\OX\QY]ÛY[Âˆ[˜İ[Ûˆ\QY]Ø\ÙJY
+^ØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZßX\PØ[•Üš]J
+_]Ú[™İËœ˜˜XĞØ[Š	ØØ\Ù\ÉË	ÙY]	ÊJ\™]\›ÂˆÛÜ[‘›Ü›P\J	ØØ\ÙIÊNØÛÛœİ›Ü›OI
+	ÈÙ›Ü›IÊNÂˆ›Ü›Kœ]Y\TÙ[XİÜŠ	Ú‰ÊK^ÛÛ[IÑY]Ø\ÙIÎÂˆÉØÛİ\	Ë	İ\IË	Û›ÉË	ŞYX\‰Ë	Ü]][Û™\‰Ë	Ü™\ÜÛ™[	Ë	ÜÚYIË	ØÛY[	Ë	Ø™[˜Ú	Ë	Ù\İšXİ	Ë	ÜÙXİ[Û‰Ë	Ú[œİXİY	Ë	Û™^	Ë	Ü\œÜÙIË	Ù™YPYÜ™YY	Ë	Ù™YT™XÙZ]™Y	×Bˆ™›Ü‘XXÚ
+OØÛÛœİ[Y›Ü›Kœ]Y\TÙ[XİÜŠ	ÖÛ˜[YOH‰ÊÛŠÉÈ—IÊNÚYŠ[
+Y[˜[YOJØÛİ\šË˜Ûİ\\NšË\K›ÎšË››ËYX\šËYX\‹ˆ]][Û™\šËœ]][Û™\‹™\ÜÛ™[šËœ™\ÜÛ™[ÚYNšËœÚYKÛY[šË˜ÛY[™[˜ÚšË˜™[˜Ú\İšXİšË™\İšXİˆÙXİ[ÛšËœÙXİ[Û‹[œİXİYšËš[œİXİY™^šË›™^\œÜÙNšËœ\œÜÙK™YPYÜ™YYšË™™YPYÜ™YY™YT™XÙZ]™YšË™™YT™XÙZ]™YJVÛ—OÏÉÉßJNÂˆ›Ü›K›ÛœİX›Z]X\Ş[˜ÈOOÙKœ™]™[Y˜][
+
+NØÛÛœİSØš™Xİ™œ›ÛQ[šY\Ê™]È›Ü›Q]J›Ü›JJNÂˆØš™Xİ˜\ÜÚYÛŠËØÛİ\™˜Ûİ\\N™\K›Î™››ËYX\ŠÙYX\ŸËYX\‹]][Û™\™œ]][Û™\‹š[J
+K™\ÜÛ™[™œ™\ÜÛ™[š[J
+KˆÚYN™œÚYKÛY[™˜ÛY[	ÉË™[˜Ú™˜™[˜Úš[J
+K\İšXİ™™\İšXİš[J
+KÙXİ[Û™œÙXİ[Û‹š[J
+K[œİXİY™š[œİXİYš[J
+Kˆ™^™›™^	ÉË\œÜÙN™œ\œÜÙKš[J
+_JNÂˆYŠPTK˜ÛÛ›™XİYTK™™Y\Ê^ÚË™™YPYÜ™YYJÙ™™YPYÜ™YYÚË™™YT™XÙZ]™YJÙ™™YT™XÙZ]™YBˆØ]™J
+NÉ
+	ÈÙÉÊK˜ÛÜÙJ
+NÜ™[™\Š
+NØØ\ÙQ]Z[
+Y
+NÂˆYŠTK˜ÛÛ›™XİY	‰šË—Ø\J^ØÛÛœİÚ[™Ù\Ï^ØÛİ\ÜŞ\İ[NšË˜Ûİ\Ø\ÙWİ\NšË\KØ\ÙWÛ›ÎšË››ËØ\ÙWŞYX\šËYX\‹ˆ\WØNšËœ]][Û™\‹\WØšËœ™\ÜÛ™[[\X\—Ù›Ü‹Ü™\ÜÛ™Y™[™XØİ\ËÚK\İ
+ËœÚY_	ÉÊOÉÜ\WØ‰Î‰Ü\WØIËˆ\İšXİšË™\İšXİ[Ûİ\Û˜[YNšË˜™[˜Ú[ÙXİ[Û—Û]ÎšËœÙXİ[ÛŸ[™^Ù]NšË›™^[ˆ™^Ü\œÜÙNšËœ\œÜÙ_[[œİXİ[™×ØY›ØØ]NšËš[œİXİY[\WÚY]ZY™K\İ
+Ë˜ÛY[	ÉÊOÚË˜ÛY[›[NÂˆYŠTK™™Y\Ê^ØÚ[™Ù\Ë™™YWØYÜ™YYTİš[™ÊË™™YPYÜ™YY
+NØÚ[™Ù\Ë™™YWÜ™XÙZ]™YTİš[™ÊË™™YT™XÙZ]™Y
+_Bˆ^ØÛÛœİX]ØZ]\Q™]Ú
+	ËİŒKÛYØ[ØØ\Ù\ËÉÊÚYÛY]Ù‰ÔUÒ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJİ™\œÚ[ÛšË—İ™\œÚ[ÛŸKÚ[™Ù\ßJ_JNÂˆË—İ™\œÚ[Û^™\œÚ[ÛŸË—İ™\œÚ[ÛÜØ]™J
+NİØ\İ
+	ĞØ\ÙHÚ[™Ù\ÈŞ[˜ÙY	Ê_BˆØ]Ú
+\œŠ^İØ\İ
+	ĞØ\ÙHÚ[™Ù\ÈÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙ\œ‹›Y\ÜØYÙJ__Bˆ[ÙHØ\İ
+	ĞØ\ÙHÚ[™Ù\ÈØ]™YØØ[IÊ_NÂˆ	
+	ÈÙÉÊKœÚİÓ[Ù[
+
+_BˆÚ[™İË™Y]Ø\ÙP\OX\QY]Ø\ÙNÂˆÛÛœİØØ\ÙQ]Z[Y]XØ\ÙQ]Z[ØØ\ÙQ]Z[Y[˜İ[ÛŠY
+^×ØØ\ÙQ]Z[Y]
+Y
+NØÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠZÊ\™]\›ÂˆÛÛœİ›İÏI
+	ÈÙ˜]Ù\ˆœ›İÉÊNÚYŠ›İÉ‰˜\PØ[•Üš]J
+I‰Ú[™İËœ˜˜XĞØ[Š	ØØ\Ù\ÉË	ÙY]	ÊI‰ˆ\›İËœ]Y\TÙ[XİÜŠ	ÖÙ]KX\KYY]XØ\ÙWIÊJ\›İËš[œÙ\Y˜XÙ[S
+	Ø™Y›Ü™Y[™	Ëˆ	Ï]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆ]KX\KYY]XØ\ÙH\šXK[X™[H‘Y]Ø\ÙHˆÛ˜ÛXÚÏH™Y]Ø\ÙP\J	ÉÊÚY
+É×	ÊH‘Y]Ø\ÙOØ]Û‰Ê_NÂˆÛÛœİØÛY[]Z[Y]XÛY[]Z[ØÛY[]Z[Y[˜İ[ÛŠY
+^×ØÛY[]Z[Y]
+Y
+NØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NÚYŠXÊ\™]\›ÂˆÛÛœİ›İÏI
+	ÈÙ˜]Ù\ˆœ›İÉÊNÚYŠ›İÉ‰˜\PØ[•Üš]J
+I‰Ú[™İËœ˜˜XĞØ[Š	ØÛY[ÉË	ÙY]	ÊI‰ˆ\›İËœ]Y\TÙ[XİÜŠ	ÖÙ]KX\KYY]XÛY[IÊJ\›İËš[œÙ\Y˜XÙ[S
+	Ø™Y›Ü™Y[™	Ëˆ	Ï]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆ]KX\KYY]XÛY[\šXK[X™[H‘Y]ÛY[ˆÛ˜ÛXÚÏH™Y]ÛY[\J	ÉÊÚY
+É×	ÊH‘Y]ÛY[Ø]Û‰ÊÂˆ
+Ú[™İËœ˜˜XĞØ[Š	ØÛY[ÉË	Ù[]IÊOÉÏ]ÛˆÛ\ÜÏH˜ˆÚÜİÛX[ˆ\šXK[X™[H‘XXİ]˜]HÛY[ˆÛ˜ÛXÚÏH™XXİ]˜]PÛY[\J	ÉÊÚY
+É×	ÊH‘XXİ]˜]OØ]Û‰Î‰ÉÊJ_NÂˆÚ[™İË™XXİ]˜]PÛY[\OX\Ş[˜È[˜İ[ÛŠY
+^ØÛÛœİÏQ‹˜ÛY[Ë™š[™
+OšYOOZY
+NÚYŠX\PØ[•Üš]J
+_]Ú[™İËœ˜˜XĞØ[Š	ØÛY[ÉË	Ù[]IÊ_XßXÛÛ™š\›J	ÑXXİ]˜]H\ÈÛY[ÈZ\ˆ[šÙY\İÜHÚ[™[XZ[‹‰ÊJ\™]\›ÂˆË˜Xİ]™OY˜[ÙNÜØ]™J
+NÜ™[™\Š
+NØÛÜÙQ˜]Ù\Š
+NÂˆYŠTK˜ÛÛ›™XİY	‰˜Ë—Ø\J]^Ø]ØZ]\Q™]Ú
+	ËİŒKÛYØ[ØÛY[ËÉÊÚYÛY]Ù‰ÑSUIßJNİØ\İ
+	ĞÛY[XXİ]˜]YÛˆÙ\™\‰Ê_BˆØ]Ú
+J^İØ\İ
+	ĞÛY[XXİ]˜][ÛˆÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJ__NÂˆÛÛœİİÙÙÛP\˜Ú]™PØ\ÙO]Ú[™İËÙÙÛP\˜Ú]™PØ\ÙNİÚ[™İËÙÙÛP\˜Ú]™PØ\ÙOY[˜İ[ÛŠY
+^×İÙÙÛP\˜Ú]™PØ\ÙJY
+NÂˆÛÛœİÏXØ\ÙPRY
+Y
+NÚYŠTK˜ÛÛ›™XİY	‰šÉ‰šË—Ø\JX\Q™]Ú
+	ËİŒKÛYØ[Ø\˜Ú]™KØØ\ÙKÉÊÚYÛY]Ù‰ÔÔÕ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJØ\˜Ú]™YˆHZË˜\˜Ú]™YJ_JBˆ[ŠOÚË—İ™\œÚ[Û^™\œÚ[ÛŸË—İ™\œÚ[ÛİØ\İ
+Ë˜\˜Ú]™YÉĞØ\ÙH\˜Ú]™HŞ[˜ÙY	Î‰ĞØ\ÙH™\İÜ™YÛˆÙ\™\‰Ê_JBˆ˜Ø]Ú
+OOØ\İ
+	ĞØ\ÙH\˜Ú]™HÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJJ_NÂˆÛÛœİİÙÙÛP\˜Ú]™Qš[O]Ú[™İËÙÙÛP\˜Ú]™Qš[NİÚ[™İËÙÙÛP\˜Ú]™Qš[OY[˜İ[ÛŠY
+^×İÙÙÛP\˜Ú]™Qš[JY
+NÂˆÛÛœİQ‹™š[\Ë™š[™
+OšYOOZY
+NÚYŠTK˜ÛÛ›™XİY	‰™‰‰™‹—Ø\JX\Q™]Ú
+	ËİŒKÛYØ[Ø\˜Ú]™KÙš[KÉÊÚYÛY]Ù‰ÔÔÕ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJØ\˜Ú]™YˆHY‹˜\˜Ú]™YJ_JBˆ[ŠOÙ‹—İ™\œÚ[Û^™\œÚ[ÛŸ‹—İ™\œÚ[ÛİØ\İ
+	Ñš[H\˜Ú]™HŞ[˜ÙY	Ê_JK˜Ø]Ú
+OOØ\İ
+	Ñš[H\˜Ú]™HÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJJ_NÂˆÛÛœİİ\ÚÔİ]\Ï]\ÚÔİ]\Îİ\ÚÔİ]\ÏY[˜İ[ÛŠYİ]\Ê^×İ\ÚÔİ]\ÊYİ]\ÊNØÛÛœİQ‹\ÚÜË™š[™
+OšYOOZY
+NÂˆYŠPTK˜ÛÛ›™XİY]]—Ø\J\™]\›ØÛÛœİ\Tİ]\ÏJÉÓÜ[‰Î‰ÛÜ[‰Ë	Ñ›Üˆ™]šY]ÉÎ‰Ù›Ü—Ü™]šY]ÉË	ÑÛ™IÎ‰ÙÛ™IßJVÜİ]\×_	ÛÜ[‰ÎÂˆ\Q™]Ú
+	ËİŒKÛYØ[İÛÜšË]\ÚÜËÉÊÚYÛY]Ù‰ÔUÒ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJİ™\œÚ[Û—İ™\œÚ[ÛŸKÚ[™Ù\ÎÜİ]\Î˜\Tİ]\ß_J_JBˆ[ŠOİ—İ™\œÚ[Û^™\œÚ[ÛŸ—İ™\œÚ[ÛİØ\İ
+	Õ\ÚÈİ]\ÈŞ[˜ÙY	Ê_JK˜Ø]Ú
+OOØ\İ
+	Õ\ÚÈİ]\ÈÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJJ_NÂˆÛÛœİÛ[İ™Qš[O[[İ™Qš[NÛ[İ™Qš[OY[˜İ[ÛŠY
+^ØÛÛœİQ‹™š[\Ë™š[™
+OšYOOZY
+K™Y›Ü™OY‰‰ÜXÙN™‹œXÙKİ]\Î™‹œİ]\Ëİ]Î™‹›İ]ßNÂˆÛ[İ™Qš[JY
+NÚYŠPTK˜ÛÛ›™XİYYŸY‹—Ø\J\™]\›Âˆ\Q™]Ú
+	ËİŒKÛYØ[Ü\\‹Yš[\ËÉÊÚYÛY]Ù‰ÔUÒ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJİ™\œÚ[Û™‹—İ™\œÚ[ÛŸKÚ[™Ù\ÎÂˆXÙN™‹œXÙ_[İ]\ÎŠÉÒ[ˆXÙIÎ‰Ú[—ÜXÙIË	Óİ]	Î‰Ûİ]	Ë	ÓZ\ÜÚ[™ÉÎ‰ÛZ\ÜÚ[™ÉßJVÙ‹œİ]\×_	Ú[—ÜXÙIËˆ›İ\Î™‹›İ]ÏÉÓİ]È	ÊÙ‹›İ]ÊÊ‹œÚ[˜ÙOÉÈÚ[˜ÙH	ÊÙ‹œÚ[˜ÙN‰ÉÊN›[_J_JBˆ[ŠOÙ‹—İ™\œÚ[Û^™\œÚ[ÛŸ‹—İ™\œÚ[ÛİØ\İ
+	Ñš[HØØ][ÛˆŞ[˜ÙY	Ê_JBˆ˜Ø]Ú
+OOÓØš™Xİ˜\ÜÚYÛŠ‹™Y›Ü™JNÜØ]™J
+NÜ™[™\Š
+NİØ\İ
+	Ñš[HØØ][Ûˆ™]™\YÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJ_J_NÂˆÛÛœİÙš[SX]\Yš[SX]\Ùš[SX]\Y[˜İ[ÛŠY
+^ØÛÛœİOQ‹›X]\œË™š[™
+OšYOOZY
+N×Ùš[SX]\ŠY
+NÂˆÛÛœİÏQ‹˜Ø\Ù\ÖÌNÚYŠPTK˜ÛÛ›™XİY[_[K—Ø\_ZÊ\™]\›ÂˆÛÛœİ›ÙO^ØÛİ\ÜŞ\İ[NšË˜Ûİ\Ø\ÙWİ\NšË\KØ\ÙWÛ›ÎšË››ËØ\ÙWŞYX\šËYX\‹\WØNšËœ]][Û™\‹ˆ\WØšËœ™\ÜÛ™[[\X\—Ù›Ü‰Ü\WØIË\WÚY]ZY™K\İ
+Ë˜ÛY[	ÉÊOÚË˜ÛY[›[ˆš[[™×Ù]NšË™š[YÙ^RTÓÊ
+Kİ]\Î‰Ü[›š[™ÉË[ØÛY[ˆHZË[\×ÛİÛ—ØØ\ÙNˆHZË›İÛŸNÂˆ\Q™]Ú
+	ËİŒKÛYØ[ÛX]\œËÉÊÚY
+ÉËÙš[IËÛY]Ù‰ÔÔÕ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJ›ÙJ_JBˆ[ŠOØÛÛœİ™[[İO^˜Ø\Ù_ßNÓØš™Xİ˜\ÜÚYÛŠËX\Ø\ÙJ™[[İKÊJNÛKœİ]\ÏIÑš[Y	ÎÂˆK—İ™\œÚ[Û^›X]\‰‰›X]\‹™\œÚ[ÛŸK—İ™\œÚ[ÛÜØ]™J
+NÜ™[™\Š
+_JBˆ˜Ø]Ú
+OOØ\İ
+	ÓX]\ˆš[[™ÈÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJJ_NÂˆÛÛœİÛX\šĞ][™[˜ÙO]Ú[™İË›X\šĞ][™[˜ÙNİÚ[™İË›X\šĞ][™[˜ÙOY[˜İ[ÛŠ˜[YKİ]\Ê^×ÛX\šĞ][™[˜ÙJ˜[YKİ]\ÊNÂˆÛÛœİÏQ‹œİY™‹™š[™
+O›˜[YOOO[˜[YI‰—ÛY[X™\’Y
+NÚYŠPTK˜ÛÛ›™XİY\Ê\™]\›ÂˆÛÛœİ\Tİ]\ÏJÉÔ™\Ù[	Î‰Ü™\Ù[	Ë	ĞXœÙ[	Î‰ØXœÙ[	Ë	Ó]IÎ‰Û]IË	Ò[ˆ^IÎ‰Ú[—Ù^IË	ÓX]™IÎ‰ÛX]™IË	Ô™[[İIÎ‰Ü™[[İIË	ÒÛY^IÎ‰ÚÛY^IßJVÜİ]\×_	Ü™\Ù[	ÎÂˆ\Q™]Ú
+	ËİŒKÛYØ[Ú‹Ø][™[˜ÙIËÛY]Ù‰ÔÔÕ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJÛY[X™\—ÚYœË—ÛY[X™\’YÛÜš×Ù]NÙ^RTÓÊ
+Kİ]\Î˜\Tİ]\ßJ_JBˆ[Š
+
+OOØ\İ
+	Ğ][™[˜ÙHŞ[˜ÙY	ÊJK˜Ø]Ú
+OOØ\İ
+	Ğ][™[˜ÙHÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJJ_NÂˆÛÛœİÛX]™QXÚ\Ú[Û]Ú[™İË›X]™QXÚ\Ú[ÛİÚ[™İË›X]™QXÚ\Ú[ÛY[˜İ[ÛŠYİ]\Ê^ØÛÛœİQ‹›X]™T™\]Y\İË™š[™
+OšYOOZY
+N×ÛX]™QXÚ\Ú[ÛŠYİ]\ÊNÂˆYŠPTK˜ÛÛ›™XİY[[—Ø\RY
+\™]\›Âˆ\Q™]Ú
+	ËİŒKÛYØ[Ú‹ÛX]™KÉÊÛ—Ø\RYÛY]Ù‰ÔUÒ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJÜİ]\Îœİ]\ËÓİÙ\Ø\ÙJ
+_J_JBˆ[Š
+
+OOØ\İ
+	ÓX]™HXÚ\Ú[ÛˆŞ[˜ÙY	ÊJK˜Ø]Ú
+OOØ\İ
+	ÓX]™HXÚ\Ú[ÛˆÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙK›Y\ÜØYÙJJ_NÂˆÛÛœİÛX]™Q›Ü›O]Ú[™İË›X]™Q›Ü›NİÚ[™İË›X]™Q›Ü›OY[˜İ[ÛŠ
+^×ÛX]™Q›Ü›J
+NØÛÛœİ›Ü›OI
+	ÈÛ™›Ü›IÊNÚYŠY›Ü›_PTK˜ÛÛ›™XİY
+\™]\›ÂˆÛÛœİÜšYÚ[˜[Y›Ü›K›ÛœİX›Z]Ù›Ü›K›ÛœİX›Z]X\Ş[˜ÈOOØÛÛœİ˜[YOI
+	ÈÛ‹[˜[YIÊK˜[YKY[X™\Q‹œİY™‹™š[™
+ÏOœË›˜[YOOO[˜[YI‰œË—ÛY[X™\’Y
+NÂˆÛÛœİœ›ÛOI
+	ÈÛ‹Yœ›ÛIÊK˜[YKÏI
+	ÈÛ‹]ÉÊK˜[YK™X\ÛÛI
+	ÈÛ‹\™X\ÛÛ‰ÊK˜[YKš[J
+NÛÜšYÚ[˜[
+JNÂˆYŠ[Y[X™\Š\™]\›İ^ØÛÛœİX]ØZ]\Q™]Ú
+	ËİŒKÛYØ[Ú‹ÛX]™IËÛY]Ù‰ÔÔÕ	Ë›ÙN’”ÓÓ‹œİš[™ÚYJÛY[X™\—ÚY›Y[X™\‹—ÛY[X™\’YˆX]™Wİ\N‰Ûİ\‰Ëœ›ÛWÙ]N™œ›ÛK×Ù]NË™X\ÛÛŸJ_JNØÛÛœİQ‹›X]™T™\]Y\İË™š[™
+O‹›˜[YOOO[˜[YI‰‹™œ›ÛOOOYœ›ÛI‰‹ÏOO]É‰‹œ™X\ÛÛOO\™X\ÛÛŠNÂˆYŠ	‰šY
+^ÛšY^šYÛ—Ø\RY^šYÛ—İ™\œÚ[Û^™\œÚ[ÛŸNÜØ]™J
+_NİØ\İ
+	ÓX]™H™\]Y\İŞ[˜ÙY	Ê_BˆØ]Ú
+\œŠ^İØ\İ
+	ÓX]™H™\]Y\İÙ\ØØ[NÈŞ[˜È˜Z[Yˆ	ÊÙ\œ‹›Y\ÜØYÙJ___NÂˆ˜YÙJ
+NÂˆÊˆÚ[[™\İÜ™NˆÚÙ[ˆœ›ÛH\ÈXˆÙ\ÜÚ[ÛˆÛ›NÈ˜Z[\™HHÙ™›[™H˜YÙH
+‹Âˆ
+\Ş[˜Ê
+OOİ^ÂˆÛÛœİØ]™YR”ÓÓ‹œ\œÙJÙ\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[X\IÊ_	Û[	ÊNÂˆYŠ\Ø]™Y\Ù\ÜÚ[Û”İÜ˜YÙK™Ù]][J	ÛZ[™YØ[X\K]ÚÙ[‰ÊJ\™]\›ÂˆTK™[XZ[\Ø]™Y™[XZ[	ÉÎĞTKÛÜšÜÜXÙO\Ø]™YÛÜšÜÜXÙ_	ÉÎĞTKœ›ÛO\Ø]™Yœ›Û_	ÉÎÂˆÛÛœİYOX]ØZ]\Q™]Ú
+	ËİŒKÛYIÊNĞTKœ›ÛO[YKœ›Û_TKœ›ÛNĞTKœ\›Z\ÜÚ[ÛœÏ[YKœ\›Z\ÜÚ[ÛœÎÂˆTK™™Y\Ï[YKœ\›Z\ÜÚ[ÛœÏOO[[
+\œ˜^Kš\Ğ\œ˜^JYKœ\›Z\ÜÚ[ÛœÊI‰›YKœ\›Z\ÜÚ[ÛœËœÛÛYJOœœ\›Z\ÜÚ[ÛOOIÛYØ[™™Y\ÉÊJNÂˆ]ØZ]™Yœ™\Úœ›ÛP\J
+NĞTK˜ÛÛ›™XİY]YNØ˜YÙJ
+NÜ™[™\Š
+NÂˆXØ]Ú
+J^ĞTK˜ÛÛ›™XİYY˜[ÙNØ˜YÙJ
+__JJ
+NÂŸJJ
+NÂ

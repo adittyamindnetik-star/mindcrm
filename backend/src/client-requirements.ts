@@ -153,31 +153,35 @@ export async function clientExpenseTotals(c:Context,query:Record<string,unknown>
 // ---------------------------------------------------------------- HR
 const staffBody=z.object({member_id:uuid,designation:text.nullable().optional(),
   department:text.nullable().optional(),
+  monthly_salary:money.nullable().optional(),
   employment_type:z.enum(['full_time','part_time','contract','intern']).default('full_time'),
   joined_on:dateStr.nullable().optional(),
   status:z.enum(['active','on_leave','exited']).default('active'),
   phone:text.nullable().optional(),emergency_contact:text.nullable().optional()}).strict();
 export async function upsertStaffProfile(c:Context,body:unknown){
   await allow(c,'legal:write');const v=parse(staffBody,body);
+  if('monthly_salary' in v)await allow(c,'legal:fees');
   const r=await c.db.query(`INSERT INTO mindcrm.hr_staff_profiles
-    (tenant_id,member_id,designation,department,employment_type,joined_on,status,phone,emergency_contact,created_by)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+    (tenant_id,member_id,designation,department,monthly_salary,employment_type,joined_on,status,phone,emergency_contact,created_by)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
     ON CONFLICT(tenant_id,member_id) DO UPDATE SET
       designation=EXCLUDED.designation,department=EXCLUDED.department,
+      monthly_salary=CASE WHEN $12::boolean THEN EXCLUDED.monthly_salary ELSE mindcrm.hr_staff_profiles.monthly_salary END,
       employment_type=EXCLUDED.employment_type,joined_on=EXCLUDED.joined_on,
       status=EXCLUDED.status,phone=EXCLUDED.phone,
       emergency_contact=EXCLUDED.emergency_contact,
       version=mindcrm.hr_staff_profiles.version+1,updated_at=now()
     RETURNING *`,[c.tenant,v.member_id,v.designation??null,v.department??null,
-    v.employment_type,v.joined_on??null,v.status,v.phone??null,
-    v.emergency_contact??null,c.actor]);
+    v.monthly_salary??null,v.employment_type,v.joined_on??null,v.status,v.phone??null,
+    v.emergency_contact??null,c.actor,'monthly_salary' in v]);
   await audit(c,'hr.staff.upsert','hr_staff_profiles',r.rows[0].id,{member_id:v.member_id});
   return r.rows[0];
 }
 export async function listStaff(c:Context){
-  await allow(c,'legal:read');
+  await allow(c,'legal:read');const fees=await canFees(c);
   const r=await c.db.query(`SELECT m.id member_id,m.display_name,m.active,
-      s.designation,s.department,s.employment_type,s.joined_on,s.status,s.phone
+      s.designation,s.department,s.employment_type,s.joined_on,s.status,s.phone,
+      ${fees?'s.monthly_salary':'NULL::numeric monthly_salary'}
     FROM mindcrm.members m
     LEFT JOIN mindcrm.hr_staff_profiles s
       ON (s.tenant_id,s.member_id)=(m.tenant_id,m.id)
@@ -216,6 +220,20 @@ export async function listAttendance(c:Context,query:Record<string,unknown>={}){
     WHERE ${where.join(' AND ')} ORDER BY a.work_date DESC,m.display_name
     LIMIT $${params.length-1} OFFSET $${params.length}`,params);
   return r.rows;
+}
+export async function listLeave(c:Context,query:Record<string,unknown>={}){
+  await allow(c,'legal:read');const {limit,offset}=paging(query);
+  const params:unknown[]=[c.tenant];const where=['l.tenant_id=$1'];
+  if(query.member_id){params.push(parse(uuid,query.member_id));where.push('l.member_id=$'+params.length);}
+  if(query.status){params.push(parse(z.enum(['pending','approved','rejected','cancelled']),query.status));where.push('l.status=$'+params.length);}
+  if(query.from){params.push(parse(dateStr,query.from));where.push('l.to_date>=$'+params.length);}
+  if(query.to){params.push(parse(dateStr,query.to));where.push('l.from_date<=$'+params.length);}
+  params.push(limit,offset);
+  return (await c.db.query(`SELECT l.*,m.display_name
+    FROM mindcrm.hr_leave_requests l
+    JOIN mindcrm.members m ON (m.tenant_id,m.id)=(l.tenant_id,l.member_id)
+    WHERE ${where.join(' AND ')}
+    ORDER BY l.from_date DESC,l.created_at DESC LIMIT $${params.length-1} OFFSET $${params.length}`,params)).rows;
 }
 const leaveBody=z.object({member_id:uuid,
   leave_type:z.enum(['casual','sick','earned','unpaid','other']),
